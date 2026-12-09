@@ -25,7 +25,8 @@ share image.
 | [docs/API.md](docs/API.md)                         | Every API endpoint, the chat stream, switching the AI |
 | [docs/IMAGES.md](docs/IMAGES.md)                   | Image upload, AI create/edit engines and their keys   |
 | [docs/VOICE.md](docs/VOICE.md)                     | Natural spoken voice, engines, keys, privacy          |
-| [docs/DEPLOY.md](docs/DEPLOY.md)                   | Put the site online with Vercel (+ your own domain)   |
+| [docs/DEPLOY.md](docs/DEPLOY.md)                  | Put the site online with Vercel (+ your own domain)   |
+| [docs/PROXIMA_AGENT_IMPLEMENTATION.md](docs/PROXIMA_AGENT_IMPLEMENTATION.md) | Cloud sandbox architecture, proof gate, and agent plan |
 | [docs/PHONE-CHECKLIST.md](docs/PHONE-CHECKLIST.md) | Final test on a real phone                            |
 | [docs/WEB-DESIGN-AUDIT.md](docs/WEB-DESIGN-AUDIT.md) | Accessibility, responsive and performance audit       |
 
@@ -42,7 +43,7 @@ share image.
 Check they work — open a terminal (macOS: _Terminal_, Windows: _PowerShell_) and run:
 
 ```bash
-node -v    # should print v22.something (v20.9+ also works)
+node -v    # should print v22.19.0 or newer (Vercel Sandbox requirement)
 npm -v     # should print 10.something
 git --version
 ```
@@ -123,6 +124,7 @@ so test login on your phone after deploying (docs/DEPLOY.md).
 | `npm run build`        | Makes the optimized production version                                 |
 | `npm run check:bundle` | After a build: checks JavaScript size per page vs `bundle-budget.json` |
 | `npm run check`        | All of the above in one go — run before every deploy                   |
+| `npm run sandbox:proof` | Proves a real Vercel Linux sandbox, command streams, and file read-back (needs credentials; see `docs/PROXIMA_AGENT_IMPLEMENTATION.md`) |
 | `npm start`            | Runs the production build locally (after `npm run build`)              |
 | `npm run format`       | Auto-formats all code (Prettier)                                       |
 
@@ -144,6 +146,7 @@ Proxima/
 │  ├─ API.md               ← every API endpoint, the chat stream format, how to switch AI
 │  ├─ IMAGES.md            ← pictures: upload, AI create/edit, engines, limits, privacy
 │  ├─ VOICE.md             ← natural voice: engines, voices, keys, fallback, privacy
+│  ├─ PROXIMA_AGENT_IMPLEMENTATION.md ← cloud sandbox architecture and real-proof gate
 │  ├─ DATABASE.md          ← database setup, commands, troubleshooting
 │  ├─ DEPLOY.md            ← put it online with Vercel, click by click
 │  └─ PHONE-CHECKLIST.md   ← final test on a real phone
@@ -157,6 +160,7 @@ Proxima/
 ├─ scripts/
 │  ├─ check-bundle.mjs     ← bundle-size check
 │  ├─ generate-icons.mjs   ← re-creates the app icons if you change the logo
+│  ├─ prove-cloud-sandbox.ts ← credential-gated real Linux execution proof
 │  └─ check-env.mjs        ← setup doctor (npm run env:check)
 ├─ src/
 │  ├─ auth.config.ts       ← login rules (which pages are protected) — light, used by proxy

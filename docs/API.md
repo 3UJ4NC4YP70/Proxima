@@ -7,21 +7,24 @@ Every error has the same shape, so the app can show a friendly toast:
 { "error": { "code": "rate_limited", "message": "You're sending messages quickly — please wait a moment." } }
 ```
 
-| Code                     | HTTP | Meaning                                                           |
-| ------------------------ | ---- | ----------------------------------------------------------------- |
-| `validation_error`       | 400  | Input broke a rule (message empty or too long, file too big…)     |
-| `bad_request`            | 400  | Broken JSON, missing `?confirm=all`, …                            |
-| `unauthorized`           | 401  | You need to sign in                                               |
-| `sign_in_required`       | 401  | Feature needs login (e.g. attaching files in the demo)            |
-| `forbidden`              | 403  | Request came from another website (blocked)                       |
-| `not_found`              | 404  | Doesn't exist **or isn't yours** (we don't say which)             |
-| `too_large`              | 413  | Request body too big                                              |
-| `unsupported_media_type` | 415  | Body must be JSON                                                 |
-| `rate_limited`           | 429  | Too many requests; see the `Retry-After` header (seconds)         |
-| `service_unavailable`    | 503  | Database not reachable right now                                  |
-| `speech_unavailable`     | 503  | Natural voice is off or no engine could speak                     |
-| `speech_timeout`         | 504  | The voice service took too long; the client uses the device voice |
-| `internal_error`         | 500  | Bug on our side; the message includes a `ref` to find it in logs  |
+| Code                       | HTTP | Meaning                                                                           |
+| -------------------------- | ---- | --------------------------------------------------------------------------------- |
+| `validation_error`         | 400  | Input broke a rule (message empty or too long, file too big…)                     |
+| `bad_request`              | 400  | Broken JSON, missing `?confirm=all`, …                                            |
+| `unauthorized`             | 401  | You need to sign in                                                               |
+| `sign_in_required`         | 401  | Feature needs login (e.g. attaching files in the demo)                            |
+| `forbidden`                | 403  | Request came from another website (blocked)                                       |
+| `not_found`                | 404  | Doesn't exist **or isn't yours** (we don't say which)                             |
+| `too_large`                | 413  | Request body too big                                                              |
+| `unsupported_media_type`   | 415  | Body must be JSON                                                                 |
+| `rate_limited`             | 429  | Too many requests; see the `Retry-After` header (seconds)                         |
+| `service_unavailable`      | 503  | Database not reachable right now                                                  |
+| `speech_unavailable`       | 503  | Natural voice is off or no engine could speak                                     |
+| `speech_timeout`           | 504  | The voice service took too long; the client uses the device voice                 |
+| `sandbox_not_configured`   | 503  | Cloud workspaces have no Vercel Sandbox credentials yet                           |
+| `sandbox_misconfigured`    | 503  | Vercel Sandbox access-token setup is incomplete                                   |
+| `sandbox_execution_failed` | 502  | The cloud VM/provider could not complete the command; details stay in server logs |
+| `internal_error`           | 500  | Bug on our side; the message includes a `ref` to find it in logs                  |
 
 **Security on every endpoint:**
 
@@ -117,6 +120,57 @@ event: error      data: {"code":"timeout","message":"The engine took too long to
 - Skill instructions are static, server-only text. This endpoint does not import remote skill sources, evaluate code, or expose executable tools.
 
 More detail: [SKILLS.md](SKILLS.md).
+
+## `POST /api/cloud-sandbox/command`: run a real Linux command
+
+**Signed in only.** This is the first real cloud-workspace endpoint. It runs in the authenticated
+user's isolated Vercel Sandbox MicroVM, not in the browser and not on the Next.js host. The existing
+`/sandbox` page remains a simulated demo until the real execution proof passes and agent tools are
+connected.
+
+**Body**
+
+```json
+{
+  "cmd": "node",
+  "args": ["--version"],
+  "cwd": "/workspace",
+  "timeoutMs": 30000
+}
+```
+
+Only `cmd` is required. `args` defaults to `[]`, `cwd` defaults to `/workspace`, and `timeoutMs`
+defaults to 30,000. Unknown fields are rejected. The command runs as argv; shell metacharacters are
+not allowed in `cmd`, although callers may intentionally invoke a shell such as `bash` with `-c`.
+`cwd` must stay inside `/workspace`.
+
+**Reply**
+
+```json
+{
+  "provider": "vercel",
+  "result": {
+    "cmd": "node",
+    "args": ["--version"],
+    "cwd": "/workspace",
+    "exitCode": 0,
+    "stdout": "v24.x\n",
+    "stderr": "",
+    "durationMs": 123,
+    "timedOut": false,
+    "truncated": false
+  }
+}
+```
+
+Stdout and stderr are each bounded to 64 KiB; `truncated` says whether output was dropped. Commands
+are limited to 300 seconds and the endpoint is limited to 20 commands per user per minute. Provider
+error details are not returned to the browser.
+
+Setup and the mandatory real-Linux/file proof are documented in
+[PROXIMA_AGENT_IMPLEMENTATION.md](PROXIMA_AGENT_IMPLEMENTATION.md). Without Vercel credentials the
+endpoint returns `503 sandbox_not_configured`; partial access-token setup returns
+`503 sandbox_misconfigured`.
 
 ## `POST /api/speech`: speak one piece of a reply
 

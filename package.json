@@ -24,7 +24,8 @@
     "db:studio": "prisma studio",
     "env:check": "node scripts/check-env.mjs",
     "env:setup": "node scripts/setup-env.mjs",
-    "ai:check": "node scripts/check-nvidia.mjs"
+    "ai:check": "node scripts/check-nvidia.mjs",
+    "sandbox:proof": "tsx --conditions=react-server scripts/prove-cloud-sandbox.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -34,6 +35,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-virtual": "^3.14.26",
+    "@vercel/sandbox": "5.2.0",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.1",
     "lenis": "^1.3.27",
@@ -51,7 +53,7 @@
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0",
     "undici": "7.30.5",
-    "zod": "^4.6.7"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
@@ -75,13 +77,15 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.1"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.19.0"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "zod": "4.6.7"
   }
 }

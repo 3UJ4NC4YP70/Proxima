@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
-import net from "node:net";
+import net, { type LookupFunction } from "node:net";
+import { Agent, fetch as undiciFetch } from "undici";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_HTML_BYTES = 512_000;
@@ -18,41 +19,129 @@ export type ScrapedPage = {
   wordCount: number;
 };
 
+export type PublicAddress = { address: string; family: 4 | 6 };
+type SafePublicUrl = { url: URL; addresses: PublicAddress[] };
+type PinnedResponse = { response: Response; close: () => Promise<void> };
+type UndiciRequestInit = NonNullable<Parameters<typeof undiciFetch>[1]>;
+
+function ipv4ToInt(ip: string): number | null {
+  if (!net.isIPv4(ip)) return null;
+  return ip.split(".").reduce((value, part) => value * 256 + Number(part), 0);
+}
+
+function inIpv4Cidr(value: number, base: number, prefix: number): boolean {
+  const size = 2 ** (32 - prefix);
+  return value >= base && value < base + size;
+}
+
 function isPrivateIpv4(ip: string): boolean {
-  const parts = ip.split(".").map((n) => Number.parseInt(n, 10));
-  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
-  const [a, b] = parts as [number, number, number, number];
-  if (a === 0 || a === 10 || a === 127) return true;
-  if (a === 169 && b === 254) return true; // link-local & cloud metadata
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-  if (a >= 224) return true; // multicast / reserved
-  return false;
+  const value = ipv4ToInt(ip);
+  if (value === null) return true;
+
+  // Non-public/special-purpose space. Documentation and benchmarking ranges
+  // are included so a resolver can never steer the scraper into lab networks.
+  const blocked: Array<[number, number]> = [
+    [0x00000000, 8], // "this" network
+    [0x0a000000, 8], // private
+    [0x64400000, 10], // carrier-grade NAT
+    [0x7f000000, 8], // loopback
+    [0xa9fe0000, 16], // link-local / cloud metadata
+    [0xac100000, 12], // private
+    [0xc0000000, 24], // IETF protocol assignments
+    [0xc0000200, 24], // documentation
+    [0xc0586300, 24], // 6to4 relay anycast
+    [0xc0a80000, 16], // private
+    [0xc6120000, 15], // benchmarking
+    [0xc6336400, 24], // documentation
+    [0xcb007100, 24], // documentation
+    [0xe0000000, 3], // multicast + reserved
+  ];
+  return blocked.some(([base, prefix]) => inIpv4Cidr(value, base, prefix));
+}
+
+function ipv6Groups(ip: string): number[] | null {
+  if (!net.isIPv6(ip)) return null;
+  let normalized = ip.toLowerCase().split("%")[0] ?? "";
+
+  if (normalized.includes(".")) {
+    const lastColon = normalized.lastIndexOf(":");
+    const ipv4 = normalized.slice(lastColon + 1);
+    const value = ipv4ToInt(ipv4);
+    if (value === null || lastColon < 0) return null;
+    normalized = `${normalized.slice(0, lastColon + 1)}${(value >>> 16).toString(16)}:${(value & 0xffff).toString(16)}`;
+  }
+
+  const halves = normalized.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves[1] ? halves[1].split(":") : [];
+  if (halves.length === 1 && left.length !== 8) return null;
+  if (halves.length === 2 && left.length + right.length >= 8) return null;
+
+  const groups =
+    halves.length === 2
+      ? [...left, ...Array<string>(8 - left.length - right.length).fill("0"), ...right]
+      : left;
+  const parsed: number[] = [];
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/i.test(group)) return null;
+    parsed.push(Number.parseInt(group, 16));
+  }
+  return parsed;
 }
 
 function isPrivateIp(ip: string): boolean {
   const normalized = ip.trim().toLowerCase();
   if (net.isIPv4(normalized)) return isPrivateIpv4(normalized);
-  if (net.isIPv6(normalized)) {
-    if (normalized === "::1" || normalized === "::") return true;
-    if (normalized.startsWith("::ffff:")) {
-      const v4 = normalized.slice("::ffff:".length);
-      return net.isIPv4(v4) ? isPrivateIpv4(v4) : true;
-    }
-    if (/^(?:fc|fd|fe[89ab])/i.test(normalized)) return true; // ULA / link-local
-    return false;
+
+  const groups = ipv6Groups(normalized);
+  if (!groups) return true;
+
+  // IPv4-mapped addresses must obey the same IPv4 policy.
+  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+    const high = groups[6] ?? 0;
+    const low = groups[7] ?? 0;
+    return isPrivateIpv4(`${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`);
   }
-  return true;
+
+  // Only global unicast (2000::/3) is public. This also rejects unspecified,
+  // loopback, IPv4-compatible, NAT64, ULA, link-local, and multicast space.
+  if ((groups[0]! & 0xe000) !== 0x2000) return true;
+
+  // Special-purpose ranges inside 2000::/3 that must not be used as egress.
+  if (groups[0] === 0x2002) return true; // 6to4 (can embed private IPv4)
+  if (groups[0] === 0x2001 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true; // Teredo
+  if (groups[0] === 0x2001 && ((groups[1]! & 0xfff0) === 0x0010 || (groups[1]! & 0xfff0) === 0x0020)) {
+    return true; // ORCHID
+  }
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true; // documentation
+  if (groups[0] === 0x2001 && groups[1] === 2 && groups[2] === 0) return true; // benchmarking
+  if (groups[0] === 0x3fff && (groups[1]! & 0xf000) === 0) return true; // documentation (3fff::/20)
+  return false;
 }
 
-/**
- * Validates a public http(s) URL and rejects localhost/private/metadata targets.
- *
- * Native `fetch` performs its own DNS lookup after this check, so this is not
- * DNS pinning: a rebinding-capable resolver remains a transport-level gap.
- */
-export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** Resolves and validates every address once; callers must pin this exact set. */
+async function resolveSafePublicUrl(rawUrl: string, signal?: AbortSignal): Promise<SafePublicUrl> {
+  signal?.throwIfAborted();
   let url: URL;
   try {
     url = new URL(rawUrl.trim());
@@ -62,7 +151,9 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("Only http:// and https:// URLs are allowed.");
   }
-  const host = url.hostname.toLowerCase();
+
+  const bracketedHost = url.hostname.toLowerCase();
+  const host = bracketedHost.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (
     !host ||
     host === "localhost" ||
@@ -72,23 +163,77 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
   ) {
     throw new Error(`Blocked private or local host: "${host}"`);
   }
+
   if (net.isIP(host)) {
     if (isPrivateIp(host)) throw new Error(`Blocked private IP address: "${host}"`);
-    return url;
+    return { url, addresses: [{ address: host, family: net.isIP(host) === 6 ? 6 : 4 }] };
   }
+
   try {
-    const records = await lookup(host, { all: true });
+    const records = await abortable(lookup(host, { all: true }), signal);
     if (records.length === 0) throw new Error(`Could not resolve host "${host}".`);
+    const addresses: PublicAddress[] = [];
     for (const rec of records) {
-      if (isPrivateIp(rec.address)) {
+      const family = net.isIP(rec.address);
+      if (!family || isPrivateIp(rec.address)) {
         throw new Error(`Blocked host "${host}" resolving to private IP.`);
       }
+      addresses.push({ address: rec.address, family: family === 6 ? 6 : 4 });
     }
+    return { url, addresses };
   } catch (err) {
+    if (signal?.aborted) throw signal.reason;
     if (err instanceof Error && err.message.startsWith("Blocked")) throw err;
     throw new Error(`Could not resolve host "${host}".`);
   }
-  return url;
+}
+
+/** Validates a public http(s) URL and rejects localhost/private/metadata targets. */
+export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
+  return (await resolveSafePublicUrl(rawUrl)).url;
+}
+
+function pinnedLookup(addresses: PublicAddress[]): LookupFunction {
+  return (_hostname, options, callback) => {
+    if (options.all) {
+      callback(
+        null,
+        addresses.map(({ address, family }) => ({ address, family })),
+      );
+      return;
+    }
+    const first = addresses[0];
+    if (!first) {
+      callback(
+        Object.assign(new Error("No validated public address is available."), { code: "ENOTFOUND" }),
+        "",
+      );
+      return;
+    }
+    callback(null, first.address, first.family);
+  };
+}
+
+/**
+ * Uses a per-hop Undici agent whose socket lookup can only return the addresses
+ * validated for this URL. TLS still verifies the original hostname; no custom
+ * CA or `rejectUnauthorized` override is used.
+ */
+export async function fetchWithPinnedAddresses(
+  rawUrl: string,
+  addresses: PublicAddress[],
+  init: UndiciRequestInit = {},
+): Promise<PinnedResponse> {
+  const agent = new Agent({
+    connect: { lookup: pinnedLookup(addresses), autoSelectFamily: true },
+  });
+  try {
+    const response = await undiciFetch(rawUrl, { ...init, dispatcher: agent });
+    return { response: response as unknown as Response, close: () => agent.close() };
+  } catch (error) {
+    await agent.destroy().catch(() => {});
+    throw error;
+  }
 }
 
 function decodeHtmlEntities(text: string): string {
@@ -227,17 +372,15 @@ async function readBoundedResponseText(response: Response, maxBytes: number): Pr
 }
 
 /** Safely fetches a public web page and extracts clean readable text (SSRF-hardened). */
-export async function fetchAndScrapeUrl(
-  rawUrl: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<ScrapedPage> {
-  let safeUrl = await assertSafePublicUrl(rawUrl);
+export async function fetchAndScrapeUrl(rawUrl: string, fetchImpl?: typeof fetch): Promise<ScrapedPage> {
   // One deadline covers DNS checks, every redirect hop, and the final body.
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  let resolved = await resolveSafePublicUrl(rawUrl, signal);
   let redirects = 0;
 
   for (;;) {
-    const response = await fetchImpl(safeUrl.toString(), {
+    signal.throwIfAborted();
+    const init = {
       method: "GET",
       // Automatic redirects would reach a private target before we could check
       // it. Follow them ourselves and validate each destination first.
@@ -247,48 +390,60 @@ export async function fetchAndScrapeUrl(
         "User-Agent": "ProximaBot/1.0 (+https://proxima.ai; text-extraction)",
         Accept: "text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5",
       },
-    });
+    } as const;
 
-    if (REDIRECT_STATUSES.has(response.status)) {
-      const location = response.headers.get("location");
-      if (!location) {
+    // Tests may inject a fetch double. Production always uses the pinned
+    // transport, so a second resolver query cannot change the destination IP.
+    const pinned: PinnedResponse | null = fetchImpl
+      ? null
+      : await fetchWithPinnedAddresses(resolved.url.toString(), resolved.addresses, init);
+    const response = pinned?.response ?? (await fetchImpl!(resolved.url.toString(), init));
+    const close = pinned?.close ?? (async () => {});
+
+    try {
+      if (REDIRECT_STATUSES.has(response.status)) {
+        const location = response.headers.get("location");
+        if (!location) {
+          await response.body?.cancel().catch(() => {});
+          throw new Error("Redirect response did not include a destination.");
+        }
+        if (redirects >= MAX_REDIRECTS) {
+          await response.body?.cancel().catch(() => {});
+          throw new Error(`Too many redirects (maximum ${MAX_REDIRECTS}).`);
+        }
+        // Release the redirect response before resolving/requesting the next hop.
         await response.body?.cancel().catch(() => {});
-        throw new Error("Redirect response did not include a destination.");
+        let destination: URL;
+        try {
+          destination = new URL(location, resolved.url);
+        } catch {
+          throw new Error("Redirect response included an invalid destination.");
+        }
+        resolved = await resolveSafePublicUrl(destination.toString(), signal);
+        redirects += 1;
+        continue;
       }
-      if (redirects >= MAX_REDIRECTS) {
-        await response.body?.cancel().catch(() => {});
-        throw new Error(`Too many redirects (maximum ${MAX_REDIRECTS}).`);
+
+      const finalUrl = resolved.url.toString();
+      const contentType = response.headers.get("content-type") ?? "";
+      const bounded = await readBoundedResponseText(response, MAX_HTML_BYTES);
+
+      if (contentType.includes("text/plain") || contentType.includes("application/json")) {
+        const trimmed = bounded.slice(0, MAX_EXTRACTED_CHARS);
+        return {
+          url: finalUrl,
+          status: response.status,
+          title: "",
+          description: "",
+          headings: [],
+          text: trimmed,
+          wordCount: trimmed.trim() ? trimmed.trim().split(/\s+/).length : 0,
+        };
       }
-      // Release the redirect response before resolving/requesting the next hop.
-      await response.body?.cancel().catch(() => {});
-      let destination: URL;
-      try {
-        destination = new URL(location, safeUrl);
-      } catch {
-        throw new Error("Redirect response included an invalid destination.");
-      }
-      safeUrl = await assertSafePublicUrl(destination.toString());
-      redirects += 1;
-      continue;
+
+      return extractTextFromHtml(bounded, finalUrl, response.status);
+    } finally {
+      await close();
     }
-
-    const finalUrl = safeUrl.toString();
-    const contentType = response.headers.get("content-type") ?? "";
-    const bounded = await readBoundedResponseText(response, MAX_HTML_BYTES);
-
-    if (contentType.includes("text/plain") || contentType.includes("application/json")) {
-      const trimmed = bounded.slice(0, MAX_EXTRACTED_CHARS);
-      return {
-        url: finalUrl,
-        status: response.status,
-        title: "",
-        description: "",
-        headings: [],
-        text: trimmed,
-        wordCount: trimmed.trim() ? trimmed.trim().split(/\s+/).length : 0,
-      };
-    }
-
-    return extractTextFromHtml(bounded, finalUrl, response.status);
   }
 }

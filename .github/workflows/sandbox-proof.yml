@@ -1,5 +1,7 @@
 name: Sandbox Proof
 
+# Use a Vercel access token here. Development OIDC tokens expire after 12 hours
+# and are not suitable for storing as a reusable GitHub Actions secret.
 on:
   workflow_dispatch:
 
@@ -18,20 +20,17 @@ jobs:
     steps:
       - name: Check Vercel credentials
         env:
-          VERCEL_OIDC_TOKEN: ${{ secrets.VERCEL_OIDC_TOKEN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [ -n "${VERCEL_OIDC_TOKEN:-}" ]; then
-            echo "Using VERCEL_OIDC_TOKEN."
-          elif [ -n "${VERCEL_TOKEN:-}" ] && \
-               { [ -n "${VERCEL_TEAM_ID:-}" ] || [ -n "${VERCEL_ORG_ID:-}" ]; } && \
-               [ -n "${VERCEL_PROJECT_ID:-}" ]; then
+          if [ -n "${VERCEL_TOKEN:-}" ] && \
+             { [ -n "${VERCEL_TEAM_ID:-}" ] || [ -n "${VERCEL_ORG_ID:-}" ]; } && \
+             [ -n "${VERCEL_PROJECT_ID:-}" ]; then
             echo "Using the Vercel access-token credential set."
           else
-            echo "::error::Add either VERCEL_OIDC_TOKEN or all of VERCEL_TOKEN, VERCEL_TEAM_ID (or VERCEL_ORG_ID), and VERCEL_PROJECT_ID as GitHub Actions secrets."
+            echo "::error::Add VERCEL_TOKEN, VERCEL_TEAM_ID (or VERCEL_ORG_ID), and VERCEL_PROJECT_ID as GitHub Actions secrets. Do not use a development VERCEL_OIDC_TOKEN; it expires after 12 hours."
             exit 1
           fi
 
@@ -49,7 +48,6 @@ jobs:
 
       - name: Run real Vercel Sandbox proof
         env:
-          VERCEL_OIDC_TOKEN: ${{ secrets.VERCEL_OIDC_TOKEN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

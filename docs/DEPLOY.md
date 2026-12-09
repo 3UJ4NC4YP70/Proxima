@@ -267,6 +267,10 @@ execution proof passes and the agent tools are connected.
 3. On Vercel, OIDC is automatic. For another host, set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or
    `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` as server-only environment variables, then redeploy.
 
+4. Optional: deploy the private `proxima-sandbox-api` repository and set `SANDBOX_API_URL` plus
+   `SANDBOX_API_SECRET` in PROXIMA. When both are present, PROXIMA uses that separate API; otherwise it
+   uses the direct provider.
+
 Do not put any Vercel credential in a `NEXT_PUBLIC_*` variable. See
 [`PROXIMA_AGENT_IMPLEMENTATION.md`](./PROXIMA_AGENT_IMPLEMENTATION.md) for the architecture, security
 model, phase plan, and the gate that must pass before agent integration.

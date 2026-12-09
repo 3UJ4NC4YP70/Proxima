@@ -46,7 +46,12 @@ function isPrivateIp(ip: string): boolean {
   return true;
 }
 
-/** Validates a public http(s) URL and rejects localhost/private/metadata targets. */
+/**
+ * Validates a public http(s) URL and rejects localhost/private/metadata targets.
+ *
+ * Native `fetch` performs its own DNS lookup after this check, so this is not
+ * DNS pinning: a rebinding-capable resolver remains a transport-level gap.
+ */
 export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
   let url: URL;
   try {
@@ -184,6 +189,43 @@ export function formatScrapedPage(page: ScrapedPage): string {
   return parts.join("\n");
 }
 
+/**
+ * Reads at most `maxBytes` from a fetch response, then cancels the stream.
+ * Decoding incrementally avoids allocating the full upstream body while still
+ * handling UTF-8 characters split across network chunks.
+ */
+async function readBoundedResponseText(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) return "";
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const parts: string[] = [];
+  let totalBytes = 0;
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      const remaining = maxBytes - totalBytes;
+      const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+      if (chunk.byteLength > 0) parts.push(decoder.decode(chunk, { stream: true }));
+      totalBytes += chunk.byteLength;
+
+      if (totalBytes >= maxBytes) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  parts.push(decoder.decode());
+  return parts.join("");
+}
+
 /** Safely fetches a public web page and extracts clean readable text (SSRF-hardened). */
 export async function fetchAndScrapeUrl(
   rawUrl: string,
@@ -232,8 +274,7 @@ export async function fetchAndScrapeUrl(
 
     const finalUrl = safeUrl.toString();
     const contentType = response.headers.get("content-type") ?? "";
-    const rawBody = await response.text();
-    const bounded = rawBody.slice(0, MAX_HTML_BYTES);
+    const bounded = await readBoundedResponseText(response, MAX_HTML_BYTES);
 
     if (contentType.includes("text/plain") || contentType.includes("application/json")) {
       const trimmed = bounded.slice(0, MAX_EXTRACTED_CHARS);

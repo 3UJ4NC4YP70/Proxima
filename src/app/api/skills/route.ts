@@ -4,7 +4,7 @@ import { requireApiUserId } from "@/lib/auth/api";
 import { db } from "@/lib/db";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { buildSkillState } from "@/lib/skills/catalog";
-import { MAX_SELECTED_SKILLS } from "@/lib/skills/constants";
+import { setSkillSelected } from "@/lib/skills/selection";
 import { skillMutationSchema } from "@/lib/skills/validation";
 
 /**
@@ -68,25 +68,7 @@ export const POST = withApi(async (request: Request) => {
     });
   }
 
-  const skill = await db.userSkill.findUnique({
-    where: { userId_skillId: { userId, skillId: input.skillId } },
-    select: { enabled: true, selected: true },
-  });
-  if (!skill) throw apiErrors.notFound("That skill is not installed");
-  if (input.selected && !skill.enabled) {
-    throw apiErrors.badRequest("Enable this skill in the Skills library before selecting it for chat.");
-  }
-  if (input.selected && !skill.selected) {
-    const selectedCount = await db.userSkill.count({ where: { userId, enabled: true, selected: true } });
-    if (selectedCount >= MAX_SELECTED_SKILLS) {
-      throw apiErrors.badRequest(`You can select up to ${MAX_SELECTED_SKILLS} skills in Settings.`);
-    }
-  }
-  const updated = await db.userSkill.update({
-    where: { userId_skillId: { userId, skillId: input.skillId } },
-    data: { selected: input.selected },
-    select: { skillId: true, enabled: true, selected: true },
-  });
+  const updated = await setSkillSelected(userId, input.skillId, input.selected);
   return json({
     skillId: updated.skillId,
     installed: true,

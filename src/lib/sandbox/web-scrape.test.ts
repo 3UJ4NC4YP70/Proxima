@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { lookup } from "node:dns/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAndScrapeUrl } from "./web-scrape";
+import { assertSafePublicUrl, fetchAndScrapeUrl, fetchWithPinnedAddresses } from "./web-scrape";
 
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn() }));
 
@@ -14,6 +16,16 @@ function htmlResponse(html: string, init: ResponseInit = {}): Response {
     headers: { "content-type": "text/html; charset=utf-8" },
     ...init,
   });
+}
+
+async function listen(server: Server): Promise<number> {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return (server.address() as AddressInfo).port;
+}
+
+async function closeServer(server: Server): Promise<void> {
+  server.closeAllConnections();
+  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
 }
 
 function openStreamedResponse(chunks: Uint8Array[], contentType = "text/html; charset=utf-8", close = false) {
@@ -178,5 +190,102 @@ describe("fetchAndScrapeUrl DNS safety", () => {
       /resolving to private IP/i,
     );
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "127.0.0.1",
+    "10.0.0.1",
+    "100.64.0.1",
+    "192.0.2.1",
+    "198.18.0.1",
+    "224.0.0.1",
+    "::1",
+    "::ffff:127.0.0.1",
+    "fc00::1",
+    "fe80::1",
+    "ff02::1",
+    "2002:7f00:1::",
+    "2001::1",
+    "2001:2::1",
+    "2001:10::1",
+    "2001:20::1",
+    "2001:db8::1",
+    "3fff::1",
+  ])("blocks non-public DNS answer %s", async (address) => {
+    lookupMock.mockResolvedValue([{ address, family: address.includes(":") ? 6 : 4 }] as never);
+
+    await expect(assertSafePublicUrl("https://blocked.example/")).rejects.toThrow(/resolving to private IP/i);
+  });
+
+  it.each(["8.8.8.8", "2606:4700:4700::1111", "2001:4860:4860::8888"])(
+    "allows public DNS answer %s",
+    async (address) => {
+      lookupMock.mockResolvedValue([{ address, family: address.includes(":") ? 6 : 4 }] as never);
+      await expect(assertSafePublicUrl("https://public.example/")).resolves.toBeInstanceOf(URL);
+    },
+  );
+
+  it("blocks bracketed private IPv6 URL literals", async () => {
+    await expect(assertSafePublicUrl("http://[::1]/secret")).rejects.toThrow(/Blocked private IP/i);
+  });
+
+  it("resolves an initial hostname only once before the pinned request", async () => {
+    lookupMock
+      .mockResolvedValueOnce([{ address: PUBLIC_IP, family: 4 }] as never)
+      .mockResolvedValue([{ address: "10.0.0.8", family: 4 }] as never);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(htmlResponse("<p>safe</p>"));
+
+    await expect(fetchAndScrapeUrl("https://rebinding.example/", fetchImpl)).resolves.toMatchObject({
+      text: "safe",
+    });
+    expect(lookupMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe("pinned public transport", () => {
+  it("connects only to the validated address while preserving the original Host", async () => {
+    let receivedHost: string | undefined;
+    const server = createServer((request, response) => {
+      receivedHost = request.headers.host;
+      response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+      response.end("pinned response");
+    });
+    const port = await listen(server);
+
+    try {
+      const { response, close } = await fetchWithPinnedAddresses(
+        `http://rebinding.example:${port}/resource`,
+        [{ address: "127.0.0.1", family: 4 }],
+        { redirect: "manual" },
+      );
+      try {
+        expect(await response.text()).toBe("pinned response");
+        expect(receivedHost).toBe(`rebinding.example:${port}`);
+      } finally {
+        await close();
+      }
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("honors the request abort signal", async () => {
+    const server = createServer((_request, response) => {
+      const timer = setTimeout(() => response.end("too late"), 250);
+      response.on("close", () => clearTimeout(timer));
+    });
+    const port = await listen(server);
+
+    try {
+      await expect(
+        fetchWithPinnedAddresses(
+          `http://rebinding.example:${port}/slow`,
+          [{ address: "127.0.0.1", family: 4 }],
+          { signal: AbortSignal.timeout(25), redirect: "manual" },
+        ),
+      ).rejects.toThrow();
+    } finally {
+      await closeServer(server);
+    }
   });
 });

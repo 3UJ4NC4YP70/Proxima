@@ -43,12 +43,12 @@ export function SandboxProofClient() {
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[10px] font-extrabold tracking-[0.24em] text-subtle uppercase">
-              Vercel Sandbox
+              Cloud Sandbox
             </p>
             <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Real cloud proof</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-              Run a real Linux MicroVM inside PROXIMA&apos;s Vercel deployment. This checks stdout, stderr,
-              exit codes, and file read-back without leaving Vercel.
+              Run a real Linux workspace through PROXIMA&apos;s configured cloud provider. This checks stdout,
+              stderr, exit codes, and file read-back end to end.
             </p>
           </div>
           <Link
@@ -67,9 +67,11 @@ export function SandboxProofClient() {
               disabled={running}
               className="tap rounded-xl bg-inverse px-4 py-3 text-sm font-extrabold text-on-inverse transition-opacity disabled:cursor-wait disabled:opacity-60"
             >
-              {running ? "Running real Linux proof…" : "Run Vercel Sandbox proof"}
+              {running ? "Running real Linux proof…" : "Run cloud sandbox proof"}
             </button>
-            <p className="text-xs text-subtle">Uses your free Hobby quota. Limit: one proof per hour.</p>
+            <p className="text-xs text-subtle">
+              Uses the configured provider&apos;s resources. Limit: one proof per hour.
+            </p>
           </div>
 
           {error && (
@@ -87,7 +89,7 @@ export function SandboxProofClient() {
                 role="status"
                 className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-3 text-sm font-extrabold text-emerald-600 dark:text-emerald-400"
               >
-                Real Vercel Sandbox proof passed.
+                Real cloud sandbox proof passed.
               </p>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <ProofItem label="Sandbox" value={proof.sandboxName} />

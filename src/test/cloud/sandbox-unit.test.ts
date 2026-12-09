@@ -76,6 +76,21 @@ describe("Vercel Sandbox configuration", () => {
       getRemoteSandboxConfig({ SANDBOX_API_URL: "http://sandbox.example.com", SANDBOX_API_SECRET: "secret" }),
     ).toThrow(SandboxConfigurationError);
   });
+
+  it("treats a valid separate API as the configured provider", () => {
+    expect(
+      isCloudSandboxConfigured({
+        SANDBOX_API_URL: "https://sandbox.example.com",
+        SANDBOX_API_SECRET: "secret",
+      }),
+    ).toBe(true);
+    expect(
+      isCloudSandboxConfigured({
+        SANDBOX_API_URL: "https://sandbox.example.com",
+        VERCEL_OIDC_TOKEN: "oidc-token",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("workspace path confinement", () => {

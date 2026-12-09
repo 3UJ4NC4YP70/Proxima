@@ -16,7 +16,7 @@ vi.mock("@/auth", () => ({
   auth: vi.fn(async () => (state.userId ? { user: { id: state.userId } } : null)),
 }));
 vi.mock("@/lib/cloud/sandbox/proof", () => ({
-  proveVercelSandbox: state.prove,
+  proveConfiguredSandbox: state.prove,
 }));
 
 import { POST as postProof } from "@/app/api/cloud-sandbox/proof/route";
@@ -100,25 +100,19 @@ describe("POST /api/cloud-sandbox/proof", () => {
     expect(text).not.toContain("provider secret detail");
   });
 
-  it("uses the separate sandbox API when configured", async () => {
+  it("leaves provider selection to the configured proof runner", async () => {
     vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
     vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ provider: "vercel", proof }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
     const response = await call();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ provider: "vercel", proof });
-    expect(state.prove).not.toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://sandbox.example.com/api/proof",
-      expect.objectContaining({ method: "POST" }),
-    );
+    expect(state.prove).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
+    // The separate Docker API has no /api/proof route. PROXIMA must run the
+    // proof through the normal create/execute/file/delete contract instead.
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rate limits proofs per user", async () => {

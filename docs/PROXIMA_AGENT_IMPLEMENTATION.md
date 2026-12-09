@@ -224,14 +224,17 @@ VERCEL_PROJECT_ID="..."
 The repository includes a manual workflow at `.github/workflows/sandbox-proof.yml`, so the real
 proof can run without installing a terminal or Vercel CLI on a phone.
 
-In GitHub, open **Settings → Secrets and variables → Actions** and add either:
+In GitHub, open **Settings → Secrets and variables → Actions** and add:
 
-- `VERCEL_OIDC_TOKEN`, or
-- `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID`.
+- `VERCEL_TOKEN`
+- `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`)
+- `VERCEL_PROJECT_ID`
+
+Use a Vercel access token with a long expiration, up to one year. Do not store a development
+`VERCEL_OIDC_TOKEN` as the workflow credential: Vercel expires those tokens after 12 hours.
 
 Then open **Actions → Sandbox Proof → Run workflow**. A successful run prints the real
-`CLOUD_SANDBOX_PROOF={...}` record and uploads `sandbox-proof.log` as a workflow artifact. Use the
-access-token set for a repeatable manual workflow; a pulled OIDC token may expire.
+`CLOUD_SANDBOX_PROOF={...}` record and uploads `sandbox-proof.log` as a workflow artifact.
 
 ## 8. Proof procedure
 

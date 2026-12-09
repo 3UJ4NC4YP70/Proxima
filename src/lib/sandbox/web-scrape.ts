@@ -5,6 +5,8 @@ import net from "node:net";
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_HTML_BYTES = 512_000;
 const MAX_EXTRACTED_CHARS = 12_000;
+const MAX_REDIRECTS = 5;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 export type ScrapedPage = {
   url: string;
@@ -171,7 +173,12 @@ export function formatScrapedPage(page: ScrapedPage): string {
   if (page.title) parts.push(`Title: ${page.title}`);
   if (page.description) parts.push(`Description: ${page.description}`);
   if (page.headings.length > 0) {
-    parts.push(`Key Headings:\n${page.headings.slice(0, 12).map((h) => `- ${h}`).join("\n")}`);
+    parts.push(
+      `Key Headings:\n${page.headings
+        .slice(0, 12)
+        .map((h) => `- ${h}`)
+        .join("\n")}`,
+    );
   }
   parts.push(`\nExtracted Text:\n${page.text}`);
   return parts.join("\n");
@@ -182,40 +189,65 @@ export async function fetchAndScrapeUrl(
   rawUrl: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ScrapedPage> {
-  const safeUrl = await assertSafePublicUrl(rawUrl);
+  let safeUrl = await assertSafePublicUrl(rawUrl);
+  // One deadline covers DNS checks, every redirect hop, and the final body.
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  let redirects = 0;
 
-  const response = await fetchImpl(safeUrl.toString(), {
-    method: "GET",
-    redirect: "follow",
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: {
-      "User-Agent": "ProximaBot/1.0 (+https://proxima.ai; text-extraction)",
-      Accept: "text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5",
-    },
-  });
+  for (;;) {
+    const response = await fetchImpl(safeUrl.toString(), {
+      method: "GET",
+      // Automatic redirects would reach a private target before we could check
+      // it. Follow them ourselves and validate each destination first.
+      redirect: "manual",
+      signal,
+      headers: {
+        "User-Agent": "ProximaBot/1.0 (+https://proxima.ai; text-extraction)",
+        Accept: "text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5",
+      },
+    });
 
-  // Re-verify final URL after redirects against SSRF rules
-  if (response.url && response.url !== safeUrl.toString()) {
-    await assertSafePublicUrl(response.url);
+    if (REDIRECT_STATUSES.has(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error("Redirect response did not include a destination.");
+      }
+      if (redirects >= MAX_REDIRECTS) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error(`Too many redirects (maximum ${MAX_REDIRECTS}).`);
+      }
+      // Release the redirect response before resolving/requesting the next hop.
+      await response.body?.cancel().catch(() => {});
+      let destination: URL;
+      try {
+        destination = new URL(location, safeUrl);
+      } catch {
+        throw new Error("Redirect response included an invalid destination.");
+      }
+      safeUrl = await assertSafePublicUrl(destination.toString());
+      redirects += 1;
+      continue;
+    }
+
+    const finalUrl = safeUrl.toString();
+    const contentType = response.headers.get("content-type") ?? "";
+    const rawBody = await response.text();
+    const bounded = rawBody.slice(0, MAX_HTML_BYTES);
+
+    if (contentType.includes("text/plain") || contentType.includes("application/json")) {
+      const trimmed = bounded.slice(0, MAX_EXTRACTED_CHARS);
+      return {
+        url: finalUrl,
+        status: response.status,
+        title: "",
+        description: "",
+        headings: [],
+        text: trimmed,
+        wordCount: trimmed.trim() ? trimmed.trim().split(/\s+/).length : 0,
+      };
+    }
+
+    return extractTextFromHtml(bounded, finalUrl, response.status);
   }
-
-  const finalUrl = response.url || safeUrl.toString();
-  const contentType = response.headers.get("content-type") ?? "";
-  const rawBody = await response.text();
-  const bounded = rawBody.slice(0, MAX_HTML_BYTES);
-
-  if (contentType.includes("text/plain") || contentType.includes("application/json")) {
-    const trimmed = bounded.slice(0, MAX_EXTRACTED_CHARS);
-    return {
-      url: finalUrl,
-      status: response.status,
-      title: "",
-      description: "",
-      headings: [],
-      text: trimmed,
-      wordCount: trimmed.trim() ? trimmed.trim().split(/\s+/).length : 0,
-    };
-  }
-
-  return extractTextFromHtml(bounded, finalUrl, response.status);
 }

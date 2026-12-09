@@ -18,6 +18,11 @@ const serverSchema = z.object({
     .string()
     .endsWith(".apps.googleusercontent.com", "should end with .apps.googleusercontent.com"),
   AUTH_GOOGLE_SECRET: z.string().min(10, "copy the Client secret from Google Cloud → Clients"),
+  // Optional recovery token for /api/status?setup=1 when login is misconfigured.
+  SETUP_CHECK_TOKEN: z
+    .string()
+    .min(32, "must be at least 32 characters (generate one, see docs/ACCOUNTS.md)")
+    .optional(),
   // Optional: email magic-link login. Leave empty to keep it switched off.
   AUTH_RESEND_KEY: z.string().optional(),
   AUTH_EMAIL_FROM: z.string().optional(),

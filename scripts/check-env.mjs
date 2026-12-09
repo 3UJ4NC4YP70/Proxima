@@ -69,6 +69,14 @@ if (!env.AUTH_GOOGLE_SECRET)
   bad("AUTH_GOOGLE_SECRET is missing", "Google Cloud → Clients → Proxima Web → Client secret");
 else ok("AUTH_GOOGLE_SECRET");
 
+if (env.SETUP_CHECK_TOKEN) {
+  if (env.SETUP_CHECK_TOKEN.length < 32)
+    bad("SETUP_CHECK_TOKEN is too short (needs 32+ characters)", "Generate a new random token");
+  else ok("SETUP_CHECK_TOKEN (setup-doctor recovery access)");
+} else {
+  info("Setup doctor: signed-in users only; set SETUP_CHECK_TOKEN for recovery when login is broken");
+}
+
 if (env.AUTH_RESEND_KEY && env.AUTH_EMAIL_FROM) ok("Email login: ON (Resend configured)");
 else info("Email login: off (optional — add AUTH_RESEND_KEY + AUTH_EMAIL_FROM later)");
 

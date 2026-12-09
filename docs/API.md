@@ -178,6 +178,15 @@ boundaries (900 characters) and caches each returned blob, so replay is instant.
 
 `GET /api/status?setup=1` → `{ setup: { ok, checks: [{ name, ok, detail }] } }`: a sign-in doctor. It checks the login keys, asks Google whether the Client ID + secret match, tests the database, and shows the exact Google redirect URI to register. It never shows a key.
 
+This endpoint is **not public**. Send a signed-in session cookie, or—when login itself is broken—a dedicated recovery token in the `Authorization` header:
+
+```bash
+curl -H "Authorization: Bearer $SETUP_CHECK_TOKEN" \
+  "https://YOUR-ADDRESS/api/status?setup=1"
+```
+
+`SETUP_CHECK_TOKEN` must be a server-only random value of at least 32 characters. The `x-setup-token` header is also accepted for recovery tooling. Tokens in query strings are intentionally rejected so they do not leak into access logs, browser history, or referrers. Setup checks are limited to three per visitor per five minutes.
+
 This replaces the fake "ENGINE ONLINE / 42ms" label with a real one. Calling it also **wakes the Render
 server**, so `/app` will call it as soon as it opens (Phase 4), and your first message is answered faster.
 

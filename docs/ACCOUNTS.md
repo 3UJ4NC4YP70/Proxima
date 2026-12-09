@@ -107,6 +107,27 @@ AUTH_SECRET="the-random-string-you-just-generated"
 
 Use a **different** `AUTH_SECRET` on Vercel (generate a new one) — never reuse dev secrets in production.
 
+### Setup-doctor recovery token (optional but recommended)
+
+`/api/status?setup=1` checks Google login, the database, and the AI engine. It is available to signed-in users, but a broken login can lock you out of it. Set a separate server-only token so you can still run the doctor from a terminal:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+```env
+SETUP_CHECK_TOKEN="the-new-random-string-you-just-generated"
+```
+
+Use a **different** value from `AUTH_SECRET`, add it to Vercel, and redeploy. Then run:
+
+```bash
+curl -H "Authorization: Bearer $SETUP_CHECK_TOKEN" \
+  "https://YOUR-ADDRESS/api/status?setup=1"
+```
+
+Never put this token in a URL, a `NEXT_PUBLIC_` variable, or client-side code.
+
 ### Test the login
 
 ```bash
@@ -128,7 +149,7 @@ you land on `/app` and see your name and photo. 🎉
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Google page: **Error 400: redirect_uri_mismatch**                   | The redirect URI in Google Cloud must be exactly `http://localhost:3000/api/auth/callback/google`. Open the site at `http://localhost:3000` (not `127.0.0.1`). |
 | PROXIMA login page: _“Access was denied…”_                          | Add your Gmail under **Audience → Test users**.                                                                                                                |
-| PROXIMA login page: _“Sign-in isn't set up correctly…”_             | A value in `.env.local` is wrong/missing → run `npm run env:check`, then restart `npm run dev`. On the live site open `/api/status?setup=1`.                   |
+| PROXIMA login page: _“Sign-in isn't set up correctly…”_             | A value in `.env.local` is wrong/missing → run `npm run env:check`, then restart `npm run dev`. On the live site run `/api/status?setup=1` with a signed-in session or the `SETUP_CHECK_TOKEN` recovery header.                   |
 | Google page: **Access blocked: app has not completed verification** | You're not a test user yet (see above), or publish the app (docs/DEPLOY.md → Step 3).                                                                          |
 
 ---

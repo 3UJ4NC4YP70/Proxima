@@ -109,7 +109,7 @@ If the OpenRouter key is absent, or OpenRouter fails before sending answer text,
 the normal provider is used instead. Once answer text has streamed, the app
 will not mix in another provider's answer; interrupted work can be resumed.
 OpenRouter's free endpoint can rate-limit requests or be unavailable, and the
-fallback may have a smaller token limit. `GET /api/status?setup=1` reports
+fallback may have a smaller token limit. The access-controlled `GET /api/status?setup=1` reports
 whether the key is configured, not whether it or the quota works. OpenRouter
 receives the prompt and conversation context; attached pictures still use the
 separate NVIDIA vision reader if configured, otherwise the model is told it
@@ -183,8 +183,9 @@ answers — reasoning is not counted as an answer.
 1. `npm run dev`
 2. Open <http://localhost:3000/app> and send a message.
 3. The dot in the sidebar footer shows the engine status (`/api/status`).
-4. `http://localhost:3000/api/status?setup=1` runs one real test message and
-   reports which engine answered — without showing any key.
+4. Run `curl -H "Authorization: Bearer $SETUP_CHECK_TOKEN" "http://localhost:3000/api/status?setup=1"`
+   (or open it with a signed-in session) to send one real test message and see
+   which engine answered — without showing any key.
 
 If NVIDIA is down you will see the reply arrive slightly later (from Render) and
 a single line in the server log:

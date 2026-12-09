@@ -16,9 +16,10 @@ import { db } from "@/lib/db";
 /**
  * "Why doesn't it work?" doctor for the live site:  /api/status?setup=1
  *
- * Auth.js hides the real reason behind "Configuration" (on purpose: errors can
- * contain secrets). This tests each part separately and says what to fix.
- * It only answers yes/no. It never shows any key or password.
+ * Access is gated by src/lib/setup-access.ts: a signed-in session or a dedicated
+ * recovery token. Auth.js hides the real reason behind "Configuration" (on
+ * purpose: errors can contain secrets). This tests each part separately and
+ * says what to fix. It never shows any key or password.
  */
 export type SetupCheck = { name: string; ok: boolean; detail: string };
 

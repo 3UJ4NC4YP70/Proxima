@@ -37,4 +37,11 @@ describe("checkEnv", () => {
       expect(result.problems.join("\n")).toMatch(/DATABASE_URL must start with postgresql/);
     }
   });
+
+  it("accepts a strong optional setup token and rejects a weak one", () => {
+    expect(checkEnv({ ...valid, SETUP_CHECK_TOKEN: "s".repeat(32) }).ok).toBe(true);
+    const result = checkEnv({ ...valid, SETUP_CHECK_TOKEN: "short" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.problems.join("\n")).toMatch(/SETUP_CHECK_TOKEN must be at least 32/);
+  });
 });

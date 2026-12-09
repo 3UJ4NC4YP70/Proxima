@@ -2,6 +2,7 @@
 
 import {
   ChatCircleText,
+  Cloud,
   FacebookLogo,
   GearSix,
   ImageSquare,
@@ -99,7 +100,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         }}
         className={cn(
           // Mobile: polished left-side sliding navigation drawer with swipe-left dismiss.
-          "fixed inset-y-0 left-0 z-50 flex w-[min(86vw,21rem)] flex-col rounded-r-3xl border-r border-line glass-nav pt-safe pb-safe",
+          "fixed inset-y-0 left-0 z-50 flex w-[min(86vw,21rem)] flex-col rounded-r-3xl border-r glass-nav border-line pt-safe pb-safe",
           // Desktop: persistent collapsible left rail.
           collapsed
             ? "lg:hidden"
@@ -215,9 +216,7 @@ function SidebarContent({
               No chats yet. Your conversations will appear here.
             </p>
           ) : grouped.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-subtle">
-              No chats matching “{search.trim()}”.
-            </p>
+            <p className="px-3 py-6 text-center text-xs text-subtle">No chats matching “{search.trim()}”.</p>
           ) : (
             <div className="flex flex-col gap-4">
               {grouped.map((group) => (
@@ -270,6 +269,14 @@ function SidebarContent({
         >
           <Sparkle weight="bold" className="size-5" aria-hidden />
           Skills
+        </Link>
+        <Link
+          href="/sandbox/proof"
+          onClick={onClose}
+          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+        >
+          <Cloud weight="bold" className="size-5" aria-hidden />
+          Cloud Proof
         </Link>
         <button
           type="button"

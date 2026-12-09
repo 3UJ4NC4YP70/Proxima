@@ -251,11 +251,14 @@ execution proof passes and the agent tools are connected.
    npx vercel env pull
    ```
 
-2. Run the credential-gated proof:
+2. Run the credential-gated proof locally, or from the deployed app on mobile:
 
    ```bash
    npm run sandbox:proof
    ```
+
+   On Vercel, sign in and open `/sandbox/proof`, then tap **Run Vercel Sandbox proof**. This uses
+   automatic OIDC and needs no GitHub secrets or manual Vercel environment variables.
 
    Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout,
    stderr, exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with

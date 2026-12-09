@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+
+import { SandboxProofClient } from "@/components/sandbox/sandbox-proof-client";
+import { requireUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = {
+  title: "Cloud Sandbox Proof — PROXIMA",
+  description: "Verify real Linux execution in PROXIMA's Vercel Sandbox deployment.",
+  robots: { index: false, follow: false },
+};
+
+export default async function SandboxProofPage() {
+  await requireUser("/sandbox/proof");
+  return <SandboxProofClient />;
+}

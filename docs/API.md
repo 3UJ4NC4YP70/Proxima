@@ -24,6 +24,7 @@ Every error has the same shape, so the app can show a friendly toast:
 | `sandbox_not_configured`   | 503  | Cloud workspaces have no Vercel Sandbox credentials yet                           |
 | `sandbox_misconfigured`    | 503  | Vercel Sandbox access-token setup is incomplete                                   |
 | `sandbox_execution_failed` | 502  | The cloud VM/provider could not complete the command; details stay in server logs |
+| `sandbox_proof_failed`     | 502  | The real Linux/file proof failed; details stay in server logs                     |
 | `internal_error`           | 500  | Bug on our side; the message includes a `ref` to find it in logs                  |
 
 **Security on every endpoint:**
@@ -171,6 +172,35 @@ Setup and the mandatory real-Linux/file proof are documented in
 [PROXIMA_AGENT_IMPLEMENTATION.md](PROXIMA_AGENT_IMPLEMENTATION.md). Without Vercel credentials the
 endpoint returns `503 sandbox_not_configured`; partial access-token setup returns
 `503 sandbox_misconfigured`.
+
+## `POST /api/cloud-sandbox/proof`: verify real Vercel execution
+
+**Signed in only.** Runs the mandatory real Linux/stdout/stderr/exit-code/file-readback proof from
+inside the Vercel deployment. Open `/sandbox/proof` on mobile and tap **Run Vercel Sandbox proof**;
+the page calls this endpoint and displays the result.
+
+No request body is required. The route creates a temporary sandbox, verifies Linux and installed
+tools, checks distinct stdout/stderr and exit code 7, writes and reads back two files, records
+SHA-256 hashes, and deletes the sandbox.
+
+**Reply**
+
+```json
+{
+  "provider": "vercel",
+  "proof": {
+    "sandboxName": "proxima-proof-…",
+    "linux": "Linux …",
+    "nodeVersion": "v24.x",
+    "files": [{ "path": "/workspace/proof-adapter.txt", "readBackMatches": true }],
+    "verifiedAt": "2026-12-09T00:00:00.000Z"
+  }
+}
+```
+
+The endpoint is limited to one proof per user per hour and one global proof every five minutes.
+On Vercel it uses automatic OIDC, so no GitHub or Vercel access-token secrets are required for this
+page.
 
 ## `POST /api/speech`: speak one piece of a reply
 

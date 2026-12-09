@@ -28,7 +28,7 @@ export class SandboxConfigurationError extends Error {
 export class SandboxNotConfiguredError extends Error {
   constructor() {
     super(
-      "Cloud workspaces are not configured. Run `vercel link` and `vercel env pull`, or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID on the server.",
+      "Cloud workspaces are not configured. Set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
     );
     this.name = "SandboxNotConfiguredError";
   }
@@ -86,6 +86,9 @@ export function getRemoteSandboxConfig(
 
 export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {
   try {
+    // Mirror provider selection: a partial remote configuration is an error,
+    // not a reason to silently fall back to the direct provider.
+    if (getRemoteSandboxConfig(env)) return true;
     resolveVercelSandboxCredentials(env);
     return true;
   } catch {

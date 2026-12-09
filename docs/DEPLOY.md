@@ -238,41 +238,60 @@ Open your address and go through this list:
 
 ---
 
-## Cloud workspaces (Vercel Sandbox)
+## Cloud workspaces
 
 The real cloud-workspace adapter is server-only and currently exposes one narrow authenticated endpoint:
 `POST /api/cloud-sandbox/command`. The existing `/sandbox` browser demo remains simulated until the real
 execution proof passes and the agent tools are connected.
 
-1. Link the local project and pull OIDC credentials:
+PROXIMA can use either the direct Vercel Sandbox provider or the separate `proxima-sandbox-api` service.
+When `SANDBOX_API_URL` and `SANDBOX_API_SECRET` are both set, the separate service wins; when both are
+absent, PROXIMA uses Vercel directly. Partial remote configuration is rejected.
 
-   ```bash
-   npx vercel link
-   npx vercel env pull
-   ```
+### Separate Docker sandbox API
 
-2. Run the credential-gated proof locally, or from the deployed app on mobile:
+The current `proxima-sandbox-api` repository is a Docker-based service. It cannot run on Vercel
+Functions because it mounts `/var/run/docker.sock`. Deploy it on a Docker host behind HTTPS, then set
+these server-only values in the PROXIMA Vercel project and redeploy:
 
-   ```bash
-   npm run sandbox:proof
-   ```
+```env
+SANDBOX_API_URL="https://sandbox.example.com"
+SANDBOX_API_SECRET="the-same-long-random-secret-used-by-the-api"
+```
 
-   On Vercel, sign in and open `/sandbox/proof`, then tap **Run Vercel Sandbox proof**. This uses
-   automatic OIDC and needs no GitHub secrets or manual Vercel environment variables.
+The API must be reachable from PROXIMA's server and protected by the shared bearer secret. Do not expose
+it as a public unauthenticated API or put the secret in a `NEXT_PUBLIC_*` variable. The Docker socket is
+root-equivalent access to the host, so restrict network ingress and patch the service.
 
-   Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout,
-   stderr, exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with
-   `CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`; a mocked or local process is not proof.
+### Direct Vercel Sandbox fallback
 
-3. On Vercel, OIDC is automatic. For another host, set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or
-   `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` as server-only environment variables, then redeploy.
+If the separate API is not configured, link the PROXIMA project and pull OIDC credentials:
 
-4. Optional: deploy the private `proxima-sandbox-api` repository and set `SANDBOX_API_URL` plus
-   `SANDBOX_API_SECRET` in PROXIMA. When both are present, PROXIMA uses that separate API; otherwise it
-   uses the direct provider.
+```bash
+npx vercel link
+npx vercel env pull
+```
 
-Do not put any Vercel credential in a `NEXT_PUBLIC_*` variable. See
-[`PROXIMA_AGENT_IMPLEMENTATION.md`](./PROXIMA_AGENT_IMPLEMENTATION.md) for the architecture, security
+On Vercel, OIDC is automatic. For another host, set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or
+`VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` as server-only environment variables, then redeploy.
+
+### Run the genuine proof
+
+Run the credential-gated proof locally, or from the deployed app on mobile:
+
+```bash
+npm run sandbox:proof
+```
+
+On Vercel, sign in and open `/sandbox/proof`, then tap **Run cloud sandbox proof**. The proof uses the
+same configured provider as command execution. It calls the normal create, execute, file, and delete
+routes; the separate API does not need a `/api/proof` endpoint.
+
+Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout, stderr,
+exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with
+`CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`; a mocked or local process is not proof.
+
+See [`PROXIMA_AGENT_IMPLEMENTATION.md`](./PROXIMA_AGENT_IMPLEMENTATION.md) for the architecture, security
 model, phase plan, and the gate that must pass before agent integration.
 
 ---

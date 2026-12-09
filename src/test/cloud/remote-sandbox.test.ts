@@ -51,6 +51,55 @@ describe("separate sandbox API provider", () => {
     );
   });
 
+  it("uses the documented create, file-write, and stop routes", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ name: "proxima-user", status: "running" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ result: {} }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = new RemoteSandboxProvider(config);
+    const handle = await provider.create({
+      name: "proxima-user",
+      persistent: false,
+      timeoutMs: 600_000,
+    });
+    await handle.writeFile("/workspace/a.txt", "hello");
+    await expect(handle.stop()).resolves.toEqual({});
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://sandbox.example.com/api/sandboxes/create",
+      "https://sandbox.example.com/api/files/write",
+      "https://sandbox.example.com/api/sandboxes/stop",
+    ]);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toEqual({
+      workspace: "proxima-user",
+      persistent: false,
+      timeoutMs: 600_000,
+    });
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body as string)).toEqual({
+      workspace: "proxima-user",
+      path: "/workspace/a.txt",
+      content: "hello",
+    });
+  });
+
   it("decodes file reads and hides upstream response details", async () => {
     const fetchMock = vi
       .fn()

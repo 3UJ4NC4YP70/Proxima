@@ -226,39 +226,44 @@ The simplest mobile path is the deployed app itself:
 1. Deploy this branch to Vercel.
 2. Sign in to PROXIMA.
 3. Open `/sandbox/proof` (also linked as **Cloud Proof** in the sidebar).
-4. Tap **Run Vercel Sandbox proof**.
+4. Tap **Run cloud sandbox proof**.
 
-The route runs inside Vercel and uses automatic OIDC. No GitHub secrets, Vercel access token, or
-manual environment variables are required. It is rate limited to one proof per user per hour and
-one global proof every five minutes.
+The route runs inside Vercel and uses the configured provider: the separate Docker API when its two
+environment variables are present, otherwise direct Vercel Sandbox with automatic OIDC. It is rate
+limited to one proof per user per hour and one global proof every five minutes.
 
 ### Separate private sandbox API
 
-The optional `proxima-sandbox-api` repository runs the Vercel Sandbox SDK in its own Vercel project.
-PROXIMA connects to it server-to-server with:
+The optional `proxima-sandbox-api` repository is a self-hosted Docker service. It maps each PROXIMA
+workspace to a named container and persistent Docker volume, so it must run on a Docker host behind
+HTTPS rather than on Vercel Functions. PROXIMA connects to it server-to-server with:
 
 ```env
-SANDBOX_API_URL="https://your-sandbox-api.vercel.app"
+SANDBOX_API_URL="https://sandbox.example.com"
 SANDBOX_API_SECRET="a-32-plus-character-shared-secret"
 ```
 
 When both values are present, command and proof routes use the separate API. When both are absent,
-PROXIMA keeps the direct provider. The browser never receives either value.
+PROXIMA keeps the direct provider. Partial remote configuration is rejected. The browser never receives
+either value.
 
-The separate API combines workspace lookup and command execution in one `/api/execute` request,
-uses persistent named sandboxes, caches warm handles for five minutes, and keeps one latest snapshot
-per workspace. Deploy it in the same region as PROXIMA (`sin1` by default) for lower latency.
+The separate API combines workspace lookup and command execution in one `/api/execute` request and
+exposes `/api/files/read`, `/api/files/write`, `/api/sandboxes/create`, `/api/sandboxes/stop`,
+`/api/sandboxes/delete`, `/api/health`, and `/api/cloud-sandbox/command`. PROXIMA runs the genuine proof
+through those normal routes; there is no `/api/proof` endpoint. Containers run as UID 1000 with no
+network by default, a read-only root filesystem, dropped capabilities, 512 MiB memory, one CPU, and a
+128-process limit. Delete removes both the container and its volume.
 
 ### Optional: GitHub Actions proof
 
 The repository includes a manual workflow at `.github/workflows/sandbox-proof.yml`, so the real
 proof can run without installing a terminal or Vercel CLI on a phone.
 
-In GitHub, open **Settings → Secrets and variables → Actions** and add:
+In GitHub, open **Settings → Secrets and variables → Actions** and add either:
 
-- `VERCEL_TOKEN`
-- `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`)
-- `VERCEL_PROJECT_ID`
+- `SANDBOX_API_URL` and `SANDBOX_API_SECRET` for the separate Docker API, or
+- `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` for direct Vercel
+  Sandbox.
 
 Use a Vercel access token with a long expiration, up to one year. Do not store a development
 `VERCEL_OIDC_TOKEN` as the workflow credential: Vercel expires those tokens after 12 hours.
@@ -274,8 +279,9 @@ npm run sandbox:proof
 
 The script:
 
-1. Resolves credentials before importing the SDK or making a network request.
-2. Creates a uniquely named, non-persistent proof sandbox.
+1. Selects the configured provider and resolves credentials before importing the direct SDK or making
+   a network request.
+2. Creates a uniquely named proof workspace (non-persistent on Vercel; always deleted afterward).
 3. Runs `uname -a`, `bash --version`, `node --version`, `npm --version`, and `python3 --version`.
 4. Runs a command that writes distinct stdout and stderr and exits with code 7.
 5. Creates one file with a real Linux command and another through the adapter file API.

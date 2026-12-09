@@ -2,9 +2,15 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { resolveVercelSandboxCredentials } from "./config";
+import { getRemoteSandboxConfig, resolveVercelSandboxCredentials } from "./config";
 import { SandboxProofError } from "./errors";
-import type { CloudSandboxHandle, SandboxCommandResult, SandboxProof, SandboxProofFile } from "./types";
+import type {
+  CloudSandboxHandle,
+  CloudSandboxProvider,
+  SandboxCommandResult,
+  SandboxProof,
+  SandboxProofFile,
+} from "./types";
 
 function firstLine(value: string): string {
   return value.split("\n")[0]?.trim() ?? "";
@@ -38,17 +44,15 @@ async function proveFile(
 }
 
 /**
- * Runs the mandatory real-provider proof. This must only be called from a
- * trusted server context: it creates a real Linux MicroVM and consumes quota.
+ * Runs the mandatory real-provider proof against any configured provider.
+ * This must only be called from a trusted server context: it creates a real
+ * Linux workspace and consumes quota.
  */
-export async function proveVercelSandbox(options: { signal?: AbortSignal } = {}): Promise<SandboxProof> {
+export async function proveSandbox(
+  provider: CloudSandboxProvider,
+  options: { signal?: AbortSignal } = {},
+): Promise<SandboxProof> {
   const { signal } = options;
-  resolveVercelSandboxCredentials();
-
-  // Load the SDK only after the credential gate, so missing setup fails without
-  // attempting a network request or looking like a successful proof.
-  const { VercelSandboxProvider } = await import("./vercel");
-  const provider = new VercelSandboxProvider();
   const sandboxName = `proxima-proof-${Date.now()}`;
   let handle: CloudSandboxHandle | undefined;
   let completed = false;
@@ -129,7 +133,7 @@ export async function proveVercelSandbox(options: { signal?: AbortSignal } = {})
     }
 
     const proof: SandboxProof = {
-      provider: "vercel",
+      provider: provider.id,
       sandboxName,
       linux: uname.stdout.trim(),
       bashVersion: firstLine(bash.stdout),
@@ -155,4 +159,24 @@ export async function proveVercelSandbox(options: { signal?: AbortSignal } = {})
       }
     }
   }
+}
+
+/** Direct Vercel provider proof, with the SDK loaded only after the credential gate. */
+export async function proveVercelSandbox(options: { signal?: AbortSignal } = {}): Promise<SandboxProof> {
+  resolveVercelSandboxCredentials();
+
+  // Load the SDK only after the credential gate, so missing setup fails without
+  // attempting a network request or looking like a successful proof.
+  const { VercelSandboxProvider } = await import("./vercel");
+  return proveSandbox(new VercelSandboxProvider(), options);
+}
+
+/** Proof for the provider PROXIMA will actually use in this environment. */
+export async function proveConfiguredSandbox(options: { signal?: AbortSignal } = {}): Promise<SandboxProof> {
+  const remote = getRemoteSandboxConfig();
+  if (remote) {
+    const { RemoteSandboxProvider } = await import("./remote");
+    return proveSandbox(new RemoteSandboxProvider(remote), options);
+  }
+  return proveVercelSandbox(options);
 }

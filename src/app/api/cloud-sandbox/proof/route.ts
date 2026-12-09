@@ -3,11 +3,9 @@ import "server-only";
 import { ApiError, json, withApi } from "@/lib/api/http";
 import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
-import { getRemoteSandboxConfig, sandboxConfigurationResponse } from "@/lib/cloud/sandbox/config";
+import { sandboxConfigurationResponse } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError, SandboxProofError } from "@/lib/cloud/sandbox/errors";
-import { proveVercelSandbox } from "@/lib/cloud/sandbox/proof";
-import { RemoteSandboxProvider } from "@/lib/cloud/sandbox/remote";
-import type { SandboxProof } from "@/lib/cloud/sandbox/types";
+import { proveConfiguredSandbox } from "@/lib/cloud/sandbox/proof";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -30,15 +28,8 @@ export const POST = withApi(async (request: Request) => {
   );
 
   try {
-    const remote = getRemoteSandboxConfig();
-    if (remote) {
-      const provider = new RemoteSandboxProvider(remote);
-      const data = await provider.request<{ proof: SandboxProof }>("/api/proof", {}, request.signal);
-      return json({ provider: "vercel", proof: data.proof });
-    }
-
-    const proof = await proveVercelSandbox({ signal: request.signal });
-    return json({ provider: "vercel", proof });
+    const proof = await proveConfiguredSandbox({ signal: request.signal });
+    return json({ provider: proof.provider, proof });
   } catch (error) {
     if (error instanceof SandboxProofError || error instanceof SandboxOperationError) {
       console.error("[cloud-sandbox] proof failed:", error);

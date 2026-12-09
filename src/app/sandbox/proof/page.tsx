@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Cloud Sandbox Proof — PROXIMA",
-  description: "Verify real Linux execution in PROXIMA's Vercel Sandbox deployment.",
+  description: "Verify real Linux execution through PROXIMA's configured cloud sandbox provider.",
   robots: { index: false, follow: false },
 };
 

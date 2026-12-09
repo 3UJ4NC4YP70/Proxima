@@ -1,14 +1,14 @@
 import { config } from "dotenv";
 
 import { SandboxConfigurationError, SandboxNotConfiguredError } from "../src/lib/cloud/sandbox/config";
-import { proveVercelSandbox } from "../src/lib/cloud/sandbox/proof";
+import { proveConfiguredSandbox } from "../src/lib/cloud/sandbox/proof";
 
 // Match Next.js local environment loading so `vercel env pull` is sufficient.
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
 async function main(): Promise<void> {
-  const proof = await proveVercelSandbox();
+  const proof = await proveConfiguredSandbox();
   process.stdout.write(`CLOUD_SANDBOX_PROOF=${JSON.stringify(proof)}\n`);
 }
 

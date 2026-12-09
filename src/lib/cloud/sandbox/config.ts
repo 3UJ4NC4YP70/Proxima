@@ -16,6 +16,8 @@ import { ApiError } from "@/lib/api/http";
 export type VercelSandboxCredentials =
   { mode: "oidc" } | { mode: "token"; token: string; teamId: string; projectId: string };
 
+export type RemoteSandboxConfig = { url: string; secret: string };
+
 export class SandboxConfigurationError extends Error {
   constructor(message: string) {
     super(message);
@@ -54,6 +56,32 @@ export function resolveVercelSandboxCredentials(
   }
 
   return { mode: "token", token, teamId, projectId };
+}
+
+export function getRemoteSandboxConfig(
+  env: Record<string, string | undefined> = process.env,
+): RemoteSandboxConfig | null {
+  const url = clean(env.SANDBOX_API_URL).replace(/\/+$/, "");
+  const secret = clean(env.SANDBOX_API_SECRET);
+  if (!url && !secret) return null;
+  if (!url || !secret) {
+    throw new SandboxConfigurationError(
+      "Set SANDBOX_API_URL and SANDBOX_API_SECRET together to use the separate sandbox API.",
+    );
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new SandboxConfigurationError("SANDBOX_API_URL must be a valid URL.");
+  }
+  const local = ["localhost", "127.0.0.1"].includes(parsed.hostname);
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local)) {
+    throw new SandboxConfigurationError("SANDBOX_API_URL must use HTTPS outside local development.");
+  }
+
+  return { url, secret };
 }
 
 export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {

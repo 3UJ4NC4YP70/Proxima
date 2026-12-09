@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import { req } from "./helpers";
 
@@ -54,6 +54,11 @@ beforeEach(async () => {
   await tdb.prisma.rateLimit.deleteMany();
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 afterAll(async () => {
   await tdb.close();
 });
@@ -93,6 +98,27 @@ describe("POST /api/cloud-sandbox/proof", () => {
     const text = await response.text();
     expect(text).toContain("sandbox_proof_failed");
     expect(text).not.toContain("provider secret detail");
+  });
+
+  it("uses the separate sandbox API when configured", async () => {
+    vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
+    vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ provider: "vercel", proof }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await call();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ provider: "vercel", proof });
+    expect(state.prove).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://sandbox.example.com/api/proof",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("rate limits proofs per user", async () => {

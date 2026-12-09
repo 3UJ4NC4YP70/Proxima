@@ -232,6 +232,23 @@ The route runs inside Vercel and uses automatic OIDC. No GitHub secrets, Vercel 
 manual environment variables are required. It is rate limited to one proof per user per hour and
 one global proof every five minutes.
 
+### Separate private sandbox API
+
+The optional `proxima-sandbox-api` repository runs the Vercel Sandbox SDK in its own Vercel project.
+PROXIMA connects to it server-to-server with:
+
+```env
+SANDBOX_API_URL="https://your-sandbox-api.vercel.app"
+SANDBOX_API_SECRET="a-32-plus-character-shared-secret"
+```
+
+When both values are present, command and proof routes use the separate API. When both are absent,
+PROXIMA keeps the direct provider. The browser never receives either value.
+
+The separate API combines workspace lookup and command execution in one `/api/execute` request,
+uses persistent named sandboxes, caches warm handles for five minutes, and keeps one latest snapshot
+per workspace. Deploy it in the same region as PROXIMA (`sin1` by default) for lower latency.
+
 ### Optional: GitHub Actions proof
 
 The repository includes a manual workflow at `.github/workflows/sandbox-proof.yml`, so the real
@@ -284,12 +301,13 @@ npx vitest run \
   src/test/cloud/sandbox-unit.test.ts \
   src/test/cloud/vercel-sandbox.test.ts \
   src/test/api/cloud-sandbox-api.test.ts \
-  src/test/api/cloud-sandbox-proof-api.test.ts
+  src/test/api/cloud-sandbox-proof-api.test.ts \
+  src/test/cloud/remote-sandbox.test.ts
 ```
 
-Current focused result: **31/31 tests pass** covering credential resolution, path confinement, output
-bounds, request validation, adapter behavior, authentication, CSRF, owner isolation, provider errors,
-the Vercel-hosted proof route, and rate limiting.
+Current focused result: **35/35 tests pass** covering credential resolution, path confinement, output
+bounds, request validation, adapter behavior, the separate API client, authentication, CSRF, owner
+isolation, provider errors, the Vercel-hosted proof route, and rate limiting.
 
 Post-change full gate result:
 
@@ -299,7 +317,7 @@ npm run typecheck     PASS
 npm run check         PASS
   ESLint              PASS
   TypeScript          PASS
-  Vitest              81/81 files, 691/691 tests
+  Vitest              82/82 files, 695/695 tests
   Next.js production  PASS; /api/cloud-sandbox/command and /api/cloud-sandbox/proof included
   Bundle budgets      12/12 pages pass
 npm audit --json      0 vulnerabilities (906 dependencies inspected)

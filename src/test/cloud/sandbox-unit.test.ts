@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cloudSandboxNameSchema,
+  getRemoteSandboxConfig,
   isCloudSandboxConfigured,
   resolveVercelSandboxCredentials,
   SandboxConfigurationError,
@@ -58,6 +59,22 @@ describe("Vercel Sandbox configuration", () => {
     expect(cloudSandboxNameSchema.parse("proxima-abc123")).toBe("proxima-abc123");
     expect(() => cloudSandboxNameSchema.parse("Proxima_abc")).toThrow();
     expect(() => cloudSandboxNameSchema.parse("x".repeat(49))).toThrow();
+  });
+
+  it("resolves the optional separate sandbox API configuration", () => {
+    expect(getRemoteSandboxConfig({})).toBeNull();
+    expect(
+      getRemoteSandboxConfig({
+        SANDBOX_API_URL: "https://sandbox.example.com/",
+        SANDBOX_API_SECRET: "secret",
+      }),
+    ).toEqual({ url: "https://sandbox.example.com", secret: "secret" });
+    expect(() => getRemoteSandboxConfig({ SANDBOX_API_URL: "https://sandbox.example.com" })).toThrow(
+      SandboxConfigurationError,
+    );
+    expect(() =>
+      getRemoteSandboxConfig({ SANDBOX_API_URL: "http://sandbox.example.com", SANDBOX_API_SECRET: "secret" }),
+    ).toThrow(SandboxConfigurationError);
   });
 });
 

@@ -1,7 +1,8 @@
-import { withApi } from "@/lib/api/http";
+import { readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
 import { deleteMemory, updateMemory } from "@/lib/memory/store";
+import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { memoryTextSchema } from "@/lib/validation";
 
 /**
@@ -11,8 +12,9 @@ import { memoryTextSchema } from "@/lib/validation";
 export const PATCH = withApi(async (request: Request, context: { params: Promise<{ id: string }> }) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
+  await enforceRateLimit(`api:user:${userId}`, RATE_LIMITS.api);
   const { id } = await context.params;
-  const { text } = memoryTextSchema.parse(await request.json());
+  const { text } = memoryTextSchema.parse(await readJson(request));
   const memory = await updateMemory(userId, id, text);
   return Response.json({ memory });
 });
@@ -20,6 +22,7 @@ export const PATCH = withApi(async (request: Request, context: { params: Promise
 export const DELETE = withApi(async (request: Request, context: { params: Promise<{ id: string }> }) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
+  await enforceRateLimit(`api:user:${userId}`, RATE_LIMITS.api);
   const { id } = await context.params;
   const deleted = await deleteMemory(userId, id);
   if (deleted === 0) return Response.json({ deleted: 0 }, { status: 404 });

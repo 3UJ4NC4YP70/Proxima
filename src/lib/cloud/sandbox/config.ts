@@ -1,0 +1,82 @@
+import "server-only";
+import { z } from "zod";
+import { ApiError } from "@/lib/api/http";
+
+/**
+ * Vercel Sandbox authentication is resolved server-side.
+ *
+ * - On Vercel and in local development after `vercel env pull`, the SDK uses
+ *   VERCEL_OIDC_TOKEN automatically.
+ * - Outside Vercel, supply the complete VERCEL_TOKEN + VERCEL_TEAM_ID (or
+ *   VERCEL_ORG_ID) + VERCEL_PROJECT_ID set.
+ *
+ * We deliberately reject partial access-token configuration instead of letting
+ * the SDK fall back to an interactive login or an unintended default project.
+ */
+export type VercelSandboxCredentials =
+  { mode: "oidc" } | { mode: "token"; token: string; teamId: string; projectId: string };
+
+export class SandboxConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SandboxConfigurationError";
+  }
+}
+
+export class SandboxNotConfiguredError extends Error {
+  constructor() {
+    super(
+      "Cloud workspaces are not configured. Run `vercel link` and `vercel env pull`, or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID on the server.",
+    );
+    this.name = "SandboxNotConfiguredError";
+  }
+}
+
+function clean(value: string | undefined): string {
+  return value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
+}
+
+export function resolveVercelSandboxCredentials(
+  env: Record<string, string | undefined> = process.env,
+): VercelSandboxCredentials {
+  if (clean(env.VERCEL_OIDC_TOKEN)) return { mode: "oidc" };
+
+  const token = clean(env.VERCEL_TOKEN);
+  const teamId = clean(env.VERCEL_TEAM_ID) || clean(env.VERCEL_ORG_ID);
+  const projectId = clean(env.VERCEL_PROJECT_ID);
+  const supplied = [token, teamId, projectId].filter(Boolean).length;
+
+  if (supplied === 0) throw new SandboxNotConfiguredError();
+  if (supplied !== 3) {
+    throw new SandboxConfigurationError(
+      "Vercel Sandbox access-token setup is incomplete. Set VERCEL_TOKEN, VERCEL_TEAM_ID (or VERCEL_ORG_ID), and VERCEL_PROJECT_ID together.",
+    );
+  }
+
+  return { mode: "token", token, teamId, projectId };
+}
+
+export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  try {
+    resolveVercelSandboxCredentials(env);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function sandboxConfigurationResponse(error: unknown): ApiError {
+  if (error instanceof SandboxNotConfiguredError) {
+    return new ApiError(503, "sandbox_not_configured", error.message, { "Retry-After": "60" });
+  }
+  if (error instanceof SandboxConfigurationError) {
+    return new ApiError(503, "sandbox_misconfigured", error.message);
+  }
+  throw error;
+}
+
+export const cloudSandboxNameSchema = z
+  .string()
+  .min(4)
+  .max(48)
+  .regex(/^[a-z][a-z0-9-]*$/, "Use a lowercase letter first, then letters, numbers, or hyphens.");

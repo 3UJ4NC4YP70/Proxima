@@ -238,6 +238,38 @@ Open your address and go through this list:
 
 ---
 
+## Cloud workspaces (Vercel Sandbox)
+
+The real cloud-workspace adapter is server-only and currently exposes one narrow authenticated endpoint:
+`POST /api/cloud-sandbox/command`. The existing `/sandbox` browser demo remains simulated until the real
+execution proof passes and the agent tools are connected.
+
+1. Link the local project and pull OIDC credentials:
+
+   ```bash
+   npx vercel link
+   npx vercel env pull
+   ```
+
+2. Run the credential-gated proof:
+
+   ```bash
+   npm run sandbox:proof
+   ```
+
+   Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout,
+   stderr, exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with
+   `CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`; a mocked or local process is not proof.
+
+3. On Vercel, OIDC is automatic. For another host, set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or
+   `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` as server-only environment variables, then redeploy.
+
+Do not put any Vercel credential in a `NEXT_PUBLIC_*` variable. See
+[`PROXIMA_AGENT_IMPLEMENTATION.md`](./PROXIMA_AGENT_IMPLEMENTATION.md) for the architecture, security
+model, phase plan, and the gate that must pass before agent integration.
+
+---
+
 ## Memory migration
 
 The memory tables are optional features, but the schema migration must be applied before the new app can serve `/settings/memory` or `/api/memory`.

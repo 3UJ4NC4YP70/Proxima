@@ -96,7 +96,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Keep Node-specific transports out of the server bundle so their socket,
   // TLS, and DNS internals resolve the runtime versions at execution time.
-  serverExternalPackages: ["msedge-tts", "undici"],
+  serverExternalPackages: ["msedge-tts", "undici", "@vercel/sandbox"],
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", ...extraDevOrigins],
   images: {
     formats: ["image/avif", "image/webp"],

@@ -3,6 +3,7 @@ import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
 import { db } from "@/lib/db";
 import { deleteAllMemories, listMemories, setMemoryEnabled } from "@/lib/memory/store";
+import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { memoryEnabledSchema } from "@/lib/validation";
 
 /**
@@ -56,7 +57,8 @@ export const GET = withApi(async (request: Request) => {
 
     return new Response(body, {
       headers: {
-        "content-type": format === "json" ? "application/json; charset=utf-8" : "text/markdown; charset=utf-8",
+        "content-type":
+          format === "json" ? "application/json; charset=utf-8" : "text/markdown; charset=utf-8",
         "content-disposition": `attachment; filename="proxima-memory.${format}"`,
         "cache-control": "no-store",
       },
@@ -72,6 +74,7 @@ export const GET = withApi(async (request: Request) => {
 export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
+  await enforceRateLimit(`api:user:${userId}`, RATE_LIMITS.api);
   const { enabled } = memoryEnabledSchema.parse(await readJson(request));
   const result = await setMemoryEnabled(userId, enabled);
   return Response.json({ enabled: result.memoryEnabled, consentAt: result.memoryConsentAt });
@@ -80,6 +83,7 @@ export const POST = withApi(async (request: Request) => {
 export const DELETE = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
+  await enforceRateLimit(`api:user:${userId}`, RATE_LIMITS.api);
   const deleted = await deleteAllMemories(userId);
   return Response.json({ deleted, cleared: true });
 });

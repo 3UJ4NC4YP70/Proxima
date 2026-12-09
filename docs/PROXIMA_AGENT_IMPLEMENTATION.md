@@ -219,7 +219,20 @@ VERCEL_PROJECT_ID="..."
 
 `VERCEL_ORG_ID` may replace `VERCEL_TEAM_ID`. Partial configuration is rejected deliberately.
 
-### Mobile: GitHub Actions proof
+### Mobile: Vercel-hosted proof
+
+The simplest mobile path is the deployed app itself:
+
+1. Deploy this branch to Vercel.
+2. Sign in to PROXIMA.
+3. Open `/sandbox/proof` (also linked as **Cloud Proof** in the sidebar).
+4. Tap **Run Vercel Sandbox proof**.
+
+The route runs inside Vercel and uses automatic OIDC. No GitHub secrets, Vercel access token, or
+manual environment variables are required. It is rate limited to one proof per user per hour and
+one global proof every five minutes.
+
+### Optional: GitHub Actions proof
 
 The repository includes a manual workflow at `.github/workflows/sandbox-proof.yml`, so the real
 proof can run without installing a terminal or Vercel CLI on a phone.
@@ -270,12 +283,13 @@ Focused cloud-sandbox tests:
 npx vitest run \
   src/test/cloud/sandbox-unit.test.ts \
   src/test/cloud/vercel-sandbox.test.ts \
-  src/test/api/cloud-sandbox-api.test.ts
+  src/test/api/cloud-sandbox-api.test.ts \
+  src/test/api/cloud-sandbox-proof-api.test.ts
 ```
 
-Current focused result: **25/25 tests pass** covering credential resolution, path confinement, output
+Current focused result: **31/31 tests pass** covering credential resolution, path confinement, output
 bounds, request validation, adapter behavior, authentication, CSRF, owner isolation, provider errors,
-and rate limiting.
+the Vercel-hosted proof route, and rate limiting.
 
 Post-change full gate result:
 
@@ -285,9 +299,9 @@ npm run typecheck     PASS
 npm run check         PASS
   ESLint              PASS
   TypeScript          PASS
-  Vitest              80/80 files, 685/685 tests
-  Next.js production  PASS; /api/cloud-sandbox/command included
-  Bundle budgets      11/11 pages pass
+  Vitest              81/81 files, 691/691 tests
+  Next.js production  PASS; /api/cloud-sandbox/command and /api/cloud-sandbox/proof included
+  Bundle budgets      12/12 pages pass
 npm audit --json      0 vulnerabilities (906 dependencies inspected)
 npm ls zod --all      all resolve to overridden/deduped 4.6.7
 npm run sandbox:proof exits 1 with CLOUD_SANDBOX_PROOF_NOT_CONFIGURED

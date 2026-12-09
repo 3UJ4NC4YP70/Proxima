@@ -30,7 +30,6 @@ import type { SkillState } from "@/lib/skills/catalog";
 import { site } from "@/lib/site";
 import { ThemePicker } from "@/components/theme/theme-picker";
 import { customThemePayload } from "@/lib/theme/palettes";
-import { useMuffleThemeAudio } from "@/lib/theme/use-theme-audio";
 import { NameAgeFields, SwitchRow, validateProfile } from "./fields";
 import { SkillPreferences } from "./skill-preferences";
 
@@ -62,10 +61,9 @@ function SettingsScreen({
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [chatCount, setChatCount] = useState(initialChatCount);
-  useMuffleThemeAudio(true, "settings-page");
 
   return (
-    <div className="min-h-dvh font-extrabold tracking-tight pt-safe pr-safe pb-safe pl-safe">
+    <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe font-extrabold tracking-tight">
       <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 py-4 sm:gap-2 sm:px-6">
         <Logo />
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -124,7 +122,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="glass-panel animate-fade-up rounded-3xl p-5 sm:p-7">
+    <section aria-labelledby={id} className="animate-fade-up rounded-3xl glass-panel p-5 sm:p-7">
       <div className="mb-5 flex items-start gap-3">
         <span
           aria-hidden
@@ -533,9 +531,7 @@ function formatLiveProximaAge(nowMs: number): string {
   const now = new Date(nowMs);
   if (now.getTime() <= born.getTime()) return "6 months · 0d 00h 00m 00s";
 
-  let months =
-    (now.getUTCFullYear() - born.getUTCFullYear()) * 12 +
-    (now.getUTCMonth() - born.getUTCMonth());
+  let months = (now.getUTCFullYear() - born.getUTCFullYear()) * 12 + (now.getUTCMonth() - born.getUTCMonth());
   const anchor = new Date(
     Date.UTC(
       born.getUTCFullYear(),

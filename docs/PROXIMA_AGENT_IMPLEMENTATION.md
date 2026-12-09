@@ -219,6 +219,20 @@ VERCEL_PROJECT_ID="..."
 
 `VERCEL_ORG_ID` may replace `VERCEL_TEAM_ID`. Partial configuration is rejected deliberately.
 
+### Mobile: GitHub Actions proof
+
+The repository includes a manual workflow at `.github/workflows/sandbox-proof.yml`, so the real
+proof can run without installing a terminal or Vercel CLI on a phone.
+
+In GitHub, open **Settings → Secrets and variables → Actions** and add either:
+
+- `VERCEL_OIDC_TOKEN`, or
+- `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID`.
+
+Then open **Actions → Sandbox Proof → Run workflow**. A successful run prints the real
+`CLOUD_SANDBOX_PROOF={...}` record and uploads `sandbox-proof.log` as a workflow artifact. Use the
+access-token set for a repeatable manual workflow; a pulled OIDC token may expire.
+
 ## 8. Proof procedure
 
 ```bash

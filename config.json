@@ -8,7 +8,8 @@
     "tagline": "Premium Core AI",
     "description": "PROXIMA answers plainly. Code, files and long questions in one quiet, private chat — with voice input and live replies.",
     "version": "1.0.2VBETA",
-    "defaultTheme": "proxima"
+    "defaultTheme": "proxima",
+    "logoUrl": ""
   },
   "identity": {
     "name": "Proxima",

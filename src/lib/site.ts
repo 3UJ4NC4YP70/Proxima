@@ -16,6 +16,8 @@ export const site = {
   tagline: globalConfig.app.tagline,
   description: globalConfig.app.description,
   version: globalConfig.app.version,
+  /** Optional custom logo image URL/path from config.json. Empty = default planet icon. */
+  logoUrl: ((globalConfig.app as Record<string, unknown>).logoUrl as string | undefined)?.trim() || "",
   developer: globalConfig.identity.developers.lead,
   supportDeveloper: globalConfig.identity.developers.support,
   /** Launch anchor from config.json so Proxima's live age timer counts up continuously. */

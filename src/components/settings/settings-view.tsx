@@ -208,7 +208,7 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
     <Section
       id="settings-profile"
       title="Profile & appearance"
-      description="How Proxima greets you and how it looks."
+      description={`How ${site.shortName} greets you and how it looks.`}
       icon={<UserCircle weight="bold" className="size-5" />}
     >
       <form

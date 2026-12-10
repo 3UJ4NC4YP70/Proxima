@@ -14,6 +14,7 @@ import { streamChat } from "@/lib/chat/client/stream-chat";
 import { useVoiceOutput } from "@/lib/chat/client/use-voice-output";
 import { cn } from "@/lib/cn";
 import { LIMITS } from "@/lib/limits";
+import { site } from "@/lib/site";
 
 /**
  * The landing-page demo: a real conversation with Proxima, no account needed.
@@ -171,7 +172,7 @@ export function LiveDemo() {
       );
       setInput("");
       setBusy(true);
-      setAnnouncement("Proxima is replying…");
+      setAnnouncement(`${site.shortName} is replying…`);
       stickRef.current = true;
 
       const patch = (fn: (m: DemoMessage) => Partial<DemoMessage>) =>
@@ -260,7 +261,7 @@ export function LiveDemo() {
               <span className="relative size-2 rounded-full bg-emerald-500" />
             </span>
             <p className="truncate text-sm font-extrabold">
-              Proxima <span className="text-subtle">· live demo</span>
+              {site.shortName} <span className="text-subtle">· live demo</span>
             </p>
           </div>
           <button
@@ -339,7 +340,7 @@ export function LiveDemo() {
             )}
           >
             <label htmlFor="demo-input" className="sr-only">
-              Message Proxima (demo)
+              Message {site.shortName} (demo)
             </label>
             <input
               ref={inputRef}
@@ -347,7 +348,7 @@ export function LiveDemo() {
               value={input}
               onChange={(e) => handleInputChange(e.target.value)}
               onFocus={loadMarkdown}
-              placeholder="Message Proxima… (try typing bruh or wasted)"
+              placeholder={`Message ${site.shortName}… (try typing bruh or wasted)`}
               autoComplete="off"
               enterKeyHint="send"
               aria-invalid={tooLong || undefined}
@@ -449,12 +450,12 @@ function DemoReply({
         <Planet weight="fill" className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <span className="sr-only">Proxima replied: </span>
+        <span className="sr-only">{site.shortName} replied: </span>
         {m.content ? (
           Markdown ? (
             <Markdown content={m.content} streaming={streaming} />
           ) : (
-            <p className="text-[15px] leading-7 break-words whitespace-pre-wrap">{m.content}</p>
+            <p className="text-[14px] leading-7 break-words whitespace-pre-wrap">{m.content}</p>
           )
         ) : streaming ? (
           <p className="flex items-center gap-3 pt-1.5 text-sm font-semibold text-muted">
@@ -463,9 +464,7 @@ function DemoReply({
               <span />
               <span />
             </span>
-            {m.phase === "waking"
-              ? "Waking up the engine… the first reply can take up to a minute."
-              : "Thinking…"}
+            {m.phase === "waking" ? "Connecting…" : "Thinking…"}
           </p>
         ) : null}
 

@@ -382,12 +382,12 @@ html.dark .proxima-logo-glow {
 
 /* Floating dropdowns, popovers, and command palettes. */
 @utility glass-dropdown {
-  background-color: var(--glass-bg-elevated);
+  background-color: color-mix(in srgb, var(--surface-solid) 84%, transparent);
   background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur-dropdown, var(--glass-blur-elevated))) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, var(--glass-blur-elevated))) saturate(180%);
 }
 
 /* Curved floating frosted top bar with luminous rim highlight. */
@@ -715,10 +715,10 @@ html.dark .proxima-logo-glow {
 
 .markdown {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 15.5px;
+  font-size: 14.5px;
   font-weight: 900;
-  line-height: 1.66;
-  letter-spacing: -0.025em;
+  line-height: 1.68;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .markdown strong,

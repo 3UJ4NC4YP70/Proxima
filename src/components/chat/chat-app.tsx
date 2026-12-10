@@ -45,6 +45,7 @@ import type { SelectedSkillSummary } from "@/lib/skills/catalog";
 import type { ImageDTO } from "@/lib/image/types";
 import { mediaThemesForDevice, type ThemePreference } from "@/lib/theme";
 import { setThemeAudioDucked, toggleThemeAudio } from "@/lib/theme/use-theme-audio";
+import { site } from "@/lib/site";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { ChatHeader } from "./chat-header";
 import type { Command } from "./command-palette";
@@ -90,7 +91,7 @@ const ImageStudio = dynamic(() => import("@/components/image/image-studio").then
 const Onboarding = dynamic(() => import("./onboarding").then((m) => m.Onboarding));
 const Particles = dynamic(() => import("./particles"), { ssr: false });
 
-const VOICE_SAMPLE = "Hi, I'm Proxima. This is how I'll read your answers aloud.";
+const VOICE_SAMPLE = `Hi, I'm ${site.shortName}. This is how I'll read your answers aloud.`;
 
 const SIDEBAR_STORAGE_KEY = "proxima-sidebar-collapsed";
 const sidebarListeners = new Set<() => void>();
@@ -217,7 +218,7 @@ function ChatScreen({
     setSpeakingId(null);
   }, [stopSpeech]);
 
-  // Gently duck background theme audio while Proxima reads replies aloud.
+  // Gently duck background theme audio while replies are read aloud.
   useEffect(() => {
     setThemeAudioDucked(voiceSpeaking);
     return () => setThemeAudioDucked(false);
@@ -344,7 +345,7 @@ function ChatScreen({
   const engineShown: EngineStatus = chat.lastLatency != null ? "online" : engine;
 
   // Screen-reader announcements for reply progress (the reply text itself isn't read char by char).
-  const announcement = state.streamingKey ? "Proxima is replying…" : hasSent ? "Reply finished." : "";
+  const announcement = state.streamingKey ? `${site.shortName} is replying…` : hasSent ? "Reply finished." : "";
 
   const newChat = useCallback(() => {
     stopVoice();
@@ -442,7 +443,7 @@ function ChatScreen({
     (image: ImageDTO) => {
       setImages((current) => [...current.slice(0, 3), draftFromImage(image)]);
       setFocusSignal((n) => n + 1);
-      notify("Picture attached — ask Proxima anything about it.", "info");
+      notify(`Picture attached — ask ${site.shortName} anything about it.`, "info");
     },
     [notify],
   );

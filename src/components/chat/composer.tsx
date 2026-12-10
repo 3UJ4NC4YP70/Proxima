@@ -36,6 +36,7 @@ import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import { cn } from "@/lib/cn";
 import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { LIMITS } from "@/lib/limits";
+import { site } from "@/lib/site";
 import { SPRING } from "@/lib/motion/tokens";
 import {
   ComposerMemeStage,
@@ -588,7 +589,7 @@ export const Composer = memo(function Composer({
         )}
 
         <label htmlFor="composer-input" className="sr-only">
-          Message Proxima
+          Message {site.shortName}
         </label>
         <textarea
           id="composer-input"
@@ -605,13 +606,13 @@ export const Composer = memo(function Composer({
           }}
           rows={1}
           placeholder={
-            listening ? "Listening…" : readyImages.length ? "Ask about the picture…" : "Message Proxima…"
+            listening ? "Listening…" : readyImages.length ? "Ask about the picture…" : `Message ${site.shortName}…`
           }
           enterKeyHint="send"
           autoComplete="off"
           spellCheck
           aria-invalid={tooLong || undefined}
-          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[15.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none"
+          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[14.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none"
         />
         {interim && (
           <p className="px-4 pb-1 text-xs text-subtle italic" aria-live="polite">

@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/chat/client/api";
 import type { Profile } from "@/lib/chat/types";
+import { site } from "@/lib/site";
 import { NAME_MAX } from "@/components/settings/fields";
 
-const WORD = "Proxima";
+const WORD = site.shortName;
 const TYPE_MS = 90;
 const LOADING_LINES = [
   "Syncing Core System…",
@@ -42,7 +43,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (pro
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to Proxima"
+      aria-label={`Welcome to ${site.shortName}`}
       className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-bg px-6 pt-safe pb-safe"
     >
       <AnimatePresence mode="wait">
@@ -55,7 +56,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (pro
           <m.div key="name" {...stepMotion} className="w-full max-w-sm">
             <Question
               label="What should I call you?"
-              hint="This is how Proxima will greet you."
+              hint={`This is how ${site.shortName} will greet you.`}
               value={name}
               onChange={(v) => setName(v.slice(0, NAME_MAX))}
               onNext={() => name.trim() && setStep("age")}
@@ -69,7 +70,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (pro
           <m.div key="age" {...stepMotion} className="w-full max-w-sm">
             <Question
               label="How old are you?"
-              hint="Helps Proxima explain things at the right level."
+              hint={`Helps ${site.shortName} explain things at the right level.`}
               value={age}
               onChange={(v) => setAge(v.replace(/\D/g, "").slice(0, 3))}
               onNext={() => validAge(age) && setStep("loading")}

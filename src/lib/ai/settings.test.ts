@@ -8,37 +8,31 @@ import {
   DEFAULT_NVIDIA_MAX_TOKENS,
   DEFAULT_NVIDIA_MODEL,
   DEFAULT_NVIDIA_VISION_MODEL,
-  DEFAULT_RENDER_URL,
   resolveAiSettings,
   resolveNvidiaSettings,
 } from "./settings";
 
 describe("resolveAiSettings", () => {
   it("defaults to NVIDIA", () => {
-    expect(resolveAiSettings({})).toEqual({ id: "nvidia", url: DEFAULT_RENDER_URL });
+    expect(resolveAiSettings({})).toEqual({ id: "nvidia" });
     expect(resolveAiSettings({ AI_PROVIDER: " NVIDIA " }).id).toBe("nvidia");
   });
 
-  it("understands render and its old name sujan-core", () => {
-    expect(resolveAiSettings({ AI_PROVIDER: "render" })).toEqual({
-      id: "render",
-      url: DEFAULT_RENDER_URL,
-    });
-    expect(resolveAiSettings({ AI_PROVIDER: "Sujan-Core" }).id).toBe("render");
-    expect(resolveAiSettings({ AI_PROVIDER: "mock" }).id).toBe("mock");
+  it("understands mock", () => {
+    expect(resolveAiSettings({ AI_PROVIDER: "mock" })).toEqual({ id: "mock" });
   });
 
-  it("uses a web address put in AI_PROVIDER as the Render address (with a tip)", () => {
-    const result = resolveAiSettings({ AI_PROVIDER: "https://my-ai.example.com/chat" });
-    expect(result.id).toBe("render");
-    expect(result.url).toBe("https://my-ai.example.com/chat");
-    expect(result.warning).toContain("web address");
+  it("treats removed render/sujan-core values as misconfigured and falls back to default", () => {
+    for (const value of ["render", "Sujan-Core", "https://my-ai.example.com/chat"]) {
+      const result = resolveAiSettings({ AI_PROVIDER: value });
+      expect(result.id).toBe("nvidia");
+      expect(result.warning).toContain("removed Render/Sujan-Core API");
+    }
   });
 
-  it("prefers AI_API_URL and never breaks on an unknown name", () => {
-    expect(resolveAiSettings({ AI_API_URL: "https://x.dev/chat" }).url).toBe("https://x.dev/chat");
+  it("never breaks on an unknown name", () => {
     const unknown = resolveAiSettings({ AI_PROVIDER: "gpt" });
-    expect(unknown).toMatchObject({ id: "nvidia", url: DEFAULT_RENDER_URL });
+    expect(unknown).toMatchObject({ id: "nvidia" });
     expect(unknown.warning).toContain('"gpt" is unknown');
   });
 });

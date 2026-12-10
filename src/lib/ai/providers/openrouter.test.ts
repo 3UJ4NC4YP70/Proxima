@@ -123,7 +123,8 @@ describe("OpenRouter coding provider", () => {
   });
 
   it("uses OpenRouter and the full limit for both project planning and file generation", async () => {
-    vi.stubEnv("AI_PROVIDER", "render");
+    vi.stubEnv("AI_PROVIDER", "nvidia");
+    vi.stubEnv("NVIDIA_API_KEY", "test-key");
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
     const bodies: Record<string, unknown>[] = [];
     vi.stubGlobal(
@@ -158,15 +159,19 @@ describe("OpenRouter coding provider", () => {
   });
 
   it("uses the normal provider when OpenRouter refuses a request before streaming", async () => {
-    vi.stubEnv("AI_PROVIDER", "render");
-    vi.stubEnv("AI_API_URL", "https://fallback.example/chat");
+    vi.stubEnv("AI_PROVIDER", "nvidia");
+    vi.stubEnv("NVIDIA_API_KEY", "test-key");
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
     vi.stubEnv("AI_STREAM_PACE_TOTAL_MS", "0");
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    const nvidiaSse =
+      'data: {"choices":[{"delta":{"content":"Fallback reply"},"finish_reason":null}]}\n\n' +
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n' +
+      'data: [DONE]\n\n';
     const fetch = vi.fn(async (url: RequestInfo | URL) =>
       String(url).includes("openrouter.ai")
         ? Response.json({ error: { message: "bad key" } }, { status: 401 })
-        : Response.json({ reply: "Fallback reply" }),
+        : new Response(nvidiaSse, { status: 200, headers: { "content-type": "text/event-stream" } }),
     );
     vi.stubGlobal("fetch", fetch);
     const deltas = await collect(getAiProvider("coding").stream!(request));
@@ -200,14 +205,15 @@ describe("OpenRouter coding provider", () => {
   });
 
   it("routes coding only when configured, preserves mock mode, and falls back when absent", () => {
-    vi.stubEnv("AI_PROVIDER", "render");
+    vi.stubEnv("AI_PROVIDER", "nvidia");
+    vi.stubEnv("NVIDIA_API_KEY", "test-key");
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
-    expect(getAiProvider("coding").id).toBe("openrouter+render");
-    expect(getAiProvider("thinking").id).toBe("render");
+    expect(getAiProvider("coding").id).toBe("openrouter+nvidia");
+    expect(getAiProvider("thinking").id).toBe("nvidia");
     vi.stubEnv("AI_PROVIDER", "mock");
     expect(getAiProvider("coding").id).toBe("mock");
-    vi.stubEnv("AI_PROVIDER", "render");
+    vi.stubEnv("AI_PROVIDER", "nvidia");
     vi.stubEnv("OPENROUTER_API_KEY", "");
-    expect(getAiProvider("coding").id).toBe("render");
+    expect(getAiProvider("coding").id).toBe("nvidia");
   });
 });

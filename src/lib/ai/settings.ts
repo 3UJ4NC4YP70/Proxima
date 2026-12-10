@@ -6,27 +6,18 @@
 /**
  * Works out which AI to use from the environment, forgiving common mistakes.
  *
- *   AI_PROVIDER="nvidia"       → NVIDIA NIM (default when a key is set)
- *   AI_PROVIDER="render"       → the old PROXIMA Core API on Render
+ *   AI_PROVIDER="nvidia"       → NVIDIA NIM (default)
  *   AI_PROVIDER="mock"         → fake offline AI for design work
- *   AI_PROVIDER="https://…"    → a web address in the wrong box: used as the
- *                                Render address, with a tip in the logs
  *   AI_PROVIDER="something"    → unknown name: use the default, with a tip
  *
  * NVIDIA settings (all optional except the key):
  *   NVIDIA_API_KEY, NVIDIA_MODEL, NVIDIA_MAX_TOKENS, NVIDIA_ENABLE_THINKING,
  *   NVIDIA_VISION_MODEL, NVIDIA_VISION_API_KEY
- * Render settings:
- *   AI_API_URL (defaults to the PROXIMA Core API)
  *
  * Nothing in this file touches the network or reads a secret into the browser:
  * it is only ever imported by server code.
  */
 import { globalConfig } from "@/lib/global-config";
-
-export const DEFAULT_RENDER_URL = globalConfig.ai.render.url;
-/** Kept for older code/tests that imported the old name. */
-export const DEFAULT_SUJAN_CORE_URL = DEFAULT_RENDER_URL;
 
 export const DEFAULT_NVIDIA_BASE_URL = globalConfig.ai.nvidia.baseUrl;
 export const DEFAULT_NVIDIA_MODEL = globalConfig.ai.nvidia.model;
@@ -46,25 +37,19 @@ export const DEFAULT_NVIDIA_VISION_MODEL = globalConfig.ai.nvidia.visionModel;
 
 /** The default provider when AI_PROVIDER is not set (sourced from `/config.json`). */
 export const DEFAULT_AI_PROVIDER: NormalizedProviderId =
-  globalConfig.ai.defaultProvider === "render" || globalConfig.ai.defaultProvider === "mock"
-    ? globalConfig.ai.defaultProvider
-    : "nvidia";
+  globalConfig.ai.defaultProvider === "mock" ? "mock" : "nvidia";
 
-export const KNOWN_AI_PROVIDERS = ["nvidia", "render", "sujan-core", "mock"] as const;
+export const KNOWN_AI_PROVIDERS = ["nvidia", "mock"] as const;
 export type AiProviderId = (typeof KNOWN_AI_PROVIDERS)[number];
-/** The providers that can actually be used (sujan-core is an alias of render). */
-export type NormalizedProviderId = "nvidia" | "render" | "mock";
+export type NormalizedProviderId = "nvidia" | "mock";
 
 export type AiSettings = {
   /** Which provider to try first. */
   id: NormalizedProviderId;
-  /** Render address (only used by the render provider / fallback). */
-  url: string;
   /** A friendly note for the logs when a setting looked wrong. */
   warning?: string;
 };
 
-const isWebAddress = (value: string) => /^https?:\/\//i.test(value);
 const number = (value: string | undefined, fallback: number) => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
@@ -72,29 +57,26 @@ const number = (value: string | undefined, fallback: number) => {
 
 export function resolveAiSettings(env: Record<string, string | undefined> = process.env): AiSettings {
   const raw = (env.AI_PROVIDER ?? "").trim();
-  const apiUrl = (env.AI_API_URL ?? "").trim();
-  const url = isWebAddress(apiUrl) ? apiUrl : DEFAULT_RENDER_URL;
 
-  if (!raw) return { id: DEFAULT_AI_PROVIDER, url };
+  if (!raw) return { id: DEFAULT_AI_PROVIDER };
 
-  if (isWebAddress(raw)) {
+  const name = raw.toLowerCase();
+  if (name === "nvidia") return { id: "nvidia" };
+  if (name === "mock") return { id: "mock" };
+
+  // Render/Sujan-Core API was removed. Treat old values as misconfigured and
+  // fall back to the default provider with a clear tip.
+  if (name === "render" || name === "sujan-core" || /^https?:\/\//i.test(raw)) {
     return {
-      id: "render",
-      url: raw,
+      id: DEFAULT_AI_PROVIDER,
       warning:
-        'AI_PROVIDER contains a web address. It should be a name like "nvidia" or "render". ' +
-        "The address was used for Render anyway; move it to AI_API_URL.",
+        `AI_PROVIDER "${raw}" refers to the removed Render/Sujan-Core API. ` +
+        `Using "${DEFAULT_AI_PROVIDER}" instead. Set AI_PROVIDER=nvidia (default) or mock.`,
     };
   }
 
-  const name = raw.toLowerCase();
-  if (name === "sujan-core" || name === "render") return { id: "render", url };
-  if (name === "nvidia") return { id: "nvidia", url };
-  if (name === "mock") return { id: "mock", url };
-
   return {
     id: DEFAULT_AI_PROVIDER,
-    url,
     warning: `AI_PROVIDER "${raw}" is unknown (options: ${KNOWN_AI_PROVIDERS.join(
       ", ",
     )}). Using "${DEFAULT_AI_PROVIDER}".`,

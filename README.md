@@ -102,7 +102,7 @@ The first time, PROXIMA asks your name and age (onboarding), then the chat opens
 
 > 💡 No AI needed to try it: put `AI_PROVIDER="mock"` in `.env.local` and you get instant fake
 > replies (with markdown and code) — perfect for testing the design. Remove the line (or set
-> `AI_PROVIDER="sujan-core"`) to use the real engine.
+> `AI_PROVIDER="nvidia"`) to use the real engine.
 
 Open **http://localhost:3000**. Edit any file and the page updates by itself.
 Stop the server with **Ctrl + C**.
@@ -235,7 +235,7 @@ Proxima/
 │  │  └─ ui/               ← buttons (44px touch targets), spinner, toasts, dialogs
 │  ├─ generated/prisma/    ← auto-generated database client (not in git)
 │  ├─ lib/
-│  │  ├─ ai/               ← ⭐ swappable AI provider (providers/sujan-core.ts, providers/mock.ts)
+│  │  ├─ ai/               ← ⭐ swappable AI provider (providers/nvidia.ts, providers/mock.ts)
 │  │  │  └─ modes.ts       ← the four answer modes: prompts + model settings (browser + server)
 │  │  ├─ api/              ← API helpers: errors, same-origin check, SSE stream
 │  │  ├─ auth/             ← safe redirects + "who is signed in" helpers

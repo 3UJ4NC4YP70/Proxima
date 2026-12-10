@@ -3,16 +3,13 @@
             BY
   ||  Sujan Shrestha.         ||
 -->
-# AI providers: NVIDIA + Render fallback
+# AI provider: NVIDIA
 
-PROXIMA can answer with **NVIDIA NIM** (default) and quietly falls back to the
-old **Render** API if NVIDIA fails. Everything happens on the server: the
+PROXIMA answers with **NVIDIA NIM**. Everything happens on the server: the
 browser never sees a key, a URL or a model name.
 
 ```
-browser ──POST /api/chat──▶ Next.js route ──▶ NVIDIA (primary)
-                                   └──────▶ Render (fallback, only if NVIDIA fails
-                                             before it has written anything)
+browser ──POST /api/chat──▶ Next.js route ──▶ NVIDIA
 ```
 
 ## 1. Add your key (2 minutes)
@@ -77,7 +74,7 @@ A `401` means the key is wrong; a `404` means the model name is wrong.
 
 | Variable                 | Default                                    | What it does                                                |
 | ------------------------ | ------------------------------------------ | ----------------------------------------------------------- |
-| `AI_PROVIDER`            | `nvidia`                                   | `nvidia`, `render` or `mock`                                |
+| `AI_PROVIDER`            | `nvidia`                                   | `nvidia` or `mock`                                          |
 | `NVIDIA_API_KEY`         | —                                          | Your key. Server only.                                      |
 | `OPENROUTER_API_KEY`     | —                                          | Enables OpenRouter for Coding mode. Server only.            |
 | `NVIDIA_VISION_API_KEY`  | —                                          | Optional: the picture reader's key on a second account.     |
@@ -85,8 +82,7 @@ A `401` means the key is wrong; a `404` means the model name is wrong.
 | `NVIDIA_VISION_MODEL`    | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Reads attached pictures (OCR, screenshots, charts) for a text-only main model. `off` disables |
 | `NVIDIA_MAX_TOKENS`      | `16384`                                    | Ceiling for one answer, including reasoning                 |
 | `NVIDIA_ENABLE_THINKING` | `true`                                     | Let the model reason privately (`chat_template_kwargs`)     |
-| `NVIDIA_TIMEOUT_MS`      | `45000`                                    | Switch to Render if NVIDIA produces no first token in time; a live answer may run on |
-| `AI_API_URL`             | `https://sujancoreapi.onrender.com/chat`   | Render fallback address                                     |
+| `NVIDIA_TIMEOUT_MS`      | `45000`                                    | How long to wait for NVIDIA to produce the first token (ms) |
 | `AI_TIMEOUT_MS`          | `110000`                                   | Total budget for non-coding replies                          |
 | `AI_CODING_TIMEOUT_MS`   | `290000`                                   | Per-request Coding deadline in ms (capped at 295000)         |
 | `AI_CODING_IDLE_TIMEOUT_MS` | `180000`                                | No-output coding timeout in ms (capped at 275000)            |
@@ -113,8 +109,8 @@ configured normal provider. Explicit `AI_PROVIDER=mock` keeps all modes offline.
 If the OpenRouter key is absent, or OpenRouter fails before sending answer text,
 the normal provider is used instead. Once answer text has streamed, the app
 will not mix in another provider's answer; interrupted work can be resumed.
-OpenRouter's free endpoint can rate-limit requests or be unavailable, and the
-fallback may have a smaller token limit. The access-controlled `GET /api/status?setup=1` reports
+OpenRouter's free endpoint can rate-limit requests or be unavailable, and
+NVIDIA may have a smaller per-call token limit. The access-controlled `GET /api/status?setup=1` reports
 whether the key is configured, not whether it or the quota works. OpenRouter
 receives the prompt and conversation context; attached pictures still use the
 separate NVIDIA vision reader if configured, otherwise the model is told it
@@ -180,8 +176,8 @@ Nemotron streams two things:
 | `delta.reasoning_content` | Nowhere by default. Sent as an SSE `reasoning` event only when the browser asks (Settings → **Show reasoning**). Never stored in the database. |
 | `delta.content`         | The answer: streamed to the screen, cleaned of filler, saved once complete. |
 
-If the model fails after reasoning but before writing text, the fallback still
-answers — reasoning is not counted as an answer.
+If the model fails after reasoning but before writing text, the error is surfaced
+to the user — reasoning alone is not counted as an answer.
 
 ## 5. Check the live app
 
@@ -192,9 +188,4 @@ answers — reasoning is not counted as an answer.
    (or open it with a signed-in session) to send one real test message and see
    which engine answered — without showing any key.
 
-If NVIDIA is down you will see the reply arrive slightly later (from Render) and
-a single line in the server log:
-
-```
-[ai] nvidia failed (unavailable); switching to render
-```
+If NVIDIA is unavailable, the chat will show an error and the server logs will include the provider failure details.

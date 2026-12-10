@@ -78,16 +78,13 @@ describe("runSetupCheck", () => {
     expect(result.checks.some((check) => check.name === "Google accepts the ID + secret")).toBe(false);
   });
 
-  it("tests the AI with a real message, even when AI_PROVIDER holds the web address", async () => {
+  it("surfaces a warning when AI_PROVIDER points to the removed Render API", async () => {
     vi.stubEnv("AI_PROVIDER", "https://sujancoreapi.onrender.com/chat");
-    const fetchSpy = googleReplies("invalid_grant", "ok");
+    vi.stubEnv("NVIDIA_API_KEY", "");
+    googleReplies("invalid_grant");
     const ai = byName((await runSetupCheck("https://a.b")).checks, "AI engine");
-    expect(ai.ok).toBe(true);
-    expect(ai.detail).toMatch(/Replied in .* Tip: AI_PROVIDER contains a web address/);
-    const aiCall = fetchSpy.mock.calls.find(
-      ([url]) => String(url) === "https://sujancoreapi.onrender.com/chat",
-    );
-    expect(aiCall).toBeDefined();
+    expect(ai.ok).toBe(false);
+    expect(ai.detail).toContain("removed Render/Sujan-Core API");
   });
 
   it("explains a broken AI server and the fake mock AI", async () => {
@@ -133,7 +130,7 @@ describe("pictureReaderStatus", () => {
         NVIDIA_VISION_MODEL: "off",
       }).detail,
     ).toContain("Off");
-    expect(pictureReaderStatus({ AI_PROVIDER: "render" }).detail).toContain("Not used");
+    expect(pictureReaderStatus({ AI_PROVIDER: "mock" }).detail).toContain("Not used");
     expect(pictureReaderStatus({ AI_PROVIDER: "nvidia" }).detail).toContain("NVIDIA_API_KEY");
   });
 });

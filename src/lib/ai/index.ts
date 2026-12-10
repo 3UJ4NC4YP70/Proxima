@@ -10,25 +10,23 @@ import { createMockProvider } from "./providers/mock";
 import { createNvidiaProvider, nvidiaConfigured } from "./providers/nvidia";
 import { createOpenRouterProvider, openRouterConfigured } from "./providers/openrouter";
 import type { ChatMode } from "./modes";
-import { createSujanCoreProvider } from "./providers/sujan-core";
 import { resolveAiSettings, resolveNvidiaSettings, type NormalizedProviderId } from "./settings";
 import type { AiProvider } from "./types";
 
 /**
  * ─── The swappable AI provider ───
  *
- * AI_PROVIDER selects the first provider. NVIDIA (default) automatically falls
- * back to the Render API if it fails before answering — see providers/chain.ts.
+ * AI_PROVIDER selects the provider (nvidia by default, or mock).
+ * Coding mode can route through OpenRouter first when configured.
  *
  * To add another AI service:
  *   1. Copy providers/nvidia.ts to providers/my-ai.ts and adapt it.
  *   2. Add it to `create` below and to KNOWN_AI_PROVIDERS in ./settings.ts.
  *   3. Set AI_PROVIDER=my-ai in .env.local / Vercel.
  */
-const create: Record<NormalizedProviderId, (url: string) => AiProvider> = {
+const create: Record<NormalizedProviderId, () => AiProvider> = {
   nvidia: () => createNvidiaProvider(),
-  render: (url) => createSujanCoreProvider({ url }),
-  mock: createMockProvider,
+  mock: () => createMockProvider(),
 };
 
 /** Give the free OpenRouter endpoint a fast bounded window before falling over to NVIDIA. */
@@ -48,7 +46,6 @@ function cacheKey(mode?: ChatMode): string {
     settings.id,
     mode === "coding" ? "coding" : "other",
     openRouterConfigured() ? "openrouter-key:yes" : "openrouter-key:no",
-    settings.url,
     nvidia.model,
     nvidia.visionModel,
     nvidia.baseURL,
@@ -66,7 +63,7 @@ function cacheKey(mode?: ChatMode): string {
   ].join("|");
 }
 
-/** The provider for this request, including the automatic fallback. */
+/** The provider for this request. */
 export function getAiProvider(mode?: ChatMode): AiProvider {
   const key = cacheKey(mode);
   if (cached?.key === key) return cached.provider;
@@ -74,21 +71,10 @@ export function getAiProvider(mode?: ChatMode): AiProvider {
   const settings = resolveAiSettings();
   if (settings.warning) console.warn(`[proxima] ${settings.warning}`);
 
-  let provider = create[settings.id](settings.url);
+  let provider = create[settings.id]();
 
-  if (settings.id === "nvidia") {
-    const render = create.render(settings.url);
-    if (!nvidiaConfigured()) {
-      // No key yet: behave exactly like before, without a failed request first.
-      console.warn("[proxima] NVIDIA_API_KEY is not set — using the Render API.");
-      provider = render;
-    } else {
-      provider = createFallbackProvider({
-        primary: createNvidiaProvider(),
-        fallback: render,
-        primaryTimeoutMs: resolveNvidiaSettings().firstTokenTimeoutMs,
-      });
-    }
+  if (settings.id === "nvidia" && !nvidiaConfigured()) {
+    console.warn("[proxima] NVIDIA_API_KEY is not set — NVIDIA requests will fail until a key is configured.");
   }
 
   if (mode === "coding" && settings.id !== "mock" && openRouterConfigured()) {

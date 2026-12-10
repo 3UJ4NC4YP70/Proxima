@@ -213,14 +213,14 @@ export function pictureReaderStatus(env: Record<string, string | undefined> = pr
     return {
       name,
       ok: true,
-      detail: `Not used: AI_PROVIDER is "${provider.id}", so the text-only Render fallback answers.`,
+      detail: `Not used: AI_PROVIDER is "${provider.id}".`,
     };
   }
   if (!nvidia.apiKey) {
     return {
       name,
       ok: true,
-      detail: "NVIDIA_API_KEY is not set, so the Render fallback answers and attached pictures are not read.",
+      detail: "NVIDIA_API_KEY is not set, so attached pictures cannot be read until a key is configured.",
     };
   }
   if (!nvidia.visionModel) {
@@ -246,7 +246,7 @@ async function checkAi(): Promise<SetupCheck> {
   const settings = resolveAiSettings();
   const setting =
     settings.id === "mock"
-      ? 'AI_PROVIDER is "mock": replies are FAKE. Set AI_PROVIDER to nvidia or render (or delete it) on Vercel, then Redeploy.'
+      ? 'AI_PROVIDER is "mock": replies are FAKE. Set AI_PROVIDER to nvidia (or delete it) on Vercel, then Redeploy.'
       : null;
   if (setting) return { name, ok: false, detail: setting };
 
@@ -275,13 +275,12 @@ async function checkAi(): Promise<SetupCheck> {
     };
   } catch (error) {
     const code = error instanceof AiProviderError ? error.code : undefined;
-    const host = new URL(settings.url).origin;
     const detail =
       code === "timeout" || code === "aborted"
-        ? `No reply within ${AI_TEST_TIMEOUT_MS / 1000} s. The free Render server is probably waking up: reload this page in a minute.`
-        : code === "bad_response"
-          ? `The AI answered, but not in the expected format { "reply": "..." }. Check ${settings.url}.`
-          : `Couldn't get a reply from ${settings.url}${error instanceof AiProviderError && error.status ? ` (HTTP ${error.status})` : ""}. Open ${host} in your browser to see if the AI server is up.`;
+        ? `No reply within ${AI_TEST_TIMEOUT_MS / 1000} s. Check your NVIDIA key/model and network, then try again.`
+        : error instanceof AiProviderError && error.status
+          ? `Couldn't get a reply (${error.code}, HTTP ${error.status}). Check your NVIDIA key and model.`
+          : `Couldn't get a reply from the AI provider. Check your NVIDIA key and model.`;
     return { name, ok: false, detail: detail + tip };
   }
 }

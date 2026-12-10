@@ -76,7 +76,7 @@ event: status     data: {"state":"waking","message":"Waking up the engine…"}  
 event: reasoning  data: {"text":"The user wants a script…"}                     ← ONLY if showReasoning:true
 event: token      data: {"text":"Here is"}                                       ← many of these
 event: token      data: {"text":" a clean script…"}
-event: done       data: {"messageId":"cm3…","latencyMs":2140,"source":"nvidia+render","mode":"coding","text":"Here is a clean script…"}
+event: done       data: {"messageId":"cm3…","latencyMs":2140,"source":"nvidia","mode":"coding","text":"Here is a clean script…"}
 ```
 
 If the AI fails, you get one `error` event instead of `done`. Your own message stays saved, so you can retry:
@@ -109,8 +109,7 @@ event: error      data: {"code":"timeout","message":"The engine took too long to
 - **Pictures** are uploaded first (`POST /api/images`) and sent by id. A text-only chat model gets a
   description from the Omni vision reader (OCR, screenshots, charts), so the main model can answer
   questions about what the picture shows.
-- **Fallback**: when `AI_PROVIDER=nvidia`, a failure _before any text_ is retried automatically on the
-  Render API. You only see an `error` event if both fail.
+- **Provider**: when OpenRouter is configured for Coding mode, OpenRouter is tried first and NVIDIA is used as fallback. Other modes use NVIDIA by default.
 - **Long code**: if the model reaches its token limit, the server asks it to continue from the exact
   character where it stopped (up to twice) instead of leaving an unclosed code block.
 - **`retry: true`** is what the **Try again** button sends. If the last saved message in that chat is

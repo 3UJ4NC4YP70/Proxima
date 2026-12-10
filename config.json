@@ -42,9 +42,6 @@
       "codingModel": "nvidia/nemotron-3-ultra-550b-a55b:free",
       "codingMaxTokens": 65536,
       "firstTokenTimeoutMs": 20000
-    },
-    "render": {
-      "url": "https://sujancoreapi.onrender.com/chat"
     }
   },
   "speech": {

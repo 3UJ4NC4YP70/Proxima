@@ -26,7 +26,7 @@ export function createMockProvider(): AiProvider {
       const wantsCode = /\b(code|script|python|function|javascript|js|css)\b/i.test(message);
       const heading = `**Mock reply** — you said: _“${firstLine}”_`;
       const note =
-        "This answer comes from the **mock provider** (set `AI_PROVIDER=nvidia` or `render` for the real API).";
+        "This answer comes from the **mock provider** (set `AI_PROVIDER=nvidia` for the real API).";
 
       switch (resolveChatMode(mode)) {
         case "fast":

@@ -34,9 +34,8 @@ const serverSchema = z.object({
   // Phase 3: AI engine (all optional — sensible defaults).
   // Any value is accepted: mistakes are handled (with a tip) in src/lib/ai/settings.ts.
   AI_PROVIDER: z.string().optional(),
-  AI_API_URL: z.url("must be a full URL like https://sujancoreapi.onrender.com/chat").optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).optional(),
-  // Phase 6: NVIDIA NIM. The key is optional here because Render is a valid fallback.
+  // Phase 6: NVIDIA NIM. Optional here so setup/diagnostics can report clearly.
   NVIDIA_API_KEY: z.string().min(10, "copy the API key from build.nvidia.com").optional(),
   NVIDIA_MODEL: z.string().optional(),
   NVIDIA_MAX_TOKENS: z.coerce.number().int().min(256).max(65_536).optional(),

@@ -50,7 +50,7 @@ describe("createFallbackProvider", () => {
     const log: string[] = [];
     const chain = createFallbackProvider({
       primary: provider("nvidia", "ok", log),
-      fallback: provider("render", "complete-ok", log),
+      fallback: provider("fallback", "complete-ok", log),
     });
     const deltas = await collect(chain.stream!(request));
     expect(deltas.map((d) => d.text).join("")).toContain("nvidia says hi");
@@ -62,7 +62,7 @@ describe("createFallbackProvider", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const chain = createFallbackProvider({
       primary: provider("nvidia", "fail", log),
-      fallback: provider("render", "complete-ok", log),
+      fallback: provider("fallback", "complete-ok", log),
     });
     const deltas = await collect(chain.stream!(request));
     expect(deltas.map((d) => d.text).join("")).toBe("whole reply");
@@ -82,7 +82,7 @@ describe("createFallbackProvider", () => {
     };
     const chain = createFallbackProvider({
       primary,
-      fallback: provider("render", "complete-ok"),
+      fallback: provider("fallback", "complete-ok"),
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const deltas = await collect(chain.stream!(request));
@@ -99,7 +99,7 @@ describe("createFallbackProvider", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const chain = createFallbackProvider({
       primary: provider("nvidia", "fail-after-text"),
-      fallback: provider("render", "complete-ok"),
+      fallback: provider("fallback", "complete-ok"),
     });
     await expect(collect(chain.stream!(request))).rejects.toThrow("dropped");
     warn.mockRestore();
@@ -128,7 +128,7 @@ describe("createFallbackProvider", () => {
     };
     const chain = createFallbackProvider({
       primary,
-      fallback: provider("render", "complete-ok"),
+      fallback: provider("fallback", "complete-ok"),
       primaryTimeoutMs: 20,
     });
     const deltas = await collect(chain.stream!(request));
@@ -150,7 +150,7 @@ describe("createFallbackProvider", () => {
     };
     const chain = createFallbackProvider({
       primary,
-      fallback: provider("render", "complete-ok"),
+      fallback: provider("fallback", "complete-ok"),
       primaryTimeoutMs: 20,
       onFallback,
     });
@@ -172,7 +172,7 @@ describe("createFallbackProvider", () => {
           yield { type: "text", text: "never" };
         },
       },
-      fallback: provider("render", "complete-ok"),
+      fallback: provider("fallback", "complete-ok"),
     });
     await expect(collect(chain.stream!({ ...request, signal: controller.signal }))).rejects.toThrow(
       "aborted",

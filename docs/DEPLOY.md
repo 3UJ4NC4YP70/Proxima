@@ -244,9 +244,23 @@ The real cloud-workspace adapter is server-only and currently exposes one narrow
 `POST /api/cloud-sandbox/command`. The existing `/sandbox` browser demo remains simulated until the real
 execution proof passes and the agent tools are connected.
 
-PROXIMA can use either the direct Vercel Sandbox provider or the separate `proxima-sandbox-api` service.
-When `SANDBOX_API_URL` and `SANDBOX_API_SECRET` are both set, the separate service wins; when both are
-absent, PROXIMA uses Vercel directly. Partial remote configuration is rejected.
+PROXIMA supports three server-side providers. `SANDBOXAPI_KEY` selects SandboxAPI first; otherwise
+`SANDBOX_API_URL` plus `SANDBOX_API_SECRET` select the separate service; otherwise PROXIMA uses Vercel
+directly. Partial remote configuration is rejected.
+
+### SandboxAPI
+
+Create a Direct key in the [SandboxAPI dashboard](https://sandboxapi.dev/docs/), then set this
+server-only value in the PROXIMA Vercel project and redeploy:
+
+```env
+SANDBOXAPI_KEY="sbx_..."
+```
+
+PROXIMA calls `https://api.sandboxapi.dev/v1/execute` with the bearer key. Normal commands are translated
+into safe Bash source and run as one-shot gVisor executions, so files do not persist between ordinary
+commands. The genuine proof uses short-lived SandboxAPI sessions to verify file upload, command-created
+files, and byte-for-byte download. Never expose the key in a `NEXT_PUBLIC_*` variable.
 
 ### Separate Docker sandbox API
 
@@ -284,8 +298,9 @@ npm run sandbox:proof
 ```
 
 On Vercel, sign in and open `/sandbox/proof`, then tap **Run cloud sandbox proof**. The proof uses the
-same configured provider as command execution. It calls the normal create, execute, file, and delete
-routes; the separate API does not need a `/api/proof` endpoint.
+same configured provider as command execution. SandboxAPI uses one-shot runtime checks plus a temporary
+session for file CRUD; the separate Docker API uses its normal create, execute, file, and delete routes
+and does not need a `/api/proof` endpoint.
 
 Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout, stderr,
 exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with

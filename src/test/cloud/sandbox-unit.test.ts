@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   cloudSandboxNameSchema,
   getRemoteSandboxConfig,
+  getSandboxApiConfig,
   isCloudSandboxConfigured,
   resolveVercelSandboxCredentials,
   SandboxConfigurationError,
@@ -75,6 +76,18 @@ describe("Vercel Sandbox configuration", () => {
     expect(() =>
       getRemoteSandboxConfig({ SANDBOX_API_URL: "http://sandbox.example.com", SANDBOX_API_SECRET: "secret" }),
     ).toThrow(SandboxConfigurationError);
+  });
+
+  it("resolves a direct SandboxAPI key before other providers", () => {
+    expect(getSandboxApiConfig({})).toBeNull();
+    expect(getSandboxApiConfig({ SANDBOXAPI_KEY: '  "sbx_test"  ' })).toEqual({ key: "sbx_test" });
+    expect(
+      isCloudSandboxConfigured({
+        SANDBOXAPI_KEY: "sbx_test",
+        SANDBOX_API_URL: "https://sandbox.example.com",
+      }),
+    ).toBe(true);
+    expect(isCloudSandboxConfigured({ SANDBOXAPI_KEY: "sbx_test" })).toBe(true);
   });
 
   it("treats a valid separate API as the configured provider", () => {

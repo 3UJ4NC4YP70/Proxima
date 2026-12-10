@@ -17,6 +17,7 @@ export type VercelSandboxCredentials =
   { mode: "oidc" } | { mode: "token"; token: string; teamId: string; projectId: string };
 
 export type RemoteSandboxConfig = { url: string; secret: string };
+export type SandboxApiConfig = { key: string };
 
 export class SandboxConfigurationError extends Error {
   constructor(message: string) {
@@ -28,7 +29,7 @@ export class SandboxConfigurationError extends Error {
 export class SandboxNotConfiguredError extends Error {
   constructor() {
     super(
-      "Cloud workspaces are not configured. Set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
+      "Cloud workspaces are not configured. Set SANDBOXAPI_KEY for SandboxAPI, set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
     );
     this.name = "SandboxNotConfiguredError";
   }
@@ -36,6 +37,14 @@ export class SandboxNotConfiguredError extends Error {
 
 function clean(value: string | undefined): string {
   return value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
+}
+
+/** Direct SandboxAPI key documented at https://sandboxapi.dev/docs/. */
+export function getSandboxApiConfig(
+  env: Record<string, string | undefined> = process.env,
+): SandboxApiConfig | null {
+  const key = clean(env.SANDBOXAPI_KEY);
+  return key ? { key } : null;
 }
 
 export function resolveVercelSandboxCredentials(
@@ -86,8 +95,9 @@ export function getRemoteSandboxConfig(
 
 export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {
   try {
-    // Mirror provider selection: a partial remote configuration is an error,
-    // not a reason to silently fall back to the direct provider.
+    // Mirror provider selection: SandboxAPI wins when configured, and a
+    // partial remote configuration is an error rather than a silent fallback.
+    if (getSandboxApiConfig(env)) return true;
     if (getRemoteSandboxConfig(env)) return true;
     resolveVercelSandboxCredentials(env);
     return true;

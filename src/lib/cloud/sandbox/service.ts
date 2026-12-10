@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { getRemoteSandboxConfig } from "./config";
+import { getRemoteSandboxConfig, getSandboxApiConfig } from "./config";
 import { RemoteSandboxProvider } from "./remote";
+import { SandboxApiClient, SandboxApiProvider } from "./sandboxapi";
 import { VercelSandboxProvider } from "./vercel";
 import type {
   CloudSandboxHandle,
@@ -14,6 +15,11 @@ let provider: CloudSandboxProvider | undefined;
 
 export function getCloudSandboxProvider(): CloudSandboxProvider {
   if (provider) return provider;
+  const sandboxApi = getSandboxApiConfig();
+  if (sandboxApi) {
+    provider = new SandboxApiProvider(new SandboxApiClient(sandboxApi));
+    return provider;
+  }
   const remote = getRemoteSandboxConfig();
   provider = remote ? new RemoteSandboxProvider(remote) : new VercelSandboxProvider();
   return provider;

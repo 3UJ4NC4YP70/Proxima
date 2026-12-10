@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";
 import { speechProviderOrder } from "./index";

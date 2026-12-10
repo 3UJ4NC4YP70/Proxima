@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * ─── PROXIMA themes ───
  *

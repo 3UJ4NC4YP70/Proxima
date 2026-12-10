@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { SessionSummary } from "@/lib/chat/types";
 
 export type SessionGroupLabel =

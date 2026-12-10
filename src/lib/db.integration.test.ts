@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { AdapterAccount } from "next-auth/adapters";

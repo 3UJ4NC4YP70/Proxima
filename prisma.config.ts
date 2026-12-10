@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Prisma CLI configuration (used by `prisma migrate`, `prisma studio`, …).
  * The running website does NOT use this file — it connects in src/lib/db.ts.

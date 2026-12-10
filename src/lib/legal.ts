@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Dates shown on the legal pages. Change these whenever you edit
  * src/app/privacy/page.tsx or src/app/terms/page.tsx.

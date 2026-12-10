@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # VOICE — natural spoken replies
 
 Proxima can read answers aloud in a **girl** voice or a **boy** voice. There are two quality levels in

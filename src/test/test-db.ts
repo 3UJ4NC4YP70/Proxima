@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * A real Postgres database for tests — runs in memory (PGlite), no Neon needed.
  * It applies the SAME migration files that production uses, so tests also

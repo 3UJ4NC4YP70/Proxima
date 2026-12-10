@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { Check, Drop, FilmStrip, Image as ImageIcon, Moon, Plus, Sun, Trash } from "@phosphor-icons/react";
 import { useId, useState } from "react";

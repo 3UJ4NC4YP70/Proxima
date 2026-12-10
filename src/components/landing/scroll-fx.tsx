@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { m, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useRef } from "react";

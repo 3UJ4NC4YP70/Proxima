@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { SandboxClientShell } from "@/components/sandbox/sandbox-client-shell";
 

@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Deduplicate Global Event Listeners
 impact: LOW

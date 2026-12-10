@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { Check, FilmStrip, Image as ImageIcon, SmileyWink, Sparkle, X } from "@phosphor-icons/react";
 import { AnimatePresence, m } from "motion/react";

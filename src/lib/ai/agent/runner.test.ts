@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import type { AiDelta, AiProvider, AiRequest } from "../types";
 import { createAgentCheckpoint, createDefaultToolRegistry, executeNextAgentStep } from "./index";

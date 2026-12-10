@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { SimpleShell } from "@/components/layout/simple-shell";
 import { formatLegalDate } from "@/lib/legal";
 

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Creates the app icons (PNG) from simple SVG drawings.
  * Run again only if you change the logo:   node scripts/generate-icons.mjs

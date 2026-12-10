@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { AiProviderError, getAiProvider, resolveAiSettings } from "@/lib/ai";
 import { openRouterConfigured, OPENROUTER_CODING_MODEL } from "@/lib/ai/providers/openrouter";

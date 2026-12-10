@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { z } from "zod";
 import { ChatApp } from "@/components/chat/chat-app";

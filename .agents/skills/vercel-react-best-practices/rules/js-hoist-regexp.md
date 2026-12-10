@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Hoist RegExp Creation
 impact: LOW-MEDIUM

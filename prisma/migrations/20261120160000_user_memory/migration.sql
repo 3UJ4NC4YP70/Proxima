@@ -1,3 +1,6 @@
+-- || Created and Approved ||
+--           BY
+-- ||  Sujan Shrestha.         ||
 -- Memory (Settings → Memory). OFF by default: nothing is written until the
 -- person turns it on, which records memoryConsentAt.
 ALTER TABLE "User"

@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA Skills
 
 PROXIMA's `/skills` page is a user-facing marketplace for the app's bundled, trusted instruction packs. It is deliberately not a remote code/plugin loader.

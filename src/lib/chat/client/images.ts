@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { api } from "./api";
 

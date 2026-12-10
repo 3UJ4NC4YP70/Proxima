@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import { SKILL_CATALOG } from "./catalog";
 import { skillPromptSection } from "./runtime";

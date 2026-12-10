@@ -1,3 +1,6 @@
+-- || Created and Approved ||
+--           BY
+-- ||  Sujan Shrestha.         ||
 -- Themes people can choose from (built-in ids like "midnight", or "custom-…"
 -- for themes they create) plus the stored custom themes themselves.
 ALTER TABLE "User" ADD COLUMN "themePalette" VARCHAR(40) NOT NULL DEFAULT 'proxima';

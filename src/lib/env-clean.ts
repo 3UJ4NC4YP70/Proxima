@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Fixes the most common copy-paste mistakes in environment variables, so a
  * stray quote or space can't break login or the database:

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   CUSTOM_THEMES_STORAGE_KEY,

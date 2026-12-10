@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA — Premium Core AI
 
 A premium, full-stack AI assistant website: cinematic landing page + chat app.

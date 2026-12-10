@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Must be imported BEFORE prismjs. Tells Prism not to scan and rewrite the
  * page by itself (that would fight with React). We call it explicitly.

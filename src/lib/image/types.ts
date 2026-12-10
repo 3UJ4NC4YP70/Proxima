@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * An image as the browser sees it (no bytes — those come from /api/images/:id).
  */

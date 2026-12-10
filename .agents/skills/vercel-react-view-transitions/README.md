@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # React View Transitions Skill
 
 An agent skill for implementing smooth, native-feeling animations using React's View Transition API.

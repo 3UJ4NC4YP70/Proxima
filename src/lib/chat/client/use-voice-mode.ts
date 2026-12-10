@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { useCallback, useSyncExternalStore } from "react";
 import { VOICE_SPEEDS, isVoiceChoice, isVoiceEngine, type VoiceChoice, type VoiceEngine } from "./voice";

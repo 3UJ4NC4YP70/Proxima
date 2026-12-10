@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Splits Markdown into top-level blocks (paragraphs, lists, code blocks…).
  *

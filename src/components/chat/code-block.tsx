@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { Check, Copy, TextAlignLeft } from "@phosphor-icons/react";
 import { memo, useEffect, useState } from "react";

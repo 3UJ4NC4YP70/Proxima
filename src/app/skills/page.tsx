@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { SkillsMarketplace } from "@/components/skills/skills-marketplace";
 import { requireUser } from "@/lib/auth/session";

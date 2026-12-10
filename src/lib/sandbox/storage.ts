@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { STARTER_SANDBOX_FILES, type GeneratedFile } from "@/lib/chat/client/code-bundle";
 
 const STORAGE_KEY = "proxima.sandbox.project.v1";

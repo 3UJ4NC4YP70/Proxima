@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import {
   ArrowUp,
@@ -665,7 +670,9 @@ export const Composer = memo(function Composer({
               fileLimit={LIMITS.attachmentsMax}
             />
 
-            <div ref={optionsRef} className="relative shrink-0">
+            {/* `contents` on mobile makes the panel anchor to the composer form (not this
+                tiny button wrapper) so it stays inside the screen on phones. */}
+            <div ref={optionsRef} className="relative shrink-0 max-sm:contents">
               <button
                 type="button"
                 aria-haspopup="dialog"
@@ -694,7 +701,7 @@ export const Composer = memo(function Composer({
                 <div
                   role="dialog"
                   aria-label="Chat options"
-                  className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(19rem,calc(100vw-2rem))] origin-bottom-left animate-scale-in rounded-2xl p-2"
+                  className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 max-h-[min(70dvh,24rem)] w-[min(19rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-2xl p-2"
                 >
                   <p className="px-2 pt-1 pb-2 text-[11px] font-semibold text-subtle">
                     Chat options
@@ -895,7 +902,7 @@ function AttachMenu({
     // composer form, so it can open left-aligned on a 320px screen instead of
     // running off the right edge.
     <div ref={rootRef} className="contents">
-      <IconButton label="Add a picture or file" onClick={() => setOpen((value) => !value)} pressed={open}>
+      <IconButton ref={triggerRef} label="Add a picture or file" onClick={() => setOpen((value) => !value)} pressed={open}>
         <Paperclip weight="bold" className="size-5" aria-hidden />
       </IconButton>
 

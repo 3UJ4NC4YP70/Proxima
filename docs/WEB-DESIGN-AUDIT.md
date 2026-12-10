@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA web-design-guidelines audit
 
 This is a **source/code audit**, not a claim that the live pages were visually inspected in a browser. The sandbox does not provide Chrome, Lighthouse or a screen reader; follow the production-build matrix in the README and check the items marked “device check”.

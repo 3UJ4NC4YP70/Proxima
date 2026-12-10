@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Lightweight, zero-dependency, standards-compliant PKZIP (Store / method 0)
  * archive generator for downloading Proxima's multi-file coding projects as `.zip`.

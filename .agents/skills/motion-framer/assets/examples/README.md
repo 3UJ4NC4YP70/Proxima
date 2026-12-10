@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Motion / Framer Motion Examples
 
 Comprehensive collection of real-world animation patterns, production-ready components, and advanced techniques for building animated React applications.

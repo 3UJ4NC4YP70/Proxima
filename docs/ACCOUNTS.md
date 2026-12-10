@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Accounts & keys — click-by-click
 
 You need **3 free accounts**: Neon (A), Google Cloud (B), Vercel (C, in Phase 6).

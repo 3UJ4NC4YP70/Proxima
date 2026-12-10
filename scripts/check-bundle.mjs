@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Bundle-size check — run AFTER `npm run build`:
  *     npm run check:bundle

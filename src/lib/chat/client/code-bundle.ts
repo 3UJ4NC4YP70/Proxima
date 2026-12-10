@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Extracts generated code files from Proxima Markdown replies and compiles
  * multi-file web/JS/SVG snippets into a self-contained sandboxed HTML document.

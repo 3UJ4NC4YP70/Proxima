@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamChat } from "./stream-chat";
 

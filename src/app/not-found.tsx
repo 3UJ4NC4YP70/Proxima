@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { MagnifyingGlass } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { SimpleShell } from "@/components/layout/simple-shell";

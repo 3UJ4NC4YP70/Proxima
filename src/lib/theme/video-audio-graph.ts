@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Web Audio DSP graph for the persistent standalone theme `<audio>` element:
  *

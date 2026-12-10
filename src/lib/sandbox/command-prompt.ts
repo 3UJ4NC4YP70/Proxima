@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { sanitizeFilePath, type GeneratedFile } from "@/lib/chat/client/code-bundle";
 
 export type VirtualFile = GeneratedFile;

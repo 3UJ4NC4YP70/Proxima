@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import {
   ArrowClockwise,
@@ -54,7 +59,7 @@ type ConsoleEntry = {
 
 type TerminalEntry = {
   id: number;
-  kind: "cmd" | "stdout" | "stderr" | "system";
+  kind: "cmd" | "stdout" | "stderr" | "system" | "success" | "info" | "banner";
   prompt?: string;
   text: string;
 };
@@ -116,15 +121,23 @@ export function SandboxWorkspace() {
   const [cmdRunning, setCmdRunning] = useState(false);
   const [historyCursor, setHistoryCursor] = useState<number>(-1);
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([
-    {
-      id: 1,
-      kind: "system",
-      text: `${site.shortName} Command Prompt ready — synced live with your workspace files. Type 'help' to see commands.`,
-    },
+    { id: 1, kind: "banner", text: "╔══════════════════════════════════════╗" },
+    { id: 2, kind: "banner", text: "║   ⚡ PROXIMA · LIVE SANDBOX ⚡        ║" },
+    { id: 3, kind: "banner", text: "║   Created & Approved by Sujan Shrestha║" },
+    { id: 4, kind: "banner", text: "╚══════════════════════════════════════╝" },
+    { id: 5, kind: "info", text: "  ✦  Dashboard mode: ACTIVE" },
+    { id: 6, kind: "system", text: "  ──────────────────────────────────────" },
+    { id: 7, kind: "success", text: "  [✔ LOADED]  Workspace      ready" },
+    { id: 8, kind: "success", text: "  [✔ LOADED]  Live Preview   ready" },
+    { id: 9, kind: "success", text: "  [✔ LOADED]  Command Prompt ready" },
+    { id: 10, kind: "info", text: "  [◌ READY]   Console        watching" },
+    { id: 11, kind: "system", text: "  ──────────────────────────────────────" },
+    { id: 12, kind: "system", text: `  ${site.shortName} is ready. Edit code, run commands, preview live.` },
   ]);
 
-  const entrySeq = useRef(2);
+  const entrySeq = useRef(13);
   const logSeq = useRef(1);
+  const runCounterRef = useRef(1);
   const terminalScrollRef = useRef<HTMLDivElement>(null);
   const cmdInputRef = useRef<HTMLInputElement>(null);
 
@@ -189,10 +202,20 @@ export function SandboxWorkspace() {
     [consoleLogs],
   );
 
+  const compiling = files !== compiledFiles;
+
   const triggerManualRun = useCallback(() => {
+    const nextRun = runCounterRef.current + 1;
+    runCounterRef.current = nextRun;
     setConsoleLogs([]);
     setCompiledFiles(files);
-    setRunCounter((c) => c + 1);
+    setRunCounter(nextRun);
+    setTerminalEntries((prev) => [
+      ...prev.slice(-240),
+      { id: entrySeq.current++, kind: "info", text: `  [◌ RUNNING]  Preview build   compiling ${files.length} file${files.length === 1 ? "" : "s"}...` },
+      { id: entrySeq.current++, kind: "success", text: `  [✔ LOADED]   Preview build   ready · run #${nextRun}` },
+      { id: entrySeq.current++, kind: "system", text: "  ────────────────────────────────────────────────" },
+    ]);
   }, [files]);
 
   const handleDownloadZip = useCallback(async () => {
@@ -318,9 +341,17 @@ export function SandboxWorkspace() {
         }
 
         if (result.triggerRunPreview) {
+          const nextRun = runCounterRef.current + 1;
+          runCounterRef.current = nextRun;
           setConsoleLogs([]);
           setCompiledFiles(result.state.files);
-          setRunCounter((c) => c + 1);
+          setRunCounter(nextRun);
+          setTerminalEntries((prev) => [
+            ...prev.slice(-240),
+            { id: entrySeq.current++, kind: "info", text: `  [◌ RUNNING]  Preview build   compiling ${result.state.files.length} file${result.state.files.length === 1 ? "" : "s"}...` },
+            { id: entrySeq.current++, kind: "success", text: `  [✔ LOADED]   Preview build   ready · run #${nextRun}` },
+            { id: entrySeq.current++, kind: "system", text: "  ────────────────────────────────────────────────" },
+          ]);
         }
         if (result.triggerDownloadZip) {
           void handleDownloadZip();
@@ -659,6 +690,27 @@ export function SandboxWorkspace() {
                   </pre>
                 );
               }
+              if (entry.kind === "success") {
+                return (
+                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-emerald-300">
+                    {entry.text}
+                  </pre>
+                );
+              }
+              if (entry.kind === "info") {
+                return (
+                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-cyan-300">
+                    {entry.text}
+                  </pre>
+                );
+              }
+              if (entry.kind === "banner") {
+                return (
+                  <pre key={entry.id} className="overflow-x-auto whitespace-pre font-bold text-fuchsia-300">
+                    {entry.text}
+                  </pre>
+                );
+              }
               if (entry.kind === "system") {
                 return (
                   <p key={entry.id} className="text-slate-400">
@@ -722,6 +774,47 @@ export function SandboxWorkspace() {
           ref={terminalScrollRef}
           className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3.5 py-2.5 font-mono text-xs"
         >
+          <div className="mb-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] font-extrabold tracking-[0.18em] text-cyan-300 uppercase">
+                Proxima Build Dashboard
+              </p>
+              <p className="text-[10px] font-semibold text-slate-500">
+                Created &amp; Approved by Sujan Shrestha
+              </p>
+            </div>
+            <div className="grid gap-1 sm:grid-cols-2">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className={compiling ? "text-amber-300" : "text-emerald-400"}>
+                  {compiling ? "◌ LOADING" : "✔ LOADED"}
+                </span>
+                <span className="text-slate-300">Preview build</span>
+                <span className="ml-auto text-slate-500">{compiling ? "compiling…" : `run #${runCounter}`}</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-emerald-400">✔ LOADED</span>
+                <span className="text-slate-300">Workspace files</span>
+                <span className="ml-auto text-slate-500">{visibleFiles.length} ready</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className={errorCount > 0 ? "text-rose-400" : "text-emerald-400"}>
+                  {errorCount > 0 ? "✖ ERROR" : "✔ LOADED"}
+                </span>
+                <span className="text-slate-300">Runtime</span>
+                <span className="ml-auto text-slate-500">
+                  {errorCount > 0 ? `${errorCount} error${errorCount === 1 ? "" : "s"}` : "clean"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-cyan-300">◌ WATCHING</span>
+                <span className="text-slate-300">Console</span>
+                <span className="ml-auto text-slate-500">
+                  {consoleLogs.length} log{consoleLogs.length === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {consoleLogs.length === 0 ? (
             <p className="text-slate-400">No console output yet. Logs and errors from the live preview appear here.</p>
           ) : (

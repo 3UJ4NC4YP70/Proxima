@@ -1,4 +1,9 @@
 /*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
  * PROXIMA service worker. Deliberately tiny and safe:
  *  - It caches ONE thing: the offline page (/offline.html).
  *  - When you open a page with no internet, you see that page instead of the

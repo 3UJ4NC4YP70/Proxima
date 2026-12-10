@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { Check, Pause, Play, SpeakerHigh, SpeakerSlash, Waveform } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";

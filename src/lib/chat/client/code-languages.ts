@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Maps what people write after ``` (e.g. "py", "sh", "C#") to a language we
  * can colour, plus a friendly label. Unknown languages show as plain "text"

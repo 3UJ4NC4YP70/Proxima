@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# || Created and Approved ||
+#           BY
+# ||  Sujan Shrestha.         ||
 """
 Motion Variant Builder
 ======================

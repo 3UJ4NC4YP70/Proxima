@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Database guide (Neon + Prisma)
 
 Plain words: **Neon** is the Postgres database in the cloud. **Prisma** is the tool our code uses to

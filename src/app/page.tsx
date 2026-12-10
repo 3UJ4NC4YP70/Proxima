@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { Faq } from "@/components/landing/faq";
 import { DeferredLiveDemo } from "@/components/landing/deferred-live-demo";

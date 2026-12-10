@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * The public, app-owned Skills catalog. These fields follow the Agent Skills
  * metadata shape (`name`, `description`, and `compatibility`); the chat

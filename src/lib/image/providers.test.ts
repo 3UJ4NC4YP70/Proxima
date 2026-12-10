@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildImagePrompt, findImageStyle, IMAGE_LIMITS } from "./limits";
 import { createFallbackImageProvider } from "./providers/chain";

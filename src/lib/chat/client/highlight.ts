@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Code colouring with Prism. Loaded ONLY when a finished code block appears
  * (dynamic import), so it never slows down the first page load.

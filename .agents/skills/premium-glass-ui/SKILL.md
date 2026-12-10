@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 name: premium-glass-ui
 description: Design and engineering system for PROXIMA's layered, theme-aware premium glassmorphism UI. Teaches agents how to build translucent glass surfaces, specular edge highlights, calibrated depth, accessible contrast, and GPU-safe animations across dark, light, colorful, and live-media themes.

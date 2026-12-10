@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { ArrowDown, ArrowRight } from "@phosphor-icons/react/ssr";
 import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";

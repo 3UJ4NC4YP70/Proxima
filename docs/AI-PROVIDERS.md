@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # AI providers: NVIDIA + Render fallback
 
 PROXIMA can answer with **NVIDIA NIM** (default) and quietly falls back to the

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Faq, FAQS } from "./faq";

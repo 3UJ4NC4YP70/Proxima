@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { db } from "@/lib/db";
 import type { AttachmentMeta } from "@/lib/chat/types";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /** A lightweight, accessible fallback while the signed-in catalog loads. */
 export default function SkillsLoading() {
   return (

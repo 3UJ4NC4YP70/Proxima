@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { SettingsView } from "@/components/settings/settings-view";
 import { requireUser, toProfile } from "@/lib/auth/session";

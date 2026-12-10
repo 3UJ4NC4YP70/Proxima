@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it, vi } from "vitest";
 import { createPollinationsImageProvider } from "./pollinations";
 

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { MemoryView } from "@/components/settings/memory-view";
 import { ToastProvider } from "@/components/ui/toast";

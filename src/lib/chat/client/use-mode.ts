@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { useCallback, useSyncExternalStore } from "react";
 import { DEFAULT_CHAT_MODE, isChatMode, type ChatMode } from "@/lib/ai/modes";

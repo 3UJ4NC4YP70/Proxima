@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import type { SessionSummary } from "@/lib/chat/types";
 import { filterSessions, groupSessionsByDate } from "./group-sessions";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { posix } from "node:path";
 import { WORKSPACE_ROOT } from "./types";
 

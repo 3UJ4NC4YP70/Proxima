@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Database migrations before a build:   npm run db:deploy
  * On Vercel this runs automatically at the start of `npm run vercel-build`.
@@ -29,6 +34,13 @@ const red = (s) => `\x1b[31m${s}\x1b[0m`;
 const green = (s) => `\x1b[32m${s}\x1b[0m`;
 const yellow = (s) => `\x1b[33m${s}\x1b[0m`;
 const dim = (s) => `\x1b[90m${s}\x1b[0m`;
+const cyan = (s) => `\x1b[36m${s}\x1b[0m`;
+const bold = (s) => `\x1b[1m${s}\x1b[0m`;
+const magenta = (s) => `\x1b[35m${s}\x1b[0m`;
+
+function statusLine(icon, label, detail) {
+  console.log(`  ${icon} ${bold(label.padEnd(12))} ${dim("·")} ${detail}`);
+}
 
 /** Same cleanup the app does: quotes, spaces, a pasted "DATABASE_URL=" prefix. */
 function clean(raw) {
@@ -86,9 +98,12 @@ function explainFix() {
 
 if (looksPlaceholder(url)) {
   if (process.env.SKIP_DB_MIGRATE === "1" || process.env.SKIP_DB_MIGRATE === "true") {
-    console.log(yellow("• SKIP_DB_MIGRATE is on — skipping database migrations."));
-    console.log(dim("  The site will deploy, but anything that reads the database will fail until"));
-    console.log(dim("  DATABASE_URL and DIRECT_URL are set."));
+    console.log("");
+    console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
+    statusLine(yellow("⚠ SKIP"), "Database", yellow("SKIP_DB_MIGRATE is on — migrations skipped"));
+    console.log(dim("    The site will deploy, but anything that reads the database will fail until"));
+    console.log(dim("    DATABASE_URL and DIRECT_URL are set."));
+    console.log("");
     process.exit(0);
   }
   /*
@@ -99,9 +114,13 @@ if (looksPlaceholder(url)) {
    * production build against a missing database is not something to paper over.
    */
   if (process.env.VERCEL_ENV === "preview") {
-    console.log(yellow("• No database configured for this Preview deployment — skipping migrations."));
-    console.log(dim("  The build can still be reviewed; login and chats need DATABASE_URL and"));
-    console.log(dim("  DIRECT_URL in the Preview environment. Production builds still fail without them."));
+    console.log("");
+    console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
+    statusLine(yellow("⚠ SKIP"), "Database", yellow("No DB configured for Preview — migrations skipped (safe)"));
+    statusLine(green("✔ OK"), "Build", green("Continuing build so this Preview can be reviewed"));
+    console.log(dim("    Login and chats need DATABASE_URL and DIRECT_URL in Preview env."));
+    console.log(dim("    Production builds still fail without them."));
+    console.log("");
     process.exit(0);
   }
   explainFix();
@@ -109,8 +128,10 @@ if (looksPlaceholder(url)) {
 }
 
 if (!looksPostgres(url)) {
-  console.log(red("✗ The database address doesn't start with postgresql://"));
-  console.log(dim(`  It starts with: ${url.slice(0, 12)}…`));
+  console.log("");
+  console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
+  statusLine(red("✖ ERROR"), "Database", red("URL doesn't start with postgresql://"));
+  console.log(dim(`    It starts with: ${url.slice(0, 12)}…`));
   console.log("");
   console.log("  Copy the whole string from Neon → Connect → Connection string.");
   console.log("  A complete one looks like:");
@@ -124,14 +145,18 @@ if (!looksPostgres(url)) {
 try {
   const host = new URL(url).hostname;
   if (host.includes("-pooler") && !direct) {
-    console.log(yellow("• DIRECT_URL is not set, so migrations will use the pooled DATABASE_URL."));
-    console.log(dim("  Add DIRECT_URL (the Neon string without \"-pooler\") if migrations hang or fail."));
+    console.log("");
+    console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
+    statusLine(yellow("⚠ WARN"), "Database", yellow("DIRECT_URL missing — using pooled URL for migrations"));
+    console.log(dim("    Add DIRECT_URL (Neon string without \"-pooler\") if migrations hang or fail."));
   }
 } catch {
   /* URL parsing already succeeded above in practice; Prisma will explain the rest. */
 }
 
-console.log(green("• Applying database migrations…"));
+console.log("");
+console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
+statusLine(cyan("◌ RUNNING"), "Database", "Applying Prisma migrations...");
 const result = spawnSync("npx", ["prisma", "migrate", "deploy"], {
   stdio: "inherit",
   shell: process.platform === "win32",
@@ -139,19 +164,20 @@ const result = spawnSync("npx", ["prisma", "migrate", "deploy"], {
 });
 
 if (result.error) {
-  console.log(red(`✗ Could not start Prisma: ${result.error.message}`));
+  statusLine(red("✖ ERROR"), "Database", red(`Could not start Prisma: ${result.error.message}`));
   process.exit(1);
 }
 
 if (result.status !== 0) {
   console.log("");
-  console.log(red("✗ Migrations failed. Common causes:"));
-  console.log("  • The Neon project is suspended or the password was reset → copy fresh strings.");
-  console.log("  • DIRECT_URL points at the -pooler host → use the direct host instead.");
-  console.log("  • The database was deleted → create a new one and paste its strings.");
-  console.log(dim("  Full guide: docs/DATABASE.md → Troubleshooting"));
+  statusLine(red("✖ ERROR"), "Database", red("Migrations failed"));
+  console.log(dim("    • Neon project suspended or password reset → copy fresh strings."));
+  console.log(dim("    • DIRECT_URL points at -pooler host → use direct host instead."));
+  console.log(dim("    • Database was deleted → create a new one and paste its strings."));
+  console.log(dim("    Full guide: docs/DATABASE.md → Troubleshooting"));
   console.log("");
   process.exit(result.status ?? 1);
 }
 
-console.log(green("• Database is up to date."));
+statusLine(green("✔ LOADED"), "Database", green("Migrations applied — database is up to date"));
+console.log("");

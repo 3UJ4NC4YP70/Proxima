@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { extractGeneratedFiles, type GeneratedFile } from "@/lib/chat/client/code-bundle";
 import {

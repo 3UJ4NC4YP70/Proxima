@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import { composePrompt, DEFAULT_TITLE, languageFromFilename, makeTitle } from "./compose";
 

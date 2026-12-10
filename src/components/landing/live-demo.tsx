@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { ArrowClockwise, ArrowUp, Planet, SpeakerHigh, Stop, WarningCircle } from "@phosphor-icons/react";
 import Link from "next/link";

@@ -1,3 +1,6 @@
+-- || Created and Approved ||
+--           BY
+-- ||  Sujan Shrestha.         ||
 -- CreateEnum
 CREATE TYPE "ThemePreference" AS ENUM ('dark', 'light', 'system');
 

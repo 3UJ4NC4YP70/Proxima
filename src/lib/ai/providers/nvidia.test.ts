@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 import type OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";

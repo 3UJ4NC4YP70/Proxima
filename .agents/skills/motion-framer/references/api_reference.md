@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Motion & Framer Motion - Complete API Reference
 
 Comprehensive API documentation for Motion (v11+) and Framer Motion animation libraries.

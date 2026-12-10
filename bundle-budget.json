@@ -1,4 +1,5 @@
 {
+  "_watermark": "|| Created and Approved || BY || Sujan Shrestha ||",
   "$comment": "Max first-load JavaScript per page in KB (gzip). Checked by `npm run check:bundle`. /settings is signed-in only and shares most code with /app.",
   "default": 170,
   "routes": {

@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { ArrowLeft, Brain, Check, DownloadSimple, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import Link from "next/link";

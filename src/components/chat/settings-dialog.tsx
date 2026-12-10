@@ -225,45 +225,50 @@ function GeneralSettingsTab({
 
       <ThemePicker notify={notify} />
 
-      <SwitchRow
-        id={ids.memes}
-        title="Typing-box memes"
-        hint="Pop reactive memes on the chat box when you type slang like bruh, cooked, wasted, or rip."
-        checked={vibes.memesEnabled}
-        onChange={(memesEnabled) => setVibes({ memesEnabled })}
-      />
+      <div className="space-y-3">
+        <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
+          Preferences
+        </p>
+        <SwitchRow
+          id={ids.memes}
+          title="Typing-box memes"
+          hint="Show playful reactions in the composer when you type certain words."
+          checked={vibes.memesEnabled}
+          onChange={(memesEnabled) => setVibes({ memesEnabled })}
+        />
 
-      <SwitchRow
-        id={ids.peeker}
-        title="Peeking companion"
-        hint="Keep the cute anime companion peeking from the edge of your typing box."
-        checked={vibes.peekerEnabled}
-        onChange={(peekerEnabled) => setVibes({ peekerEnabled })}
-      />
+        <SwitchRow
+          id={ids.peeker}
+          title="Peeking companion"
+          hint="Show a small companion at the edge of the composer."
+          checked={vibes.peekerEnabled}
+          onChange={(peekerEnabled) => setVibes({ peekerEnabled })}
+        />
 
-      <SwitchRow
-        id={ids.particles}
-        title="Background particles"
-        hint="Turn off to save battery."
-        checked={particles}
-        onChange={setParticles}
-      />
+        <SwitchRow
+          id={ids.particles}
+          title="Background particles"
+          hint="Turn off to save battery."
+          checked={particles}
+          onChange={setParticles}
+        />
 
-      <SwitchRow
-        id={ids.reasoning}
-        title="Show reasoning"
-        hint="Reveal the model's private thinking in a collapsed block. Off by default; never saved."
-        checked={showReasoning}
-        onChange={setShowReasoning}
-      />
+        <SwitchRow
+          id={ids.reasoning}
+          title="Show reasoning"
+          hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
+          checked={showReasoning}
+          onChange={setShowReasoning}
+        />
+      </div>
 
       <Button type="submit" size="lg" disabled={saving}>
-        {saving ? "Saving…" : "Save config"}
+        {saving ? "Saving…" : "Save changes"}
       </Button>
 
       <div className="flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
         <Button variant="danger" className="flex-1" onClick={() => setConfirmClear(true)}>
-          <Trash weight="bold" className="size-4" aria-hidden /> Clear chat logs
+          <Trash weight="bold" className="size-4" aria-hidden /> Delete all chats
         </Button>
         <Button variant="secondary" className="flex-1" onClick={() => void signOutAction()}>
           <SignOut weight="bold" className="size-4" aria-hidden /> Sign out

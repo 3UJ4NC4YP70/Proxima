@@ -113,7 +113,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
           <ButtonLink
             href="/settings#settings-skills"
             variant="ghost"
-            className="shrink-0 px-2 text-xs sm:px-3 sm:text-sm"
+            className="shrink-0 px-2.5 text-sm"
             aria-label="Choose skills in Settings"
           >
             <GearSix weight="bold" className="size-4" aria-hidden />
@@ -122,7 +122,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
           <ButtonLink
             href="/app"
             variant="secondary"
-            className="shrink-0 px-2 text-xs sm:px-3 sm:text-sm"
+            className="shrink-0 px-2.5 text-sm"
             aria-label="Back to chat"
           >
             <ArrowLeft weight="bold" className="size-4" aria-hidden />
@@ -131,30 +131,28 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
         </nav>
       </header>
 
-      <main id="main" className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-6 sm:pt-10">
-        <section aria-labelledby="skills-heading" className="mb-8 border-b border-line pb-7 sm:mb-9 sm:pb-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+      <main id="main" className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
+        <section aria-labelledby="skills-heading" className="mb-8 border-b border-line pb-7 sm:mb-9">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="mb-3 inline-flex items-center gap-2 text-[11px] font-extrabold tracking-[0.2em] text-[var(--accent-text)] uppercase">
-                <Sparkle weight="fill" className="size-4" aria-hidden />
-                PROXIMA · SKILLS
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-subtle uppercase">
+                Skills
               </p>
-              <h1 id="skills-heading" className="text-3xl font-black tracking-tight sm:text-4xl">
+              <h1 id="skills-heading" className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
                 A little more focused.
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-                Install and enable skills here, then choose up to three in Settings. Your selections guide
-                every new reply.
+                Install and enable skills here, then choose up to three in Settings. Your selections guide every new reply.
               </p>
             </div>
             <div
               className="flex shrink-0 items-center gap-2 text-xs font-semibold text-muted"
               aria-label={`${installedCount} installed, ${enabledCount} enabled`}
             >
-              <span className="glass-pill rounded-xl px-3 py-2">
+              <span className="rounded-full border border-line bg-surface-hover px-3 py-1.5">
                 <strong className="text-fg">{installedCount}</strong> installed
               </span>
-              <span className="glass-pill rounded-xl px-3 py-2">
+              <span className="rounded-full border border-line bg-surface-hover px-3 py-1.5">
                 <strong className="text-fg">{enabledCount}</strong> enabled
               </span>
             </div>

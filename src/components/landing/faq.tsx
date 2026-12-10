@@ -1,7 +1,6 @@
 import { Plus } from "@phosphor-icons/react/ssr";
 import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
-import { SectionHeading } from "./magnetic";
 
 export const FAQS = [
   {
@@ -52,25 +51,43 @@ export function Faq() {
 
   return (
     <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
-      <SectionHeading id="faq-title" eyebrow="FAQ" title="Questions, answered." />
-      <div className="mx-auto mt-14 flex max-w-3xl flex-col gap-3">
-        {FAQS.map((f, i) => (
-          <details
-            key={f.q}
-            name="faq"
-            data-reveal
-            style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
-            className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
+        <div data-reveal className="max-w-md">
+          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            FAQ
+          </p>
+          <h2
+            id="faq-title"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
-            <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-extrabold sm:px-6 sm:py-5 sm:text-base">
-              {f.q}
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
-                <Plus weight="bold" className="faq-icon size-4" aria-hidden />
-              </span>
-            </summary>
-            <p className="faq-body px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">{f.a}</p>
-          </details>
-        ))}
+            Questions, answered.
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+            The practical stuff, in plain language.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {FAQS.map((f, i) => (
+            <details
+              key={f.q}
+              name="faq"
+              data-reveal
+              style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
+              className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
+            >
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold sm:px-6 sm:py-5 sm:text-base">
+                {f.q}
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
+                  <Plus weight="bold" className="faq-icon size-4" aria-hidden />
+                </span>
+              </summary>
+              <p className="faq-body px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">
+                {f.a}
+              </p>
+            </details>
+          ))}
+        </div>
       </div>
       <script
         type="application/ld+json"

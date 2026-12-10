@@ -336,7 +336,7 @@ export const ChatHeader = memo(function ChatHeader({
               aria-expanded={controlsOpen}
               aria-controls={controlsMenuId}
               className={cn(
-                "relative inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-extrabold tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover hover:text-fg sm:h-10 sm:px-3.5",
+                "relative inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-semibold transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover hover:text-fg sm:h-10 sm:px-3.5",
                 controlsOpen ? "border-[var(--glass-border-strong)] text-fg" : "text-muted",
               )}
             >
@@ -396,8 +396,8 @@ export const ChatHeader = memo(function ChatHeader({
                         >
                             {/* Voice & Audio quick bar + Sound morph row */}
                             <div>
-                              <p className="mb-1.5 px-1 text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">
-                                Voice &amp; Sound
+                              <p className="mb-1.5 px-1 text-[11px] font-semibold text-subtle">
+                                Voice and sound
                               </p>
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between gap-1.5 rounded-2xl glass-pill p-1.5">
@@ -440,10 +440,10 @@ export const ChatHeader = memo(function ChatHeader({
                                         )}
                                       </span>
                                       <span className="min-w-0">
-                                        <span className="block text-xs font-extrabold tracking-wide text-fg uppercase">
-                                          Sound &amp; Voice
+                                        <span className="block text-[13px] font-semibold text-fg">
+                                          Sound &amp; voice
                                         </span>
-                                        <span className="block truncate text-[11px] font-medium text-muted">
+                                        <span className="block truncate text-[11px] text-muted">
                                           {voiceEnabled
                                             ? `${activeVoiceLabel} · On`
                                             : `${activeVoiceLabel} · Off`}
@@ -462,8 +462,8 @@ export const ChatHeader = memo(function ChatHeader({
 
                             {/* Appearance & Workspace tools */}
                             <div>
-                              <p className="mb-1.5 px-1 text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">
-                                Appearance &amp; Tools
+                              <p className="mb-1.5 px-1 text-[11px] font-semibold text-subtle">
+                                Workspace
                               </p>
                               <div className="space-y-1.5">
                                 <button
@@ -481,14 +481,14 @@ export const ChatHeader = memo(function ChatHeader({
                                         style={{ backgroundColor: theme.tokens.accent }}
                                       />
                                     </span>
-                                    <span className="min-w-0">
-                                      <span className="block text-xs font-extrabold tracking-wide text-fg uppercase">
-                                        Themes
+                                      <span className="min-w-0">
+                                        <span className="block text-[13px] font-semibold text-fg">
+                                          Themes
+                                        </span>
+                                        <span className="block truncate text-[11px] text-muted">
+                                          {theme.name}
+                                        </span>
                                       </span>
-                                      <span className="block truncate text-[11px] font-medium text-muted">
-                                        {theme.name}
-                                      </span>
-                                    </span>
                                   </span>
                                   <CaretRight
                                     weight="bold"
@@ -515,8 +515,8 @@ export const ChatHeader = memo(function ChatHeader({
                                       <SmileyWink weight="bold" className="size-4.5" aria-hidden />
                                     </span>
                                     <span className="min-w-0">
-                                      <span className="block text-xs font-extrabold tracking-wide text-fg uppercase">
-                                        Vibes &amp; Memes
+                                      <span className="block text-[13px] font-semibold text-fg">
+                                        Vibes &amp; memes
                                       </span>
                                       <span className="block truncate text-[11px] font-medium text-muted">
                                         {vibes.peekerEnabled
@@ -534,7 +534,7 @@ export const ChatHeader = memo(function ChatHeader({
                                   />
                                 </button>
 
-                                <div className="flex items-center justify-between gap-1.5 rounded-2xl glass-pill p-1.5">
+                                <div className="grid grid-cols-2 gap-1.5">
                                   {onOpenPalette ? (
                                     <button
                                       type="button"
@@ -544,9 +544,9 @@ export const ChatHeader = memo(function ChatHeader({
                                       }}
                                       aria-label="Open command palette"
                                       title="Quick search"
-                                      className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold tracking-[0.14em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl glass-pill px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                                     >
-                                      <MagnifyingGlass weight="bold" className="size-4.5" aria-hidden />
+                                      <MagnifyingGlass weight="bold" className="size-4" aria-hidden />
                                       <span>Search</span>
                                     </button>
                                   ) : (
@@ -557,11 +557,10 @@ export const ChatHeader = memo(function ChatHeader({
                                     type="button"
                                     onClick={() => navigateView("export")}
                                     aria-label="Open export menu"
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold tracking-[0.14em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl glass-pill px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                                   >
-                                    <DownloadSimple weight="bold" className="size-4.5" aria-hidden />
+                                    <DownloadSimple weight="bold" className="size-4" aria-hidden />
                                     <span>Export</span>
-                                    <CaretRight weight="bold" className="size-3.5 text-subtle" aria-hidden />
                                   </button>
                                 </div>
                               </div>
@@ -585,12 +584,12 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-extrabold tracking-[0.12em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
                               </button>
-                              <span className="flex items-center gap-1.5 pr-1 text-xs font-extrabold tracking-[0.14em] text-fg uppercase">
+                              <span className="flex items-center gap-1.5 pr-1 text-[13px] font-semibold text-fg">
                                 <Waveform
                                   weight="bold"
                                   aria-hidden
@@ -599,7 +598,7 @@ export const ChatHeader = memo(function ChatHeader({
                                     voiceSpeaking && "animate-pulse text-[var(--accent-text)]",
                                   )}
                                 />
-                                Sound &amp; Voice
+                                Sound &amp; voice
                               </span>
                             </div>
                             <div className="max-h-[min(68dvh,28rem)] overflow-y-auto overscroll-contain pr-0.5">
@@ -624,12 +623,12 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-extrabold tracking-[0.12em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
                               </button>
-                              <span className="flex items-center gap-1.5 pr-1 text-xs font-extrabold tracking-[0.14em] text-fg uppercase">
+                              <span className="flex items-center gap-1.5 pr-1 text-[13px] font-semibold text-fg">
                                 <span
                                   aria-hidden
                                   className="size-2 rounded-full"
@@ -660,14 +659,14 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-extrabold tracking-[0.12em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
                               </button>
-                              <span className="flex items-center gap-1.5 pr-1 text-xs font-extrabold tracking-[0.14em] text-fg uppercase">
+                              <span className="flex items-center gap-1.5 pr-1 text-[13px] font-semibold text-fg">
                                 <SmileyWink weight="fill" className="size-4 text-[var(--accent-text)]" aria-hidden />
-                                Vibes &amp; Memes
+                                Vibes &amp; memes
                               </span>
                             </div>
                             <div className="max-h-[min(68dvh,28rem)] overflow-y-auto overscroll-contain pr-0.5">
@@ -692,12 +691,12 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-extrabold tracking-[0.12em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
                               </button>
-                              <span className="pr-1 text-xs font-extrabold tracking-[0.14em] text-fg uppercase">
+                              <span className="pr-1 text-[13px] font-semibold text-fg">
                                 Export
                               </span>
                             </div>

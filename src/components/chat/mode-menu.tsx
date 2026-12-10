@@ -121,7 +121,7 @@ export function ModeMenu({
           }}
           className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(20rem,calc(100vw-2.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
         >
-          <p className="px-3 pt-2 pb-1 font-mono text-[10px] font-bold tracking-[0.22em] text-subtle uppercase">
+          <p className="px-3 pt-2 pb-1 text-[11px] font-semibold text-subtle">
             Answer mode
           </p>
 

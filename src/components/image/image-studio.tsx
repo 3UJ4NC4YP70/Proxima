@@ -281,7 +281,7 @@ export function StudioWorkspace({
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor={promptId}
-          className="text-[11px] font-extrabold tracking-[0.2em] text-muted uppercase"
+          className="text-[11px] font-semibold text-subtle"
         >
           {mode === "create" ? "Describe the picture" : "Describe the change"}
         </label>
@@ -315,7 +315,7 @@ export function StudioWorkspace({
       {mode === "create" ? (
         <>
           <fieldset>
-            <legend className="mb-1.5 text-[11px] font-extrabold tracking-[0.2em] text-muted uppercase">
+            <legend className="mb-1.5 text-[11px] font-semibold text-subtle">
               Style
             </legend>
             <div className="flex flex-wrap gap-1.5">
@@ -339,7 +339,7 @@ export function StudioWorkspace({
           </fieldset>
 
           <fieldset>
-            <legend className="mb-1.5 text-[11px] font-extrabold tracking-[0.2em] text-muted uppercase">
+            <legend className="mb-1.5 text-[11px] font-semibold text-subtle">
               Shape
             </legend>
             <div className="flex flex-wrap gap-1.5">
@@ -366,7 +366,7 @@ export function StudioWorkspace({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={strengthId}
-            className="text-[11px] font-extrabold tracking-[0.2em] text-muted uppercase"
+            className="text-[11px] font-semibold text-subtle"
           >
             How far to change it · {Math.round(strength * 100)}%
           </label>

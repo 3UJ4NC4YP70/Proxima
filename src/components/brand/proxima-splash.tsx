@@ -98,7 +98,7 @@ export function ProximaSplash() {
   return (
     <div
       role="status"
-      aria-label="Loading Proxima"
+      aria-label={`Loading ${LOGO_TEXT}`}
       aria-live="polite"
       className={`fixed inset-0 z-[200] flex flex-col items-center justify-center bg-bg transition-opacity duration-400 ease-out dark:bg-black ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"

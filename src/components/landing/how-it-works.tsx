@@ -1,4 +1,5 @@
 import { ChatCircleText, GoogleLogo, UserCircle } from "@phosphor-icons/react/ssr";
+import { site } from "@/lib/site";
 
 const STEPS = [
   {
@@ -8,7 +9,7 @@ const STEPS = [
   },
   {
     icon: UserCircle,
-    title: "Tell Proxima about you",
+    title: `Tell ${site.shortName} about you`,
     text: "Your name and age, so answers fit you. Takes ten seconds.",
   },
   {

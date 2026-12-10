@@ -1,12 +1,13 @@
 import { Bug, CodeBlock, Database, GitBranch, Microphone, Paperclip } from "@phosphor-icons/react/ssr";
 import { Stagger, StaggerItem } from "@/components/motion/primitives";
+import { site } from "@/lib/site";
 import { SectionHeading } from "./magnetic";
 
 const CAPABILITIES = [
   {
     icon: Bug,
     title: "Debugging",
-    text: "Paste the error and the file. Proxima finds the cause and patches it.",
+    text: `Paste the error and the file. ${site.shortName} finds the cause and patches it.`,
     tag: "Stack traces · edge cases",
   },
   {

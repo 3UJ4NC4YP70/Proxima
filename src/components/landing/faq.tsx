@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 
 export const FAQS = [
   {
-    q: "What is Proxima?",
+    q: `What is ${site.shortName}?`,
     a: `${site.shortName} is a private AI assistant for code, files and long questions. You type; it answers in plain language, live.`,
   },
   {
@@ -17,22 +17,22 @@ export const FAQS = [
   },
   {
     q: "Which files can I attach?",
-    a: `Text and code files like .txt, .md, .py, .js, .json or .csv — up to ${LIMITS.attachmentsMax} files per message, ${Math.round(LIMITS.attachmentBytesMax / 1024)} KB each. Proxima reads the contents and answers about them.`,
+    a: `Text and code files like .txt, .md, .py, .js, .json or .csv — up to ${LIMITS.attachmentsMax} files per message, ${Math.round(LIMITS.attachmentBytesMax / 1024)} KB each. ${site.shortName} reads the contents and answers about them.`,
   },
   {
     q: "Does voice input work on my phone?",
     a: "Yes, in browsers that support speech recognition — Chrome and Edge on Android and computers, and Safari on iPhone. Tap the mic, speak, and your words appear in the message box.",
   },
   {
-    q: "Can Proxima talk back?",
+    q: `Can ${site.shortName} talk back?`,
     a: "Yes. Open Voice mode from the speaker button in the chat header, choose a girl or boy voice, and turn on read-aloud. Natural quality uses a realistic neural voice; Device quality works offline. Each finished answer is spoken, or tap the speaker under any reply. Hands-free also opens the mic for your next question.",
   },
   {
     q: "Why is the first reply sometimes slow?",
-    a: "When nobody has used Proxima for a while, its engine sleeps to save resources. Waking it can take up to a minute; after that, replies are quick. NVIDIA answers first, and a second engine takes over automatically if it fails.",
+    a: `When nobody has used ${site.shortName} for a while, the first reply can take a bit longer. After that, replies are usually quick.`,
   },
   {
-    q: "Who built Proxima?",
+    q: `Who built ${site.shortName}?`,
     a: `${site.shortName} (${site.version}) was designed and built by ${site.developer}.`,
   },
 ];

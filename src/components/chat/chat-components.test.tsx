@@ -77,14 +77,12 @@ describe("<CodeBlock />", () => {
 });
 
 describe("<MessageItem />", () => {
-  it("shows the waking-up notice during a Render cold start", () => {
+  it("shows a calm connecting state during a cold start", () => {
     render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(screen.getByText("Waking up", { exact: true })).toBeInTheDocument();
-    expect(
-      screen.getByText("The engine was asleep. The first reply can take up to a minute."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Connecting", { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
 
   it("collapses the live thinking state as soon as the first answer text arrives", () => {

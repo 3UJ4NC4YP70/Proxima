@@ -29,6 +29,7 @@ import { formatBytes } from "@/lib/chat/client/files";
 import { cn } from "@/lib/cn";
 import { EASE } from "@/lib/motion/tokens";
 import { api } from "@/lib/chat/client/api";
+import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
@@ -129,7 +130,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             ))}
           </ul>
         )}
-        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-5 py-3 text-[15.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow">
+        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-4 py-2.5 text-[14.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow">
           <span className="sr-only">You said: </span>
           {message.content}
         </div>
@@ -189,25 +190,25 @@ function AssistantMessage({
 
   return (
     <m.div
-      className="flex gap-3 sm:gap-4"
+      className="flex gap-2.5 sm:gap-3"
       initial={message.fresh ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
     >
       <div
         aria-hidden
-        className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-hover sm:size-9"
+        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover sm:size-8"
       >
-        <Planet weight="fill" className="size-4.5" />
+        <Planet weight="fill" className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="mb-1 flex min-w-0 items-center gap-2 text-[11px] font-black tracking-[0.22em] text-subtle uppercase">
-          <span className="shrink-0 font-black">Proxima</span>
+        <p className="mb-1 flex min-w-0 items-center gap-2 text-[10px] font-bold tracking-[0.16em] text-subtle uppercase">
+          <span className="shrink-0">{site.shortName}</span>
           <span className="sr-only">{message.status === "error" ? " error:" : " replied:"}</span>
           {message.mode && message.mode !== "thinking" && message.status !== "error" && (
             // Nowrap + shrink-0: on a narrow phone a squeezed badge used to
             // wrap "Analyze" one letter per line.
-            <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[9.5px] font-black tracking-[0.16em] whitespace-nowrap text-muted">
+            <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted">
               {MODE_CONFIG[message.mode].label}
             </span>
           )}
@@ -534,13 +535,13 @@ function Thinking({
         {isLiveCommand
           ? `Running command ${message?.slice(2)}`
           : waking
-            ? "Waking up the engine"
-            : `Proxima is ${label.toLowerCase()}`}
+            ? "Connecting for a reply"
+            : `${label}`}
       </span>
       <div className="flex items-center gap-2.5" aria-hidden>
         <span className="thinking-orb" />
         <span className="thinking-label text-sm">
-          {isLiveCommand ? "Running command" : waking ? "Waking up" : label}
+          {isLiveCommand ? "Running command" : waking ? "Connecting" : label}
         </span>
         <span className="thinking-dots">
           <span />
@@ -551,15 +552,11 @@ function Thinking({
       </div>
       {isLiveCommand && message ? (
         <LiveCommandTicker command={message.slice(2)} />
-      ) : waking ? (
-        <p className="max-w-md text-xs leading-relaxed text-muted">
-          {message ?? "The engine was asleep. The first reply can take up to a minute."}
-        </p>
-      ) : message ? (
+      ) : waking ? null : message ? (
         <p className="max-w-md text-xs leading-relaxed text-muted">{message}</p>
       ) : !reduced && seconds >= 10 ? (
         <p className="max-w-md text-xs leading-relaxed text-muted">
-          Still working. The first reply can take a moment.
+          Still working on a reply…
         </p>
       ) : null}
     </div>

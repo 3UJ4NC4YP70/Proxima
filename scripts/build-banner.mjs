@@ -103,6 +103,20 @@ const version = String(cfg?.app?.version || pkg.version || "0.0.0");
 const tagline = String(cfg?.app?.tagline || "Premium Core AI");
 const creator = String(cfg?.identity?.developers?.lead || "Sujan Shrestha");
 const logoUrl = String(cfg?.app?.logoUrl || "").trim();
+const configLogo = Array.isArray(cfg?.app?.logo)
+  ? cfg.app.logo.map((l) => String(l))
+  : typeof cfg?.app?.logo === "string" && cfg.app.logo.trim()
+    ? String(cfg.app.logo).split(/\r?\n/)
+    : null;
+const DEFAULT_LOGO = [
+  "██████╗ ██████╗  ██████╗ ██╗  ██╗██╗███╗   ███╗ █████╗ ",
+  "██╔══██╗██╔══██╗██╔═══██╗╚██╗██╔╝██║████╗ ████║██╔══██╗",
+  "██████╔╝██████╔╝██║   ██║ ╚███╔╝ ██║██╔████╔██║███████║",
+  "██╔═══╝ ██╔══██╗██║   ██║ ██╔██╗ ██║██║╚██╔╝██║██╔══██║",
+  "██║     ██║  ██║╚██████╔╝██╔╝ ██╗██║██║ ╚═╝ ██║██║  ██║",
+  "╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝",
+];
+const logoLines = configLogo && configLogo.length > 0 ? configLogo : DEFAULT_LOGO;
 
 const env = process.env;
 const vercelEnv = env.VERCEL_ENV || (env.VERCEL ? "vercel" : "local");
@@ -131,7 +145,7 @@ const checks = [
   {
     label: "Logo",
     ok: true,
-    detail: logoUrl ? `custom logo: ${logoUrl}` : "default planet mark",
+    detail: configLogo ? "custom (config.json)" : "default PROXIMA logo",
   },
   {
     label: "Database",
@@ -269,12 +283,7 @@ line();
 line(frameLine(glyph.tl, glyph.h, glyph.tr, P.frame));
 line(center(`${P.dim}◢${c.reset} ${P.cyan}${c.bold}P R O X I M A   C O R E${c.reset} ${P.dim}◣${c.reset}  ${P.dim}SYSTEM BOOT INTERFACE${c.reset}`));
 line(frameLine(glyph.lt, glyph.h, glyph.rt, P.frame));
-line(center(gradientText("██████╗ ██████╗  ██████╗ ██╗  ██╗██╗███╗   ███╗ █████╗ ")));
-line(center(gradientText("██╔══██╗██╔══██╗██╔═══██╗╚██╗██╔╝██║████╗ ████║██╔══██╗")));
-line(center(gradientText("██████╔╝██████╔╝██║   ██║ ╚███╔╝ ██║██╔████╔██║███████║")));
-line(center(gradientText("██╔═══╝ ██╔══██╗██║   ██║ ██╔██╗ ██║██║╚██╔╝██║██╔══██║")));
-line(center(gradientText("██║     ██║  ██║╚██████╔╝██╔╝ ██╗██║██║ ╚═╝ ██║██║  ██║")));
-line(center(gradientText("╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝")));
+for (const l of logoLines) line(center(gradientText(l)));
 line(center(`${P.dim}${c.italic}${tagline}${c.reset}`));
 line(center(scan));
 line(inner(

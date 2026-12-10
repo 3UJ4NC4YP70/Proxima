@@ -9,7 +9,15 @@
     "description": "PROXIMA answers plainly. Code, files and long questions in one quiet, private chat — with voice input and live replies.",
     "version": "1.0.2VBETA",
     "defaultTheme": "proxima",
-    "logoUrl": ""
+    "logoUrl": "",
+    "logo": [
+      "██████╗ ██████╗  ██████╗ ██╗  ██╗██╗███╗   ███╗ █████╗ ",
+      "██╔══██╗██╔══██╗██╔═══██╗╚██╗██╔╝██║████╗ ████║██╔══██╗",
+      "██████╔╝██████╔╝██║   ██║ ╚███╔╝ ██║██╔████╔██║███████║",
+      "██╔═══╝ ██╔══██╗██║   ██║ ██╔██╗ ██║██║╚██╔╝██║██╔══██║",
+      "██║     ██║  ██║╚██████╔╝██╔╝ ██╗██║██║ ╚═╝ ██║██║  ██║",
+      "╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝"
+    ]
   },
   "identity": {
     "name": "Proxima",

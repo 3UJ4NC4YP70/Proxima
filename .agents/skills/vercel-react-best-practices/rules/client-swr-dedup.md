@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Use SWR for Automatic Deduplication
 impact: MEDIUM-HIGH

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { createFallbackSpeechProvider } from "./providers/chain";
 import { createEdgeSpeechProvider } from "./providers/edge";

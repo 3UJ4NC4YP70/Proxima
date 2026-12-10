@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Tiny colour helpers (no dependencies, works in the browser and on the server).
  *

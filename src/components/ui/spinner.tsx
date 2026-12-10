@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { cn } from "@/lib/cn";
 
 /** Small loading circle. Spins with transform only (GPU-cheap). */

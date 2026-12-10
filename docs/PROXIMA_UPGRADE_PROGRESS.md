@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA — Product Overhaul & Premium Glass UI Progress
 
 > Persistent architecture audit, implementation checklist, and verification log.

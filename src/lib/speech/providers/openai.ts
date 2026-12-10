@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import OpenAI from "openai";
 import { openaiTtsModel, speechVoiceId } from "../settings";

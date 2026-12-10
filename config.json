@@ -1,4 +1,6 @@
 {
+  "_watermark": "|| Created and Approved || BY || Sujan Shrestha ||",
+  "watermark_insidefile": "watermark",
   "$comment": "Global Proxima configuration — change her name, version, identity, AI models, coding model, voice engines, defaults, and feature switches in one place. Keep secret API keys in .env.local / Vercel env vars (never here).",
   "app": {
     "name": "PROXIMA",

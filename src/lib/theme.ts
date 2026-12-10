@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Theme helpers shared by the server (pre-paint script + stylesheet) and the browser.
  *

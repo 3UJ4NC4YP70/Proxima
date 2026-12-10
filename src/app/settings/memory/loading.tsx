@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { Spinner } from "@/components/ui/spinner";
 
 /** Shown instantly while your saved memories load. */

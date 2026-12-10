@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { EASE } from "@/lib/motion/tokens";

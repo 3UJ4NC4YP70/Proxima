@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import NextAuth from "next-auth";
 import { authConfig } from "@/auth.config";
 

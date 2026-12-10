@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { ThemePalette } from "@/lib/theme/palettes";
 
 /**

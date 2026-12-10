@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { EnvelopeOpen } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { Logo } from "@/components/brand/logo";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata, Viewport } from "next";
 import { ProximaSplash } from "@/components/brand/proxima-splash";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";

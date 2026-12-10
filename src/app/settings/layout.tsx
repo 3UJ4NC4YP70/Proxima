@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { ReactNode } from "react";
 import { SettingsAudioMuffle } from "@/components/settings/settings-audio-muffle";
 

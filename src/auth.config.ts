@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import { cleanEnv } from "@/lib/env-clean";

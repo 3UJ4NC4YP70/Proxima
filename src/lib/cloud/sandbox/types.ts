@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /** Provider-neutral cloud sandbox contracts. No SDK imports or secrets. */
 
 export const CLOUD_SANDBOX_PROVIDER = "vercel" as const;

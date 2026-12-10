@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Animate SVG Wrapper Instead of SVG Element
 impact: LOW

@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Per-Request Deduplication with React.cache()
 impact: MEDIUM

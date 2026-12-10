@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Lightweight Web Audio API soundscapes for non-video themes (Night Drive photo
  * theme and the procedural Sky / Ocean / Nature scenes).

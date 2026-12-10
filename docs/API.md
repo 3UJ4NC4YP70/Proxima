@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA API — what each endpoint does
 
 All endpoints live under `/api`. They return JSON, apart from the chat stream and file downloads.

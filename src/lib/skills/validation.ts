@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { z } from "zod";
 import { MAX_SELECTED_SKILLS } from "./constants";
 import { SKILL_IDS } from "./catalog";

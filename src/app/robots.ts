@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
 

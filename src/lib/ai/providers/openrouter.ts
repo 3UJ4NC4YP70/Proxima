@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { cleanEnvValue } from "@/lib/env-clean";
 import { globalConfig } from "@/lib/global-config";

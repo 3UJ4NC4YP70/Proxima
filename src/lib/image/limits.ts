@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Image limits. Shared by the browser (friendly warnings before uploading) and
  * the server (hard rules). No dependencies, so importing this stays cheap.

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { motion } from 'framer-motion'
 
 export default function HoverCard({ title, children }) {

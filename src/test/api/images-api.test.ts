@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 /**
  * The image API end to end: upload, serve, list, delete, AI generate + edit,

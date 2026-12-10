@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Use flatMap to Map and Filter in One Pass
 impact: LOW-MEDIUM

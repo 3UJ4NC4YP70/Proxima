@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import type { SessionSummary } from "../types";
 import { chatReducer, DRAFT, initialChatState, type ChatState, type UiMessage } from "./chat-state";

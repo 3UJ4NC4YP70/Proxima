@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Final phone test checklist
 
 Do this on a **real phone** after deploying (docs/DEPLOY.md), ideally one Android (Chrome) and one

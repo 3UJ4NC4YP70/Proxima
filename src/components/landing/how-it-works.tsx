@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { ChatCircleText, GoogleLogo, UserCircle } from "@phosphor-icons/react/ssr";
 import { site } from "@/lib/site";
 

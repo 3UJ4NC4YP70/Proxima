@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Runs once when the server starts. We use it to check your .env settings
  * and print a clear message if anything is missing.

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Response modes — the same idea as the mode pickers in ChatGPT, Claude and
  * Gemini: one chat, four ways to answer.

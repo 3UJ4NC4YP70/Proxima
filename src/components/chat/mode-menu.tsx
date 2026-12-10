@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { Brain, CaretDown, ChartBar, Check, Code, Eye, Lightning } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -73,7 +78,7 @@ export function ModeMenu({
   }, [close, open]);
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
+    <div ref={rootRef} className={cn("relative max-sm:contents", className)}>
       <button
         ref={triggerRef}
         type="button"
@@ -119,7 +124,7 @@ export function ModeMenu({
             const step = event.key === "ArrowDown" ? 1 : -1;
             items[(index + step + items.length) % items.length]?.focus();
           }}
-          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(20rem,calc(100vw-2.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
+          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 max-h-[min(72dvh,28rem)] w-[min(20rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-2xl p-1.5"
         >
           <p className="px-3 pt-2 pb-1 text-[11px] font-semibold text-subtle">
             Answer mode

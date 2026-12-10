@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 @import "tailwindcss";
 
 /*
@@ -54,6 +59,8 @@
     inset 0 -1px 0 rgb(15 23 42 / 0.05);
   --glass-blur: 18px;
   --glass-blur-elevated: 24px;
+  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 94%, transparent);
+  --glass-blur-dropdown: 32px;
   color-scheme: light;
 }
 
@@ -94,10 +101,10 @@ html.dark {
     0 24px 68px rgb(0 0 0 / 0.58),
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 82%, transparent);
+  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 90%, transparent);
   --glass-blur: 18px;
   --glass-blur-elevated: 26px;
-  --glass-blur-dropdown: 28px;
+  --glass-blur-dropdown: 32px;
   color-scheme: dark;
 }
 
@@ -382,12 +389,12 @@ html.dark .proxima-logo-glow {
 
 /* Floating dropdowns, popovers, and command palettes. */
 @utility glass-dropdown {
-  background-color: color-mix(in srgb, var(--surface-solid) 84%, transparent);
+  background-color: var(--glass-dropdown-bg, color-mix(in srgb, var(--surface-solid) 94%, transparent));
   background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur-dropdown, var(--glass-blur-elevated))) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, var(--glass-blur-elevated))) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
 }
 
 /* Curved floating frosted top bar with luminous rim highlight. */

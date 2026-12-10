@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { getAiProvider } from "@/lib/ai";
 import { json, withApi } from "@/lib/api/http";
 import { hashedClientId } from "@/lib/api/security";

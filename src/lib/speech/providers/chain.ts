@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { SpeechProviderError, type SpeechAudio, type SpeechProvider, type SpeechRequest } from "../types";
 

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { Planet } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { cn } from "@/lib/cn";

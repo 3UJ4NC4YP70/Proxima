@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 export class SandboxOperationError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);

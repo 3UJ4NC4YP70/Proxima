@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 import { StudioPageView } from "@/components/image/studio-page-view";
 import { requireUser } from "@/lib/auth/session";

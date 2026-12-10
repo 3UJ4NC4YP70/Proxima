@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # CSS Animation Recipes
 
 Ready-to-use CSS for `<ViewTransition>` props. Copy into your global stylesheet.

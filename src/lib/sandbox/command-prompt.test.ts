@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import { openRouterFirstTokenTimeoutMs } from "@/lib/ai";
 import { createDefaultToolRegistry } from "@/lib/ai/agent/tools";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import { hasUnclosedCodeFence, splitMarkdownBlocks, toBlocks } from "./markdown-blocks";
 

@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * One-shot NVIDIA check. Run:  npm run ai:check
  *

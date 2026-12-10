@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # PROXIMA — design brief (v3: quiet precision)
 
 Written before code, following the `frontend-design` skill: a short token system

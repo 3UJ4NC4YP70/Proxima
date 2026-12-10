@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import { ImageProviderError, type GeneratedImage, type ImageProvider } from "../types";
 

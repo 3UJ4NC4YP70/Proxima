@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { AttachmentMeta } from "@/lib/chat/types";
 
 /** Temporary chats keep their recent turns and image IDs in the browser only. */

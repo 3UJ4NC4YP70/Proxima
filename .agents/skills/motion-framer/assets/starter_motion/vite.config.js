@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 

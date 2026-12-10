@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # Motion Starter Template
 
 A minimal, production-ready starter template for building animated React applications with Framer Motion.

@@ -1,3 +1,6 @@
+-- || Created and Approved ||
+--           BY
+-- ||  Sujan Shrestha.         ||
 -- User-owned installs of trusted, application-bundled Skills.
 -- Skill instructions are not stored in the database and are never user-executable.
 CREATE TABLE "UserSkill" (

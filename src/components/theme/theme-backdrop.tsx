@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/theme/theme-provider";

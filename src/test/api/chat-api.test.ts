@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 /**
  * Tests for the Phase 3 API: POST /api/chat, sessions, export, profile.

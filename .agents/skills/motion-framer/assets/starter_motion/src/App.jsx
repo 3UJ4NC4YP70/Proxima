@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import HoverCard from './components/HoverCard'

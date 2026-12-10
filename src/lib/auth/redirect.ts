@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * Only allow redirects to pages on OUR site after login.
  * Blocks "open redirect" tricks like ?callbackUrl=https://evil.com or //evil.com.

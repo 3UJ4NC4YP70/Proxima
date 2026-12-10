@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import "server-only";
 import OpenAI, { toFile } from "openai";
 import { decodeBase64, sniffImageMime } from "../data-url";

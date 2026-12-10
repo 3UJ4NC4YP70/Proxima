@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { ImageDTO } from "@/lib/image/types";
 import type { ChatMessageDTO, EngineStatus, MessagesPage, Profile, SessionSummary } from "../types";
 import type { SkillState } from "@/lib/skills/catalog";

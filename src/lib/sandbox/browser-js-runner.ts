@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { JsEvaluator } from "./command-prompt";
 
 const EXEC_TIMEOUT_MS = 2_500;

@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";

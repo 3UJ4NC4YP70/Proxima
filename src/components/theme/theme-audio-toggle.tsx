@@ -1,4 +1,9 @@
 "use client";
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 
 import { useTheme } from "@/components/theme/theme-provider";
 import { useThemeAudio } from "@/lib/theme/use-theme-audio";

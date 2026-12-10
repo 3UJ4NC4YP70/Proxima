@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import type { Metadata } from "next";
 
 import { SandboxProofClient } from "@/components/sandbox/sandbox-proof-client";

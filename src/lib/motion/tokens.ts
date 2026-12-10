@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 /**
  * One place for every motion value. Import these instead of writing new
  * springs inline, so the whole app moves at the same rhythm.

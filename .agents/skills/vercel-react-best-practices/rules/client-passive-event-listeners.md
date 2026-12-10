@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Use Passive Event Listeners for Scrolling Performance
 impact: MEDIUM

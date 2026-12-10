@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 /** Full chat route + Prisma/PGlite + OpenRouter-compatible streaming, with a simulated upstream. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { AiDelta, AiProvider } from "../types";

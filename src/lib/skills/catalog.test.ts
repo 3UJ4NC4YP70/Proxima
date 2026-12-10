@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { describe, expect, it } from "vitest";
 import { SKILL_CATALOG, SKILL_CATEGORIES, buildSkillState, getSelectedSkillSummaries } from "./catalog";
 import { skillSelectionSchema } from "./validation";

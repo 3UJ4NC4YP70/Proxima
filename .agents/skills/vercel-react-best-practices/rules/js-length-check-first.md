@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Early Length Check for Array Comparisons
 impact: MEDIUM-HIGH

@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 ---
 title: Do not wrap a simple expression with a primitive result type in useMemo
 impact: LOW-MEDIUM

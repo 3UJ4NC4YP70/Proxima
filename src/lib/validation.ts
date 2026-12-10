@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { z } from "zod";
 import { CHAT_MODES } from "./ai/modes";
 import { IMAGE_LIMITS, IMAGE_STYLES } from "./image/limits";

@@ -1,3 +1,8 @@
+<!--
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+-->
 # React Best Practices
 
 A structured repository for creating and maintaining React Best Practices optimized for agents and LLMs.

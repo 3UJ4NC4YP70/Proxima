@@ -1,3 +1,8 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
 import { MAX_COMMAND_OUTPUT_BYTES } from "./types";
 
 export type BoundedOutput = {

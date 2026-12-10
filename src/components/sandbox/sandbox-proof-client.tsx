@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import type { SandboxProof } from "@/lib/cloud/sandbox/types";
+import type { CloudSandboxProviderId, SandboxProof } from "@/lib/cloud/sandbox/types";
 
-type ProofResponse = { provider: "vercel"; proof: SandboxProof };
+type ProofResponse = { provider: CloudSandboxProviderId; proof: SandboxProof };
 
 export function SandboxProofClient() {
   const [running, setRunning] = useState(false);
@@ -93,6 +93,7 @@ export function SandboxProofClient() {
               </p>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <ProofItem label="Sandbox" value={proof.sandboxName} />
+                <ProofItem label="Provider" value={proof.provider} />
                 <ProofItem label="Verified" value={new Date(proof.verifiedAt).toLocaleString()} />
                 <ProofItem label="Linux" value={proof.linux} />
                 <ProofItem label="Node.js" value={proof.nodeVersion} />

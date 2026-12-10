@@ -169,14 +169,15 @@ are limited to 300 seconds and the endpoint is limited to 20 commands per user p
 error details are not returned to the browser.
 
 Setup and the mandatory real-Linux/file proof are documented in
-[PROXIMA_AGENT_IMPLEMENTATION.md](PROXIMA_AGENT_IMPLEMENTATION.md). Without Vercel credentials the
-endpoint returns `503 sandbox_not_configured`; partial access-token setup returns
-`503 sandbox_misconfigured`.
+[PROXIMA_AGENT_IMPLEMENTATION.md](PROXIMA_AGENT_IMPLEMENTATION.md). Without any provider credentials
+the endpoint returns `503 sandbox_not_configured`; partial access-token or remote-API setup returns
+`503 sandbox_misconfigured`. `provider` is `sandboxapi` when `SANDBOXAPI_KEY` is configured, otherwise
+`vercel`.
 
-## `POST /api/cloud-sandbox/proof`: verify real Vercel execution
+## `POST /api/cloud-sandbox/proof`: verify real cloud execution
 
 **Signed in only.** Runs the mandatory real Linux/stdout/stderr/exit-code/file-readback proof from
-inside the Vercel deployment. Open `/sandbox/proof` on mobile and tap **Run Vercel Sandbox proof**;
+inside the Vercel deployment. Open `/sandbox/proof` on mobile and tap **Run cloud sandbox proof**;
 the page calls this endpoint and displays the result.
 
 No request body is required. The route creates a temporary sandbox, verifies Linux and installed
@@ -187,7 +188,7 @@ SHA-256 hashes, and deletes the sandbox.
 
 ```json
 {
-  "provider": "vercel",
+  "provider": "sandboxapi",
   "proof": {
     "sandboxName": "proxima-proof-…",
     "linux": "Linux …",

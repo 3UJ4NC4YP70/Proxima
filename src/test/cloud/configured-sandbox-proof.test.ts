@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   vercelCreated: false,
   deleted: false,
   files: new Map<string, string>(),
+  sandboxApiProof: vi.fn(),
 }));
 
 function fakeHandle() {
@@ -85,13 +86,30 @@ vi.mock("@/lib/cloud/sandbox/vercel", () => ({
   },
 }));
 
+vi.mock("@/lib/cloud/sandbox/sandboxapi-proof", () => ({
+  proveSandboxApi: state.sandboxApiProof,
+}));
+
 import { proveConfiguredSandbox } from "@/lib/cloud/sandbox/proof";
 
 beforeEach(() => {
+  vi.stubEnv("SANDBOXAPI_KEY", "");
   state.remoteCreated = false;
   state.vercelCreated = false;
   state.deleted = false;
   state.files.clear();
+  state.sandboxApiProof.mockReset().mockResolvedValue({
+    provider: "sandboxapi",
+    sandboxName: "sandboxapi-proof-test",
+    linux: "Linux proof-test",
+    bashVersion: "bash 5",
+    nodeVersion: "v22",
+    npmVersion: "10",
+    pythonVersion: "Python 3",
+    files: [],
+    commands: [],
+    verifiedAt: "2026-12-09T00:00:00.000Z",
+  });
 });
 
 afterEach(() => {
@@ -99,6 +117,19 @@ afterEach(() => {
 });
 
 describe("configured sandbox proof", () => {
+  it("prefers SandboxAPI when its direct key is configured", async () => {
+    vi.stubEnv("SANDBOXAPI_KEY", "sbx_test");
+    vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
+    vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));
+
+    const proof = await proveConfiguredSandbox();
+
+    expect(proof.provider).toBe("sandboxapi");
+    expect(state.remoteCreated).toBe(false);
+    expect(state.vercelCreated).toBe(false);
+    expect(state.sandboxApiProof).toHaveBeenCalledWith(expect.objectContaining({ id: "sandboxapi" }), {});
+  });
+
   it("runs the genuine proof contract through the separate API when configured", async () => {
     vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
     vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));

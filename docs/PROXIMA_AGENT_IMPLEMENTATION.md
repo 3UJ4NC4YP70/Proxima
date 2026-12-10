@@ -228,9 +228,24 @@ The simplest mobile path is the deployed app itself:
 3. Open `/sandbox/proof` (also linked as **Cloud Proof** in the sidebar).
 4. Tap **Run cloud sandbox proof**.
 
-The route runs inside Vercel and uses the configured provider: the separate Docker API when its two
-environment variables are present, otherwise direct Vercel Sandbox with automatic OIDC. It is rate
-limited to one proof per user per hour and one global proof every five minutes.
+The route runs inside Vercel and uses the configured provider: SandboxAPI when `SANDBOXAPI_KEY` is
+present, otherwise the separate Docker API when its two environment variables are present, otherwise
+direct Vercel Sandbox with automatic OIDC. It is rate limited to one proof per user per hour and one
+global proof every five minutes.
+
+### SandboxAPI
+
+PROXIMA can call the hosted [SandboxAPI](https://sandboxapi.dev/docs/) directly with a server-only key:
+
+```env
+SANDBOXAPI_KEY="sbx_..."
+```
+
+The adapter sends validated commands to `https://api.sandboxapi.dev/v1/execute` as safely quoted Bash
+source. Ordinary executions are one-shot and ephemeral; callers that need durable files must include
+those operations in the submitted code. The proof uses a temporary Bash session and SandboxAPI's file
+upload/download endpoints so file persistence is still tested genuinely. Sessions require plan
+capacity and are deleted in `finally`.
 
 ### Separate private sandbox API
 
@@ -261,6 +276,7 @@ proof can run without installing a terminal or Vercel CLI on a phone.
 
 In GitHub, open **Settings → Secrets and variables → Actions** and add either:
 
+- `SANDBOXAPI_KEY` for SandboxAPI,
 - `SANDBOX_API_URL` and `SANDBOX_API_SECRET` for the separate Docker API, or
 - `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` for direct Vercel
   Sandbox.
@@ -281,12 +297,13 @@ The script:
 
 1. Selects the configured provider and resolves credentials before importing the direct SDK or making
    a network request.
-2. Creates a uniquely named proof workspace (non-persistent on Vercel; always deleted afterward).
+2. Creates a uniquely named proof workspace or temporary SandboxAPI session; either is always deleted
+   afterward.
 3. Runs `uname -a`, `bash --version`, `node --version`, `npm --version`, and `python3 --version`.
 4. Runs a command that writes distinct stdout and stderr and exits with code 7.
-5. Creates one file with a real Linux command and another through the adapter file API.
+5. Creates one file with a real Linux command and another through the provider file API.
 6. Reads both files back, checks byte equality, and records SHA-256 hashes.
-7. Prints `CLOUD_SANDBOX_PROOF={...}` and deletes the proof sandbox.
+7. Prints `CLOUD_SANDBOX_PROOF={...}` and deletes the proof workspace or session.
 
 Without credentials it must exit nonzero and print one of:
 

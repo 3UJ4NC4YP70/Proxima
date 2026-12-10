@@ -5,7 +5,7 @@ import { requireApiUserId } from "@/lib/auth/api";
 import { sandboxConfigurationResponse } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError } from "@/lib/cloud/sandbox/errors";
 import { WorkspacePathError } from "@/lib/cloud/sandbox/path";
-import { executeUserCommand } from "@/lib/cloud/sandbox/service";
+import { executeUserCommand, getCloudSandboxProvider } from "@/lib/cloud/sandbox/service";
 import { workspaceCommandSchema } from "@/lib/cloud/sandbox/validation";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
@@ -22,7 +22,7 @@ export const POST = withApi(async (request: Request) => {
 
   try {
     const result = await executeUserCommand(userId, input, request.signal);
-    return json({ provider: "vercel", result });
+    return json({ provider: getCloudSandboxProvider().id, result });
   } catch (error) {
     if (error instanceof WorkspacePathError) throw apiErrors.badRequest(error.message);
     if (error instanceof SandboxOperationError) {

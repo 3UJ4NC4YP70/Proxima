@@ -11,7 +11,7 @@
  *   1. Are all the required values there and in the right format?
  *   2. Can we reach your Neon database?
  *   3. Have the database tables been created (migrations)?
- *   4. Is the AI engine reachable? (Phase 3)
+ *   4. Is the AI engine configured? (Phase 3)
  */
 import { config } from "dotenv";
 
@@ -123,35 +123,50 @@ if (env.DATABASE_URL && pg.test(env.DATABASE_URL)) {
 }
 
 console.log("\n4) AI engine");
-const provider = env.AI_PROVIDER || "sujan-core";
+const rawProvider = (env.AI_PROVIDER || "").trim();
+const provider = rawProvider.toLowerCase() || "nvidia";
 if (provider === "mock") {
   info("AI_PROVIDER=mock — using the fake offline AI (fine for development)");
-} else if (provider !== "sujan-core") {
+} else if (provider === "render" || provider === "sujan-core") {
   bad(
-    `AI_PROVIDER "${provider}" is unknown`,
-    'Use "sujan-core" (real) or "mock" (offline), or leave it empty',
+    `AI_PROVIDER "${rawProvider}" was removed (Render/Sujan-Core is no longer used)`,
+    'Use "nvidia" (default) or "mock". Set NVIDIA_API_KEY for real replies.',
+  );
+} else if (provider !== "nvidia") {
+  bad(
+    `AI_PROVIDER "${rawProvider}" is unknown`,
+    'Use "nvidia" (default) or "mock", or leave it empty',
   );
 } else {
-  const url = env.AI_API_URL || "https://sujancoreapi.onrender.com/chat";
-  try {
-    new URL(url);
-    info(`Calling ${url} (a sleeping Render server can take up to 60 s)…`);
-    const started = Date.now();
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "ping", session_id: "proxima-setup-check" }),
-      signal: AbortSignal.timeout(75_000),
-    });
-    const body = await res.json().catch(() => null);
-    if (res.ok && body && typeof body.reply === "string")
-      ok(`AI engine answered (${Date.now() - started} ms)`);
-    else bad(`AI engine answered with HTTP ${res.status} but not the expected { reply }`, "Check AI_API_URL");
-  } catch (error) {
+  const key = (env.NVIDIA_API_KEY || "").trim();
+  if (!key) {
     bad(
-      `AI engine not reachable: ${error.name === "TimeoutError" ? "timed out" : error.message}`,
-      "Check AI_API_URL, or set AI_PROVIDER=mock to develop offline",
+      "NVIDIA_API_KEY is missing",
+      "Get a key from https://build.nvidia.com and set NVIDIA_API_KEY in .env.local (or Vercel env vars)",
     );
+  } else {
+    const baseURL = (env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1").trim().replace(/\/+$/, "");
+    info(`Checking NVIDIA API at ${baseURL} ...`);
+    try {
+      const started = Date.now();
+      const res = await fetch(`${baseURL}/models`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) {
+        ok(`NVIDIA API key accepted (${Date.now() - started} ms)`);
+      } else if (res.status === 401 || res.status === 403) {
+        bad(`NVIDIA API key was rejected (HTTP ${res.status})`, "Check NVIDIA_API_KEY (copy it again from build.nvidia.com)");
+      } else {
+        bad(`NVIDIA API responded with HTTP ${res.status}`, "Check NVIDIA_API_KEY / NVIDIA_BASE_URL and try again");
+      }
+    } catch (error) {
+      bad(
+        `NVIDIA API not reachable: ${error.name === "TimeoutError" ? "timed out" : error.message}`,
+        "Check your internet connection and NVIDIA_BASE_URL, or set AI_PROVIDER=mock to develop offline",
+      );
+    }
   }
 }
 

@@ -95,6 +95,24 @@ function SettingsScreen({
           <p className="mt-2 text-sm text-muted">
             Saved to your account, so they follow you to every device.
           </p>
+          <nav aria-label="Settings sections" className="mt-5 flex flex-wrap gap-2">
+            {[
+              { href: "#settings-profile", label: "Profile" },
+              { href: "#settings-skills", label: "Skills" },
+              { href: "#settings-memory", label: "Memory" },
+              { href: "#settings-data", label: "Your data" },
+              { href: "#settings-account", label: "Account" },
+              { href: "#settings-about", label: "About" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface-hover/60 px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
         <ProfileSection profile={profile} onSaved={setProfile} />
@@ -122,7 +140,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="animate-fade-up rounded-3xl glass-panel p-5 sm:p-7">
+    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-3xl glass-panel p-5 sm:p-7">
       <div className="mb-5 flex items-start gap-3">
         <span
           aria-hidden
@@ -203,35 +221,39 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
       >
         <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
         <ThemePicker notify={notify} />
-        <SwitchRow
-          id={ids.memes}
-          title="Typing-box memes"
-          hint="Pop reactive memes on the chat box when you type slang like bruh, cooked, wasted, or rip."
-          checked={vibes.memesEnabled}
-          onChange={(memesEnabled) => setVibes({ memesEnabled })}
-        />
-        <SwitchRow
-          id={ids.peeker}
-          title="Peeking companion"
-          hint="Keep the cute anime companion peeking from the edge of your typing box."
-          checked={vibes.peekerEnabled}
-          onChange={(peekerEnabled) => setVibes({ peekerEnabled })}
-        />
-        <SwitchRow
-          id={ids.particles}
-          title="Background particles"
-          hint="Turn off to save battery."
-          checked={particles}
-          onChange={setParticles}
-        />
-
-        <SwitchRow
-          id={ids.reasoning}
-          title="Show reasoning"
-          hint="Reveal the model's private thinking in a collapsed block. Off by default; never saved."
-          checked={showReasoning}
-          onChange={setShowReasoning}
-        />
+        <div className="space-y-3">
+          <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
+            Preferences
+          </p>
+          <SwitchRow
+            id={ids.memes}
+            title="Typing-box memes"
+            hint="Show playful reactions in the composer when you type certain words."
+            checked={vibes.memesEnabled}
+            onChange={(memesEnabled) => setVibes({ memesEnabled })}
+          />
+          <SwitchRow
+            id={ids.peeker}
+            title="Peeking companion"
+            hint="Show a small companion at the edge of the composer."
+            checked={vibes.peekerEnabled}
+            onChange={(peekerEnabled) => setVibes({ peekerEnabled })}
+          />
+          <SwitchRow
+            id={ids.particles}
+            title="Background particles"
+            hint="Turn off to save battery."
+            checked={particles}
+            onChange={setParticles}
+          />
+          <SwitchRow
+            id={ids.reasoning}
+            title="Show reasoning"
+            hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
+            checked={showReasoning}
+            onChange={setShowReasoning}
+          />
+        </div>
         <Button type="submit" size="lg" disabled={saving} className="sm:self-start">
           {saving ? "Saving…" : "Save changes"}
         </Button>

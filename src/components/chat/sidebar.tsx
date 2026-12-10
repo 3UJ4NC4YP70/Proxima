@@ -254,48 +254,62 @@ function SidebarContent({
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-line px-3 pt-3 pb-4">
+        <p className="px-3 pt-1 pb-1.5 text-[10px] font-bold tracking-[0.18em] text-subtle uppercase">
+          Workspace
+        </p>
         <Link
           href="/studio"
           onClick={onClose}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
-          <ImageSquare weight="bold" className="size-5" aria-hidden />
+          <ImageSquare weight="bold" className="size-[18px]" aria-hidden />
           Image Studio
         </Link>
         <Link
           href="/skills"
           onClick={onClose}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
-          <Sparkle weight="bold" className="size-5" aria-hidden />
+          <Sparkle weight="bold" className="size-[18px]" aria-hidden />
           Skills
-        </Link>
-        <Link
-          href="/sandbox/proof"
-          onClick={onClose}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
-        >
-          <Cloud weight="bold" className="size-5" aria-hidden />
-          Cloud Proof
         </Link>
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
-          <GearSix weight="bold" className="size-5" aria-hidden />
+          <GearSix weight="bold" className="size-[18px]" aria-hidden />
           Settings
         </button>
-        <a
-          href={site.links.facebook}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex tap items-center gap-3 rounded-xl px-3 text-xs font-bold tracking-[0.15em] text-muted uppercase transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
-        >
-          <FacebookLogo weight="fill" className="size-5" aria-hidden />
-          Dev Facebook
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
+
+        <details className="group/more mt-1">
+          <summary className="flex tap cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-muted [&::-webkit-details-marker]:hidden">
+            <span className="grid size-[18px] place-items-center" aria-hidden>
+              <span className="h-px w-3.5 bg-current" />
+            </span>
+            More
+          </summary>
+          <div className="mt-1 flex flex-col gap-1 pl-2">
+            <Link
+              href="/sandbox/proof"
+              onClick={onClose}
+              className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+            >
+              <Cloud weight="bold" className="size-[18px]" aria-hidden />
+              Cloud Proof
+            </Link>
+            <a
+              href={site.links.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+            >
+              <FacebookLogo weight="fill" className="size-[18px]" aria-hidden />
+              Developer on Facebook
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </div>
+        </details>
 
         <div className="mt-2 flex items-center gap-3 rounded-2xl glass-card p-2.5">
           {profile.image ? (

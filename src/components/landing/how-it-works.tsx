@@ -1,5 +1,4 @@
 import { ChatCircleText, GoogleLogo, UserCircle } from "@phosphor-icons/react/ssr";
-import { SectionHeading } from "./magnetic";
 
 const STEPS = [
   {
@@ -22,34 +21,40 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section id="how" aria-labelledby="how-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
-      <SectionHeading
-        id="how-title"
-        eyebrow="How it works"
-        title="Ready in three steps."
-        text="From landing here to your first answer in under a minute."
-      />
-      <div className="relative mx-auto mt-16 max-w-5xl">
-        {/* Connecting line (desktop) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-7 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-transparent via-line-strong to-transparent md:block"
-        />
-        <ol className="grid gap-10 md:grid-cols-3 md:gap-6">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16">
+        <div data-reveal className="max-w-md">
+          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            How it works
+          </p>
+          <h2
+            id="how-title"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+          >
+            Ready in three steps.
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+            From landing here to your first answer in under a minute.
+          </p>
+        </div>
+
+        <ol className="grid gap-4">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
             <li
               key={title}
               data-reveal
-              style={{ "--d": `${i * 120}ms` } as React.CSSProperties}
-              className="relative flex flex-col items-center text-center"
+              style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
+              className="classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
             >
-              <div className="relative flex size-14 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
-                <Icon weight="bold" className="size-7" aria-hidden />
-                <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full border border-line bg-surface-solid font-mono text-[10px] font-bold text-fg">
+              <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
+                <Icon weight="bold" className="size-6" aria-hidden />
+                <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full border border-line bg-surface-solid font-mono text-[10px] font-bold text-fg">
                   {i + 1}
                 </span>
               </div>
-              <h3 className="mt-6 text-lg font-black tracking-tight">{title}</h3>
-              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-muted">{text}</p>
+              <div className="min-w-0">
+                <h3 className="text-lg font-black tracking-tight">{title}</h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{text}</p>
+              </div>
             </li>
           ))}
         </ol>

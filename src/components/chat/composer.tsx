@@ -8,6 +8,7 @@ import {
   ImageSquare,
   Microphone,
   Paperclip,
+  SlidersHorizontal,
   Sparkle,
   SpeakerHigh,
   Stop,
@@ -116,6 +117,8 @@ export const Composer = memo(function Composer({
   const [files, setFiles] = useState<ReadFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsRef = useRef<HTMLDivElement>(null);
   const [activeMeme, setActiveMeme] = useState<ActiveComposerMeme | null>(null);
   const [pokeSignal, setPokeSignal] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -158,6 +161,22 @@ export const Composer = memo(function Composer({
       if (memeTimerRef.current) window.clearTimeout(memeTimerRef.current);
     };
   }, [triggerMeme]);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!optionsRef.current?.contains(event.target as Node)) setOptionsOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOptionsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [optionsOpen]);
 
   const handleTextChange = useCallback(
     (next: string) => {
@@ -609,55 +628,6 @@ export const Composer = memo(function Composer({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             <ModeMenu mode={mode} onChange={onModeChange} className="shrink-0" />
 
-            {onAgentModeChange && (
-              <button
-                type="button"
-                aria-pressed={agentMode}
-                aria-label={
-                  agentMode
-                    ? "Autonomous agent mode is on (multi-step planning & tools)"
-                    : "Turn on autonomous agent mode"
-                }
-                title={
-                  agentMode
-                    ? "Autonomous agent mode on — multi-step planning, sandboxed tools & checkpoints"
-                    : "Autonomous agent mode"
-                }
-                onClick={() => onAgentModeChange(!agentMode)}
-                className={cn(
-                  "inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-[color,background-color] duration-200",
-                  agentMode
-                    ? "glass-pill text-[var(--accent-text)]"
-                    : "text-subtle hover:bg-surface-hover hover:text-fg",
-                )}
-              >
-                <Sparkle weight={agentMode ? "fill" : "bold"} className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{agentMode ? "Agent on" : "Agent"}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              aria-pressed={temporary}
-              aria-label={
-                temporary ? "Temporary chat is on. Messages are not saved." : "Start a temporary chat"
-              }
-              onClick={() => {
-                setTemporary(!temporary);
-                onTemporaryChange?.();
-              }}
-              title={temporary ? "Temporary chat is on. Messages are not saved." : "Start a temporary chat"}
-              className={cn(
-                "inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-[color,background-color] duration-200",
-                temporary
-                  ? "bg-[var(--accent)]/12 text-[var(--accent-text)]"
-                  : "text-subtle hover:bg-surface-hover hover:text-fg",
-              )}
-            >
-              <EyeSlash weight={temporary ? "fill" : "bold"} className="size-4" aria-hidden />
-              <span className="hidden sm:inline">{temporary ? "Temporary on" : "Temporary"}</span>
-            </button>
-
             <input
               ref={fileInputRef}
               type="file"
@@ -693,6 +663,112 @@ export const Composer = memo(function Composer({
               pictureLimit={IMAGE_LIMITS.perMessage}
               fileLimit={LIMITS.attachmentsMax}
             />
+
+            <div ref={optionsRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={optionsOpen}
+                aria-label="Chat options"
+                title="Chat options"
+                onClick={() => setOptionsOpen((value) => !value)}
+                className={cn(
+                  "inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-[color,background-color] duration-200",
+                  optionsOpen || agentMode || temporary
+                    ? "bg-surface-hover text-fg"
+                    : "text-subtle hover:bg-surface-hover hover:text-fg",
+                )}
+              >
+                <SlidersHorizontal weight="bold" className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Options</span>
+                {(agentMode || temporary) && (
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-[var(--accent)]"
+                  />
+                )}
+              </button>
+
+              {optionsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Chat options"
+                  className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(19rem,calc(100vw-2rem))] origin-bottom-left animate-scale-in rounded-2xl p-2"
+                >
+                  <p className="px-2 pt-1 pb-2 text-[11px] font-semibold text-subtle">
+                    Chat options
+                  </p>
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      aria-pressed={temporary}
+                      onClick={() => {
+                        setTemporary(!temporary);
+                        onTemporaryChange?.();
+                      }}
+                      className={cn(
+                        "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover",
+                        temporary && "bg-surface-hover/70",
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line",
+                          temporary ? "bg-[var(--accent)]/12 text-[var(--accent-text)]" : "bg-surface-solid text-muted",
+                        )}
+                      >
+                        <EyeSlash weight={temporary ? "fill" : "bold"} className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
+                          Temporary chat
+                          <span className={cn("text-[11px] font-medium", temporary ? "text-[var(--accent-text)]" : "text-subtle")}>
+                            {temporary ? "On" : "Off"}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-snug text-muted">
+                          Don&apos;t save this conversation.
+                        </span>
+                      </span>
+                    </button>
+
+                    {onAgentModeChange && (
+                      <button
+                        type="button"
+                        aria-pressed={agentMode}
+                        onClick={() => onAgentModeChange(!agentMode)}
+                        className={cn(
+                          "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover",
+                          agentMode && "bg-surface-hover/70",
+                        )}
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line",
+                            agentMode ? "bg-[var(--accent)]/12 text-[var(--accent-text)]" : "bg-surface-solid text-muted",
+                          )}
+                        >
+                          <Sparkle weight={agentMode ? "fill" : "bold"} className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
+                            Agent mode
+                            <span className={cn("text-[11px] font-medium", agentMode ? "text-[var(--accent-text)]" : "text-subtle")}>
+                              {agentMode ? "On" : "Off"}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-muted">
+                            Multi-step planning with tools and checkpoints.
+                          </span>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <span className="relative inline-grid size-9 shrink-0 place-items-center">

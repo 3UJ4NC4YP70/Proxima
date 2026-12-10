@@ -32,16 +32,16 @@ export function Hero() {
       {/* Static glow + orbit rings (drift slowly on scroll on desktop). */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[80vmax] -translate-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_60%)]"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[72vmax] -translate-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_62%)] opacity-80"
       />
       <Parallax speed={0.55} className="pointer-events-none absolute inset-0 -z-10">
-        <div aria-hidden className="flex h-full w-full items-center justify-center">
-          <div className="absolute top-1/2 left-1/2 size-[min(92vw,760px)] -translate-1/2 rounded-full border border-line" />
-          <div className="orbit-ring absolute top-1/2 left-1/2 size-[min(70vw,560px)] -translate-1/2 rounded-full border border-dashed border-line-strong">
-            <span className="absolute top-0 left-1/2 size-2 -translate-1/2 rounded-full bg-fg shadow-glow-strong" />
+        <div aria-hidden className="flex h-full w-full items-center justify-center opacity-90">
+          <div className="absolute top-1/2 left-1/2 size-[min(88vw,740px)] -translate-1/2 rounded-full border border-line" />
+          <div className="orbit-ring absolute top-1/2 left-1/2 size-[min(68vw,540px)] -translate-1/2 rounded-full border border-dashed border-line-strong">
+            <span className="absolute top-0 left-1/2 size-1.5 -translate-1/2 rounded-full bg-fg/80 shadow-glow-strong" />
           </div>
-          <div className="orbit-ring orbit-ring--reverse absolute top-1/2 left-1/2 size-[min(48vw,380px)] -translate-1/2 rounded-full border border-line">
-            <span className="absolute bottom-0 left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-subtle" />
+          <div className="orbit-ring orbit-ring--reverse absolute top-1/2 left-1/2 size-[min(46vw,360px)] -translate-1/2 rounded-full border border-line">
+            <span className="absolute bottom-0 left-1/2 size-1 -translate-x-1/2 translate-y-1/2 rounded-full bg-subtle" />
           </div>
         </div>
       </Parallax>

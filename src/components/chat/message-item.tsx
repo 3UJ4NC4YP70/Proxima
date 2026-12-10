@@ -552,11 +552,15 @@ function Thinking({
       {isLiveCommand && message ? (
         <LiveCommandTicker command={message.slice(2)} />
       ) : waking ? (
-        <p className="max-w-md text-xs text-subtle">
+        <p className="max-w-md text-xs leading-relaxed text-muted">
           {message ?? "The engine was asleep. The first reply can take up to a minute."}
         </p>
       ) : message ? (
-        <p className="max-w-md text-xs text-subtle">{message}</p>
+        <p className="max-w-md text-xs leading-relaxed text-muted">{message}</p>
+      ) : !reduced && seconds >= 10 ? (
+        <p className="max-w-md text-xs leading-relaxed text-muted">
+          Still working. The first reply can take a moment.
+        </p>
       ) : null}
     </div>
   );

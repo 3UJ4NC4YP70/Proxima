@@ -58,7 +58,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
     <section
       id="settings-skills"
       aria-labelledby="settings-skills-heading"
-      className="glass-panel animate-fade-up scroll-mt-6 rounded-3xl p-5 sm:p-7"
+      className="glass-panel animate-fade-up scroll-mt-24 rounded-3xl p-5 sm:p-7"
     >
       <div className="mb-5 flex items-start gap-3">
         <span

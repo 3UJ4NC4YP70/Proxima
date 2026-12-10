@@ -129,7 +129,7 @@ const real = (
 )
   .trim()
   .toLowerCase();
-answers.AI_PROVIDER = real === "n" || real === "no" ? "mock" : "sujan-core";
+answers.AI_PROVIDER = real === "n" || real === "no" ? "mock" : "nvidia";
 rl.close();
 
 // Keep any extra keys the old file had (e.g. Resend), so nothing is lost.
@@ -151,7 +151,7 @@ AUTH_SECRET=${q(answers.AUTH_SECRET)}
 AUTH_GOOGLE_ID=${q(answers.AUTH_GOOGLE_ID)}
 AUTH_GOOGLE_SECRET=${q(answers.AUTH_GOOGLE_SECRET)}
 
-# AI: "sujan-core" = real PROXIMA AI, "mock" = fake offline AI
+# AI: "nvidia" = real NVIDIA AI, "mock" = fake offline AI
 AI_PROVIDER=${q(answers.AI_PROVIDER)}
 ${extras.length ? `\n# Kept from your previous .env.local\n${extras.map(([k, v]) => `${k}=${q(v)}`).join("\n")}\n` : ""}`;
 

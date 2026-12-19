@@ -59,11 +59,11 @@ export function Skills() {
       <Stagger className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {CAPABILITIES.map(({ icon: Icon, title, text, tag }) => (
           <StaggerItem key={title}>
-            <article className="group flex h-full flex-col rounded-2xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
+            <article className="group flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
               <div className="flex size-12 items-center justify-center rounded-2xl border border-line bg-bg transition-transform duration-500 ease-premium group-hover:scale-105">
                 <Icon weight="bold" className="size-6" aria-hidden />
               </div>
-              <h3 className="mt-6 text-xl font-bold tracking-tight">{title}</h3>
+              <h3 className="mt-6 text-xl font-black tracking-tight">{title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
               <p className="mt-5 font-mono text-[11px] font-semibold text-subtle">{tag}</p>
             </article>

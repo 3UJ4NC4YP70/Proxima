@@ -124,7 +124,7 @@ export function AdminDashboard({ stats, users }: { stats: Stats; users: AdminUse
             role="status"
             className={`mt-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${
               notice.kind === "error"
-                ? "border-danger/25 bg-danger/10 text-danger"
+                ? "border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400"
                 : "border-line bg-surface-hover text-fg"
             }`}
           >
@@ -241,7 +241,7 @@ export function AdminDashboard({ stats, users }: { stats: Stats; users: AdminUse
                           onClick={() => setShowDelete(user)}
                           disabled={busyId === user.id}
                           aria-label={`Delete ${label(user)}`}
-                          className="tap inline-flex items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-danger transition-colors duration-200 hover:bg-danger/10 disabled:opacity-50"
+                          className="tap inline-flex items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-red-600 transition-colors duration-200 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
                         >
                           <Trash weight="bold" className="size-3.5" aria-hidden />
                         </button>

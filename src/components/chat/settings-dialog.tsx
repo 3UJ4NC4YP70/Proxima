@@ -132,7 +132,7 @@ function SettingsTabsBody({
               aria-selected={active}
               onClick={() => setTab(item.id)}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold tracking-wide transition-colors duration-200 sm:text-sm",
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold tracking-wide transition-colors duration-200 sm:text-sm",
                 active ? "bg-inverse text-on-inverse" : "text-muted hover:text-fg",
               )}
             >
@@ -397,7 +397,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+        <p className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
           Saved notes ({items.length})
         </p>
         <div className="flex items-center gap-2">

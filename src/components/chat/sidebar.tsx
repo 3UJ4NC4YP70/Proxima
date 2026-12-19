@@ -85,7 +85,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         aria-hidden
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-40 bg-black/50 transition-opacity duration-300 ease-premium lg:hidden",
+          "fixed inset-0 z-40 bg-black/50 backdrop-blur-md transition-opacity duration-300 ease-premium lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -150,7 +150,7 @@ function SidebarContent({
       <div className="flex items-center justify-between px-5 pt-5 pb-4">
         <div className="flex items-center gap-2.5">
           <Planet weight="fill" className="size-7" aria-hidden />
-          <span className="text-lg font-semibold tracking-[0.2em]">{site.name}</span>
+          <span className="text-lg font-extrabold tracking-[0.2em]">{site.name}</span>
         </div>
         {onToggleCollapse && (
           <button
@@ -177,7 +177,7 @@ function SidebarContent({
         <button
           type="button"
           onClick={onNewChat}
-          className="group flex tap w-full items-center justify-center gap-2 rounded-2xl bg-inverse px-4 py-3 text-sm font-semibold text-on-inverse shadow-glow transition-[transform,box-shadow] duration-300 ease-premium hover:shadow-glow-strong active:scale-[0.98]"
+          className="group flex tap w-full items-center justify-center gap-2 rounded-2xl bg-inverse px-4 py-3 text-sm font-extrabold text-on-inverse shadow-glow transition-[transform,box-shadow] duration-300 ease-premium hover:shadow-glow-strong active:scale-[0.98]"
         >
           <Plus
             weight="bold"
@@ -227,7 +227,7 @@ function SidebarContent({
             <div className="flex flex-col gap-4">
               {grouped.map((group) => (
                 <div key={group.label}>
-                  <h2 className="px-2 pb-1.5 text-[10px] font-semibold tracking-[0.26em] text-subtle uppercase">
+                  <h2 className="px-2 pb-1.5 text-[10px] font-extrabold tracking-[0.26em] text-subtle uppercase">
                     {group.label}
                   </h2>
                   <ul className="flex flex-col gap-1">
@@ -333,13 +333,13 @@ function SidebarContent({
           ) : (
             <div
               aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-inverse text-base font-bold text-on-inverse"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-inverse text-base font-black text-on-inverse"
             >
               {shownName.charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{shownName}</p>
+            <p className="truncate text-sm font-extrabold">{shownName}</p>
             <p className="text-[10px] font-bold tracking-[0.2em] text-subtle uppercase">Personal account</p>
           </div>
           <ThemeToggle onToggled={onThemeChange} />

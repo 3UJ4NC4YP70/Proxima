@@ -23,15 +23,15 @@ export function EmptyState({ name: _name }: { name?: string }) {
           aria-hidden
           className="relative mx-auto mb-5 flex size-16 items-center justify-center"
         >
-          <span className="absolute inset-0 rounded-full border border-fg/12" />
-          <span className="absolute inset-1.5 rounded-full border border-dashed border-fg/15" />
-          <Planet weight="fill" className="size-7 text-fg" />
+          <span className="absolute inset-0 animate-[spin_6s_linear_infinite] rounded-full border border-fg/12" />
+          <span className="absolute inset-1.5 animate-[spin_3s_linear_infinite_reverse] rounded-full border border-transparent border-t-fg" />
+          <Planet weight="fill" className="proxima-logo-glow size-7 animate-pulse text-fg" />
         </m.div>
 
         <Headline
           as="h2"
           text="What would you like to work on?"
-          className="text-[clamp(1.85rem,6.5vw,3rem)] leading-[1.08] font-bold tracking-tight"
+          className="text-[clamp(1.85rem,6.5vw,3rem)] leading-[1.08] font-black tracking-tight"
         />
 
         <m.p

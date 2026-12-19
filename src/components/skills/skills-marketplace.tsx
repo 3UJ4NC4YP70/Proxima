@@ -143,7 +143,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
               <p className="text-[11px] font-semibold tracking-[0.16em] text-subtle uppercase">
                 Skills
               </p>
-              <h1 id="skills-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 id="skills-heading" className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
                 A little more focused.
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
@@ -177,7 +177,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
                 aria-selected={view === "discover"}
                 onClick={() => setView("discover")}
                 className={cn(
-                  "min-h-10 rounded-xl px-4 text-xs font-semibold transition-colors",
+                  "min-h-10 rounded-xl px-4 text-xs font-extrabold transition-colors",
                   view === "discover" ? "bg-surface-solid text-fg shadow-sm" : "text-muted hover:text-fg",
                 )}
               >
@@ -189,7 +189,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
                 aria-selected={view === "installed"}
                 onClick={() => setView("installed")}
                 className={cn(
-                  "min-h-10 rounded-xl px-4 text-xs font-semibold transition-colors",
+                  "min-h-10 rounded-xl px-4 text-xs font-extrabold transition-colors",
                   view === "installed" ? "bg-surface-solid text-fg shadow-sm" : "text-muted hover:text-fg",
                 )}
               >
@@ -253,7 +253,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
               <span className="mx-auto grid size-11 place-items-center rounded-xl border border-line bg-surface-hover text-muted">
                 <MagnifyingGlass className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-4 text-base font-semibold">
+              <h2 className="mt-4 text-base font-extrabold">
                 {view === "installed" ? "No installed skills match" : "No skills found"}
               </h2>
               <p className="mt-1 text-sm text-muted">Try another search or category.</p>
@@ -279,7 +279,7 @@ function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
             aria-hidden
           />
           <div>
-            <h2 className="text-sm font-semibold">Built-in, permission-limited skills</h2>
+            <h2 className="text-sm font-extrabold">Built-in, permission-limited skills</h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">
               Skills add trusted instructions to replies only after you install and enable them, then select
               them in Settings. Up to three selected skills apply automatically to every new reply. They do
@@ -321,7 +321,7 @@ function SkillCard({
           <p className="truncate text-[10px] font-bold tracking-[0.14em] text-subtle uppercase">
             {skill.category}
           </p>
-          <h2 id={titleId} className="mt-1 text-base font-semibold tracking-tight">
+          <h2 id={titleId} className="mt-1 text-base font-extrabold tracking-tight">
             {skill.displayName}
           </h2>
         </div>
@@ -341,11 +341,11 @@ function SkillCard({
       <p className="mt-3 text-xs leading-relaxed text-muted">{skill.description}</p>
       <p className="mt-2 text-xs leading-relaxed font-semibold text-fg">{skill.summary}</p>
       <p className="mt-3 text-[10px] leading-relaxed text-subtle">
-        <span className="font-semibold">Access:</span> {skill.permissions.join(" · ")} · No executable tools
+        <span className="font-extrabold">Access:</span> {skill.permissions.join(" · ")} · No executable tools
       </p>
 
       <div className="mt-4 flex-1">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-subtle uppercase">What it does</p>
+        <p className="text-[10px] font-extrabold tracking-[0.14em] text-subtle uppercase">What it does</p>
         <ul className="mt-2 space-y-1.5">
           {skill.whatItDoes.map((item) => (
             <li key={item} className="flex items-start gap-2 text-xs leading-relaxed text-muted">
@@ -432,7 +432,7 @@ function SkillCard({
           type="button"
           disabled={busy}
           onClick={() => void onMutate({ action: "install", skillId: skill.id })}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-inverse px-4 text-xs font-semibold text-on-inverse transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-inverse px-4 text-xs font-extrabold text-on-inverse transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
         >
           {busy ? (
             <span

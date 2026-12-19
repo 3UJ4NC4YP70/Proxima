@@ -20,7 +20,17 @@ Findings that drive the work:
 | A9 | Decorative motion: hero particles, logo `animate-pulse`, `animate-ping` live dots, glow transitions | landing + chat components |
 | A10 | Test baseline: 693/696 pass; 3 pre-existing failures (setup-check ×2 env assumption, chain `fallback:complete` vs `render:complete`) | `src/**` tests |
 
-## Phase 1 — Design foundation (req 1, 2, 3, 9)
+## Phase 1 — Design foundation (req 1, 2, 3, 9) — REVERTED (2026-12-19, user directive)
+
+> **User directive (2026-12-19): "Keep the ui effects, ui design, and all ui
+> related, shadow, glass effect, normal like before."** All Phase 1 visual work
+> (colour system, de-glass, de-glow, typography, radii, motion) was reverted to
+> the original base (`083d165`) look — original themes, glass with
+> backdrop-filter, glow tokens, typography and radii restored. The only
+> deliberate CSS addition kept is `.term-cursor` / `@keyframes term-blink` for
+> the new terminal (Phase 2, which the user explicitly kept). Functional work
+> (admin system, auth/proxy, test fixes) is unaffected. The plan items below are
+> retained as historical record of what was tried and reverted.
 
 1. **Colour system**: distinctive ember/amber primary (Proxima Centauri = red dwarf; avoids AI purple-blue):
    - dark accent `#f0a35e`-range on graphite `#0d0f11` (neutral, not blue-black); light accent `#b45309` (AA on white).
@@ -74,8 +84,17 @@ Findings that drive the work:
 - **Tests**: scrypt hash/verify, `requireAdmin` guard (401/403/allow), credentials authorize logic.
 - **Security gap fix (A8)**: protect `/sandbox` in proxy + `requireUser` in page; keep `/sandbox/proof` public.
 
-## Phase 4 — Surface restyle (req 6, 7, 8, 10, 11) — DONE (2026-12-19)
-> Verified this session: chat error banner (rounded-2xl, red tint, no glow),
+## Phase 4 — Surface restyle (req 6, 7, 8, 10, 11) — REVERTED (2026-12-19, user directive)
+
+> **Reverted together with Phase 1** per the user's directive to restore the
+> original UI ("normal like before"). Chat/sidebar/settings/landing/login
+> surface changes were all restored to base `083d165`. What remains from this
+> phase's audit: the admin danger-token workaround (base has no `--color-danger`,
+> so admin UI uses red-500 utilities) and the sidebar Admin nav link
+> (re-applied on top of the restored base sidebar). No-behavior-change
+> guarantees (settings tabs, menus, hit targets) still hold.
+
+> Verified this session (pre-revert record): chat error banner (rounded-2xl, red tint, no glow),
 > thinking indicator (solid accent dot breathe, no orb glow/sweep), mode badges
 > restrained, settings radii consistent (cards 2xl / controls xl), all
 > glass-* utilities matte (zero backdrop-filter in globals; the one

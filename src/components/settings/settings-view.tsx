@@ -68,7 +68,7 @@ function SettingsScreen({
   const [chatCount, setChatCount] = useState(initialChatCount);
 
   return (
-    <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe font-semibold tracking-tight">
+    <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe font-extrabold tracking-tight">
       <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 py-4 sm:gap-2 sm:px-6">
         <Logo />
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -96,7 +96,7 @@ function SettingsScreen({
 
       <main id="main" className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-20 sm:px-6">
         <div className="animate-fade-up pt-4 pb-2">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Settings</h1>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Settings</h1>
           <p className="mt-2 text-sm text-muted">
             Saved to your account, so they follow you to every device.
           </p>
@@ -145,7 +145,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-2xl glass-panel p-5 sm:p-7">
+    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-3xl glass-panel p-5 sm:p-7">
       <div className="mb-5 flex items-start gap-3">
         <span
           aria-hidden
@@ -154,7 +154,7 @@ function Section({
           {icon}
         </span>
         <div>
-          <h2 id={id} className="text-lg font-semibold tracking-tight">
+          <h2 id={id} className="text-lg font-extrabold tracking-tight">
             {title}
           </h2>
           <p className="text-sm text-muted">{description}</p>
@@ -451,7 +451,7 @@ function AccountSection({ profile }: { profile: Profile }) {
         ) : (
           <span
             aria-hidden
-            className="grid size-11 place-items-center rounded-xl bg-inverse font-bold text-on-inverse"
+            className="grid size-11 place-items-center rounded-xl bg-inverse font-black text-on-inverse"
           >
             {(profile.displayName ?? profile.name ?? profile.email ?? "?").charAt(0).toUpperCase()}
           </span>
@@ -600,19 +600,19 @@ function AboutSection() {
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl glass-pill p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Name & Core</p>
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Name & Core</p>
           <p className="mt-1 text-sm font-bold text-fg">
             {site.shortName} · <span className="font-mono text-xs">{site.version}</span>
           </p>
         </div>
         <div className="rounded-2xl glass-pill p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Live Age</p>
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Live Age</p>
           <p className="mt-1 font-mono text-xs font-bold text-fg" aria-live="off">
             {liveAge ?? "6 months…"}
           </p>
         </div>
         <div className="rounded-2xl glass-pill p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Developers</p>
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Developers</p>
           <p className="mt-1 text-xs font-semibold text-fg">
             {site.developer} <span className="text-muted">&amp; {site.supportDeveloper}</span>
           </p>

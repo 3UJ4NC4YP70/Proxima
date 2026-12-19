@@ -26,7 +26,7 @@ export default function GlobalError({
   return (
     <html lang="en" className="dark">
       <body className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-bg px-6 text-center font-sans text-fg">
-        <h1 className="text-2xl font-bold tracking-tight">PROXIMA hit a problem</h1>
+        <h1 className="text-2xl font-black tracking-tight">PROXIMA hit a problem</h1>
         <p className="max-w-sm text-sm text-muted">
           Please try again. If it keeps happening, come back in a minute.
         </p>
@@ -35,13 +35,13 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="tap rounded-2xl bg-inverse px-5 py-2.5 text-sm font-semibold text-on-inverse"
+            className="tap rounded-2xl bg-inverse px-5 py-2.5 text-sm font-extrabold text-on-inverse"
           >
             Try again
           </button>
           {/* A plain link (full reload) is the safest way out when the app shell is broken. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="tap rounded-2xl border border-line px-5 py-2.5 text-sm font-semibold">
+          <a href="/" className="tap rounded-2xl border border-line px-5 py-2.5 text-sm font-extrabold">
             Go home
           </a>
         </div>

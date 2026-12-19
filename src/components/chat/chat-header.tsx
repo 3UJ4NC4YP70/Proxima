@@ -297,11 +297,11 @@ export const ChatHeader = memo(function ChatHeader({
         )}
 
         <div className="min-w-0 flex-1 px-1">
-          <h1 className="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
+          <h1 className="flex items-center gap-2 text-base font-black tracking-tight sm:text-lg">
             <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full glass-pill">
-              <Planet weight="fill" className="size-4 text-fg" aria-hidden />
+              <Planet weight="fill" className="size-4 text-fg proxima-logo-glow" aria-hidden />
             </span>
-            <span>{site.shortName}</span>
+            <span className="proxima-text-glow">{site.shortName}</span>
             {title && (
               <span className="hidden min-w-0 truncate text-sm font-semibold text-muted md:inline">
                 · {title}
@@ -377,7 +377,7 @@ export const ChatHeader = memo(function ChatHeader({
                   exit={{ opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }}
                   transition={{ duration: 0.28, ease: MORPH_EASE }}
                   className={cn(
-                    "absolute top-full right-0 z-30 mt-2.5 overflow-hidden rounded-2xl glass-dropdown p-3 will-change-[width,transform,opacity] transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "absolute top-full right-0 z-30 mt-2.5 overflow-hidden rounded-3xl glass-dropdown p-3 will-change-[width,transform,opacity] transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
                     panelWidthClass,
                   )}
                 >

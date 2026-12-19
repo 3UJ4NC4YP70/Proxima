@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
  */
 
 export function GlassPanel({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("rounded-2xl glass-panel p-5 sm:p-7", className)} {...props} />;
+  return <section className={cn("rounded-3xl glass-panel p-5 sm:p-7", className)} {...props} />;
 }
 
 export function GlassCard({ className, ...props }: ComponentProps<"div">) {

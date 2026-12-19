@@ -63,7 +63,7 @@ export function Faq() {
           </p>
           <h2
             id="faq-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-bold tracking-tight text-balance"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
             Questions, answered.
           </h2>
@@ -79,9 +79,9 @@ export function Faq() {
               name="faq"
               data-reveal
               style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
-              className="faq group rounded-2xl classy-card transition-[border-color] duration-300 open:border-line-strong"
+              className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
             >
-              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-[15px] font-semibold sm:px-6 sm:py-5 sm:text-base">
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold sm:px-6 sm:py-5 sm:text-base">
                 {f.q}
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
                   <Plus weight="bold" className="faq-icon size-4" aria-hidden />

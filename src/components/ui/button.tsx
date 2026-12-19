@@ -11,16 +11,16 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "lg" | "icon";
 
 const base =
-  "tap inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold " +
+  "tap inline-flex select-none items-center justify-center gap-2 rounded-2xl font-extrabold tracking-wide " +
   // Only cheap properties are transitioned (never `transition: all`).
-  "transition-[transform,background-color,color,opacity] duration-200 ease-premium " +
-  "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+  "transition-[transform,background-color,color,box-shadow,opacity] duration-300 ease-premium " +
+  "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-inverse text-on-inverse hover:opacity-90",
+  primary: "bg-inverse text-on-inverse shadow-glow hover:shadow-glow-strong hover:scale-[1.01]",
   secondary: "glass-button text-fg hover:border-[var(--glass-border-strong)] hover:bg-surface",
   ghost: "text-muted hover:bg-surface-hover hover:text-fg",
-  danger: "border border-danger/25 bg-danger/10 text-danger hover:bg-danger/20",
+  danger: "border border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/20 dark:text-red-400",
 };
 
 const sizes: Record<Size, string> = {

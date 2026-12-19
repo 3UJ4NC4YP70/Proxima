@@ -24,7 +24,7 @@ export default function RootError({
   }, [error]);
 
   const button =
-    "tap inline-flex items-center justify-center rounded-2xl px-5 py-2.5 text-sm font-semibold tracking-wide transition-[transform,background-color] duration-300 ease-premium active:scale-[0.97]";
+    "tap inline-flex items-center justify-center rounded-2xl px-5 py-2.5 text-sm font-extrabold tracking-wide transition-[transform,background-color] duration-300 ease-premium active:scale-[0.97]";
 
   return (
     <main
@@ -35,7 +35,7 @@ export default function RootError({
         <path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88Zm-8-80V80a8 8 0 0 1 16 0v56a8 8 0 0 1-16 0Zm20 36a12 12 0 1 1-12-12 12 12 0 0 1 12 12Z" />
       </svg>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Something went wrong</h1>
+        <h1 className="text-2xl font-black tracking-tight">Something went wrong</h1>
         <p className="mt-2 max-w-sm text-sm text-muted">
           This page hit an unexpected problem. Trying again usually fixes it.
         </p>

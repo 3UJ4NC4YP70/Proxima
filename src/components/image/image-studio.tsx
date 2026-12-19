@@ -482,7 +482,7 @@ export function StudioWorkspace({
 
       <div className="border-t border-line pt-4">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">Recent pictures</p>
+          <p className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">Recent pictures</p>
           <button
             type="button"
             onClick={() => void loadRecent()}

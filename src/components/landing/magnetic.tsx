@@ -77,7 +77,7 @@ export function SectionHeading({
         whileInView={{ opacity: 1, filter: "blur(0px)", y: 0 }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        className="mt-3 text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl"
+        className="mt-3 text-4xl leading-[1.05] font-black tracking-tight text-balance sm:text-5xl"
       >
         {title}
       </m.h2>

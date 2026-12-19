@@ -63,7 +63,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
     <section
       id="settings-skills"
       aria-labelledby="settings-skills-heading"
-      className="glass-panel animate-fade-up scroll-mt-24 rounded-2xl p-5 sm:p-7"
+      className="glass-panel animate-fade-up scroll-mt-24 rounded-3xl p-5 sm:p-7"
     >
       <div className="mb-5 flex items-start gap-3">
         <span
@@ -73,7 +73,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
           <Sparkle weight="bold" className="size-5" />
         </span>
         <div>
-          <h2 id="settings-skills-heading" className="text-lg font-semibold tracking-tight">
+          <h2 id="settings-skills-heading" className="text-lg font-extrabold tracking-tight">
             Skills for every reply
           </h2>
           <p className="text-sm text-muted">Choose up to three enabled skills to guide your chats.</p>

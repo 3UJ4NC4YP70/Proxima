@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
  * mark elements with data attributes:
  *
  *   data-reveal      → blur/fade in when scrolled into view (still CSS)
+ *   .spotlight       → card glow that follows the mouse (desktop)
  *   data-header      → gets data-scrolled after you scroll a bit
  *
  * Motion-driven effects (parallax, velocity blur) live in ./scroll-fx.tsx and
@@ -113,7 +114,20 @@ export function LandingEffects() {
       destroyLenis();
     });
 
-    // 4) Initial sync on next frame (starts Lenis + custom cursor if non-media)
+    // 4) Card spotlight (one delegated listener, skipped over media themes) ----
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || isMediaScene()) return;
+      const target = e.target instanceof Element ? e.target : null;
+      const card = target?.closest<HTMLElement>(".spotlight");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
+      card.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    cleanups.push(() => document.removeEventListener("pointermove", onMove));
+
+    // 5) Initial sync on next frame (starts Lenis + custom cursor if non-media)
     const initFrame = requestAnimationFrame(syncSceneEffects);
     cleanups.push(() => cancelAnimationFrame(initFrame));
 

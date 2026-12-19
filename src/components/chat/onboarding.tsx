@@ -117,10 +117,10 @@ function Intro({ onNext }: { onNext: () => void }) {
         <span className="orbit-ring absolute inset-0 rounded-full border border-line-strong" />
         <span className="orbit-ring orbit-ring--reverse absolute inset-5 rounded-full border border-dashed border-line-strong" />
         <span className="orbit-ring absolute inset-10 rounded-full border border-line [animation-duration:14s]" />
-        <Planet weight="fill" className="size-14 text-accent" />
+        <Planet weight="fill" className="size-14 drop-shadow-[0_0_25px_var(--glow)]" />
       </div>
       <h1
-        className="mt-8 h-14 text-5xl font-bold tracking-tight sm:text-6xl"
+        className="mt-8 h-14 text-5xl font-black tracking-tight sm:text-6xl"
         aria-label={WORD}
       >
         <span aria-hidden>{WORD.slice(0, typed)}</span>
@@ -170,7 +170,7 @@ function Question({
       }}
       className="flex flex-col"
     >
-      <label htmlFor="onboarding-input" className="text-3xl font-bold tracking-tight sm:text-4xl">
+      <label htmlFor="onboarding-input" className="text-3xl font-black tracking-tight sm:text-4xl">
         {label}
       </label>
       <p className="mt-2 text-sm text-muted">{hint}</p>

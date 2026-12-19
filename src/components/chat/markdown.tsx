@@ -64,13 +64,13 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
   return (
     <details
       open={Boolean(payload.expanded)}
-      className="group/term my-2.5 overflow-hidden rounded-xl border border-line bg-surface-solid shadow-sm"
+      className="group/term my-2.5 overflow-hidden rounded-2xl border border-line bg-surface-hover/75 shadow-sm backdrop-blur-md"
     >
       <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3.5 py-2.5 text-xs select-none transition-colors hover:bg-surface-hover [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden
           className={cn(
-            "inline-flex size-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-semibold",
+            "inline-flex size-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-extrabold",
             ok ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500",
           )}
         >

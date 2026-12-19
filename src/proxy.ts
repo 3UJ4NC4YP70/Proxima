@@ -20,5 +20,5 @@ export const proxy = auth;
 
 export const config = {
   // Only protected paths run the proxy. The landing page stays fully static.
-  matcher: ["/app/:path*", "/settings/:path*", "/skills/:path*", "/studio/:path*", "/login"],
+  matcher: ["/app/:path*", "/settings/:path*", "/skills/:path*", "/studio/:path*", "/sandbox/:path*", "/admin/:path*", "/login"],
 };

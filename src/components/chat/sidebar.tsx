@@ -15,6 +15,7 @@ import {
   PencilSimple,
   Planet,
   Plus,
+  ShieldCheck,
   SidebarSimple,
   Sparkle,
   Trash,
@@ -295,6 +296,16 @@ function SidebarContent({
             More
           </summary>
           <div className="mt-1 flex flex-col gap-1 pl-2">
+            {profile.isAdmin && (
+              <Link
+                href="/admin"
+                onClick={onClose}
+                className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              >
+                <ShieldCheck weight="bold" className="size-[18px]" aria-hidden />
+                Admin
+              </Link>
+            )}
             <Link
               href="/sandbox/proof"
               onClick={onClose}

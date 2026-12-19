@@ -5,6 +5,7 @@
 */
 import type { Metadata } from "next";
 import { SandboxClientShell } from "@/components/sandbox/sandbox-client-shell";
+import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Code Sandbox — PROXIMA",
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function SandboxPage() {
+export default async function SandboxPage() {
+  await requireUser("/sandbox");
   return <SandboxClientShell />;
 }

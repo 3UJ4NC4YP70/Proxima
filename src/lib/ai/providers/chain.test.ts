@@ -66,7 +66,8 @@ describe("createFallbackProvider", () => {
     });
     const deltas = await collect(chain.stream!(request));
     expect(deltas.map((d) => d.text).join("")).toBe("whole reply");
-    expect(log).toEqual(["nvidia:stream", "render:complete"]);
+    // The fallback provider (id "fallback") answers via its complete() method.
+    expect(log).toEqual(["nvidia:stream", "fallback:complete"]);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

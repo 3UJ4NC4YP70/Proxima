@@ -31,14 +31,18 @@ const profileSelect = {
   memoryEnabled: true,
   memoryConsentAt: true,
   onboardedAt: true,
+  role: true,
 } as const;
 
 type ProfileRow = { onboardedAt: Date | null; customThemes: unknown } & Record<string, unknown>;
-const toProfile = ({ onboardedAt, customThemes, memoryConsentAt, ...rest }: ProfileRow) => ({
+const toProfile = ({ onboardedAt, customThemes, memoryConsentAt, role, ...rest }: ProfileRow) => ({
   ...rest,
   memoryConsented: memoryConsentAt instanceof Date,
   customThemes: normalizeCustomThemes(customThemes),
   onboarded: onboardedAt !== null,
+  // Own role, read from the database — only ever tells this person whether
+  // THEY are an admin (never who else is).
+  isAdmin: role === "ADMIN",
 });
 
 export const GET = withApi(async () => {

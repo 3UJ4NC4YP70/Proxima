@@ -532,6 +532,25 @@ html.dark .proxima-logo-glow {
   }
 }
 
+/* Blinking block caret at the sandbox shell prompt (Phase 2 terminal). */
+.term-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  background: #d7d7db;
+  animation: term-blink 1.05s steps(1) infinite;
+}
+@keyframes term-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Blinking block caret at the end of a streaming reply. */
 .stream-caret {
   display: inline-block;

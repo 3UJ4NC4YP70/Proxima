@@ -31,6 +31,13 @@ enum MessageRole {
   assistant
 }
 
+/// Server-assigned privilege level. The admin role is granted ONLY by the
+/// provisioning script / server-side checks — never from frontend input.
+enum UserRole {
+  USER
+  ADMIN
+}
+
 // ───────────── People ─────────────
 
 /// One row per person who signed in (Google today, email later).
@@ -53,6 +60,13 @@ model User {
   /// Extra themes created by this person: [{ id, name, mode, colors, tokens }] (max 4).
   customThemes Json?
   particles   Boolean         @default(true)
+
+  /// Privilege level. Assigned server-side (provisioning script or admin API),
+  /// never derived from anything the browser sends.
+  role UserRole @default(USER)
+  /// scrypt hash of the admin password (`scrypt:N:salt:hash`). Null for
+  /// regular users — ordinary accounts never have a local password.
+  passwordHash String?
 
   /// Memory is OFF until the person turns it on (Settings → Memory).
   memoryEnabled   Boolean   @default(false)

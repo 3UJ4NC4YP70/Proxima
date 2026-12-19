@@ -38,6 +38,7 @@ export const getCurrentUser = cache(async () => {
       particles: true,
       memoryEnabled: true,
       memoryConsentAt: true,
+      role: true,
     },
   });
 });
@@ -52,9 +53,17 @@ export async function requireUser(returnTo: string): Promise<CurrentUser> {
 }
 
 /** The safe, browser-ready version of the user (what client components receive). */
-export function toProfile({ onboardedAt, customThemes, memoryConsentAt, ...user }: CurrentUser): Profile {
+export function toProfile({
+  onboardedAt,
+  customThemes,
+  memoryConsentAt,
+  role,
+  ...user
+}: CurrentUser): Profile {
   return {
     ...user,
+    // Role lives in the database; the browser only receives this boolean.
+    isAdmin: role === "ADMIN",
     // The browser only needs to know *whether* consent was given, not when.
     memoryConsented: memoryConsentAt !== null,
     // Re-validated so a hand-edited database row can't break the picker.

@@ -265,14 +265,13 @@ export const STARTER_SANDBOX_FILES: GeneratedFile[] = [
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Proxima Sandbox</title>
+  <title>Sandbox</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="card">
-    <span class="badge">PROXIMA SANDBOX</span>
-    <h1>Live Interactive Preview</h1>
-    <p>Edit HTML, CSS, or JavaScript on the left and watch changes run safely in real time.</p>
+    <h1>Live preview</h1>
+    <p>Edit the files on the left — changes run here in real time.</p>
     <button id="counter-btn" type="button">Clicks: 0</button>
   </main>
   <script src="app.js"></script>
@@ -289,40 +288,31 @@ body {
   display: grid;
   place-items: center;
   font-family: system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at top, #1e1b4b, #09090b 70%);
-  color: #f8fafc;
+  background: #111113;
+  color: #ececf1;
 }
 .card {
   width: min(90vw, 420px);
   padding: 2rem;
-  border-radius: 1.5rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(16px);
+  border-radius: 12px;
+  background: #1b1b1f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
 }
-.badge {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(167, 139, 250, 0.18);
-  color: #c4b5fd;
-}
-h1 { margin: 1rem 0 0.5rem; font-size: 1.5rem; }
-p { color: rgba(248, 250, 252, 0.72); line-height: 1.5; font-size: 0.92rem; }
+h1 { margin: 0 0 0.5rem; font-size: 1.4rem; font-weight: 600; }
+p { margin: 0; color: #9a9aa3; line-height: 1.5; font-size: 0.92rem; }
 button {
   margin-top: 1.25rem;
-  padding: 0.7rem 1.4rem;
-  border-radius: 999px;
-  border: 0;
-  background: #ffffff;
-  color: #09090b;
-  font-weight: 700;
+  padding: 0.65rem 1.3rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #2a2a30;
+  color: #ececf1;
+  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
-}`,
+}
+button:hover { background: #35353c; }`,
   },
   {
     path: "app.js",
@@ -334,7 +324,7 @@ btn?.addEventListener("click", () => {
   btn.textContent = "Clicks: " + count;
   console.log("Button clicked:", count);
 });
-console.log("Proxima Sandbox ready!");`,
+console.log("Preview ready.");`,
   },
 ];
 

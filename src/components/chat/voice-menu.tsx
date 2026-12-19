@@ -111,7 +111,7 @@ export function VoiceMenuContent({
           <SpeakerHigh weight={settings.enabled ? "fill" : "bold"} className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-fg">Read replies aloud</span>
+          <span className="block text-sm font-semibold text-fg">Read replies aloud</span>
           <span className="block text-xs leading-snug text-muted">
             Every new answer is spoken as it finishes.
           </span>
@@ -153,7 +153,7 @@ export function VoiceMenuContent({
                   : "border-line bg-surface-solid/60 hover:bg-surface-hover",
               )}
             >
-              <span className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                 {item.label}
                 {active && (
                   <Check weight="bold" className="size-3.5 text-[var(--accent-text)]" aria-hidden />
@@ -260,7 +260,7 @@ export function VoiceMenuContent({
           <Waveform weight={settings.handsFree ? "fill" : "bold"} className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-fg">Hands-free</span>
+          <span className="block text-sm font-semibold text-fg">Hands-free</span>
           <span className="block text-xs leading-snug text-muted">
             After each answer, the mic opens for your next question.
           </span>

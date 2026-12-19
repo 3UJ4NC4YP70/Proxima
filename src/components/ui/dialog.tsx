@@ -65,9 +65,9 @@ export function Dialog({
         if (e.target === ref.current) onClose(); // click on the backdrop
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl glass-dialog p-0 text-fg",
+        "m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl glass-dialog p-0 text-fg",
         "max-h-[min(90dvh,48rem)] overflow-y-auto overscroll-contain",
-        "backdrop:bg-black/55 backdrop:backdrop-blur-md open:animate-scale-in",
+        "backdrop:bg-black/55 open:animate-scale-in",
         className,
       )}
     >
@@ -75,7 +75,7 @@ export function Dialog({
         <div className="p-6 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
-              <h2 id={titleId} className="text-lg font-black tracking-tight">
+              <h2 id={titleId} className="text-lg font-bold tracking-tight">
                 {title}
               </h2>
               {description && (

@@ -71,6 +71,13 @@ export type Profile = {
   /** True once the person has seen and accepted the consent card. */
   memoryConsented: boolean;
   onboarded: boolean;
+  /**
+   * Server-set flag for the SIGNED-IN account (read from the database role,
+   * never from anything the browser sends). Only used to show the Admin
+   * link in the sidebar — every admin API/page re-checks the role itself.
+   * Optional so older test fixtures stay valid.
+   */
+  isAdmin?: boolean;
 };
 
 export type EngineStatus = "checking" | "online" | "waking" | "offline";

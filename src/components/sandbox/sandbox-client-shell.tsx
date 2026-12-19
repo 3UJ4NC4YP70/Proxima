@@ -15,7 +15,7 @@ const SandboxWorkspace = dynamic(
     loading: () => (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-3 bg-bg text-fg">
         <div className="size-8 animate-spin rounded-full border-2 border-line border-t-fg" />
-        <p className="text-xs font-extrabold tracking-widest text-subtle uppercase">
+        <p className="text-xs font-semibold tracking-widest text-subtle uppercase">
           Opening {site.shortName} Sandbox…
         </p>
       </div>

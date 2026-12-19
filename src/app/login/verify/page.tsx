@@ -18,9 +18,9 @@ export default function VerifyRequestPage() {
       className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 pt-safe pb-safe text-center"
     >
       <Logo />
-      <section className="w-full max-w-md animate-scale-in rounded-3xl glass-solid p-8">
+      <section className="w-full max-w-md animate-scale-in rounded-2xl glass-solid p-8">
         <EnvelopeOpen weight="duotone" className="mx-auto size-12" aria-hidden />
-        <h1 className="mt-4 text-2xl font-black tracking-tight">Check your email</h1>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">Check your email</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           We sent you a sign-in link. Open it on this device to continue. It expires in 24 hours.
         </p>

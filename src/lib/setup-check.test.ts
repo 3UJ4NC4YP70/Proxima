@@ -2,7 +2,7 @@
   || Created and Approved ||
             BY
   ||  Sujan Shrestha.         ||
-*/
+*/ // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const count = vi.fn();
@@ -17,14 +17,44 @@ const GOOD = {
   AUTH_GOOGLE_ID: "123-abc.apps.googleusercontent.com",
   AUTH_GOOGLE_SECRET: "GOCSPX-test",
   DATABASE_URL: "postgresql://u:p@ep-x-pooler.neon.tech/db",
+  // The AI engine check only talks to the network once a key is configured.
+  NVIDIA_API_KEY: "nvapi-test-key",
 };
 
-/** Fake network: Google answers with `error`, the AI answers with `ai` (a reply or a status code). */
+/**
+ * OpenAI-compatible streaming reply — exactly what the NVIDIA provider's SDK
+ * (chat.completions.create with stream: true) parses. A plain JSON body makes
+ * the SDK fail before any delta is produced, which the provider reports as an
+ * incomplete stream instead of a successful answer.
+ */
+function aiReplyOk(): Response {
+  const events = [
+    { choices: [{ index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+  ];
+  const body = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n";
+  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+}
+
+/**
+ * One stable fetch spy for the whole file. The OpenAI client captures
+ * `globalThis.fetch` the first time it is constructed, so installing a fresh
+ * spy per test would leave later tests calling the previous (restored) one.
+ * Tests swap behaviour by reassigning this handler instead.
+ */
+let handleFetch: (input: unknown) => Response | Promise<Response>;
+
+const fetchSpy = vi
+  .spyOn(globalThis, "fetch")
+  .mockImplementation(async (input) => handleFetch(input));
+
+/** Fake network: Google answers with `error`, the AI answers with `ai` (an SSE reply or a status code). */
 function googleReplies(error: string, ai: string | number = "ok") {
-  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  handleFetch = async (input) => {
     if (String(input).includes("oauth2.googleapis.com")) return Response.json({ error }, { status: 400 });
-    return typeof ai === "number" ? new Response("down", { status: ai }) : Response.json({ reply: ai });
-  });
+    return typeof ai === "number" ? new Response("down", { status: ai }) : aiReplyOk();
+  };
+  return fetchSpy;
 }
 const byName = (checks: { name: string; ok: boolean; detail: string }[], name: string) =>
   checks.find((check) => check.name === name)!;
@@ -32,11 +62,15 @@ const byName = (checks: { name: string; ok: boolean; detail: string }[], name: s
 describe("runSetupCheck", () => {
   beforeEach(() => {
     for (const [key, value] of Object.entries(GOOD)) vi.stubEnv(key, value);
+    count.mockReset();
     count.mockResolvedValue(1);
+    // Default: the AI answers properly; tests override via googleReplies().
+    handleFetch = async () => aiReplyOk();
   });
   afterEach(() => {
     vi.unstubAllEnvs();
-    vi.restoreAllMocks();
+    // The fetch spy intentionally survives: the cached OpenAI client holds a
+    // direct reference to it for the lifetime of this test file.
   });
 
   it("passes when Google accepts the keys and the database works", async () => {

@@ -27,7 +27,7 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
     <>
       {mark}
       {/* Keep narrow-phone headers clear; the icon is enough until there is room for the wordmark. */}
-      <span className="hidden text-lg font-extrabold tracking-[0.2em] min-[480px]:inline">{site.name}</span>
+      <span className="hidden text-lg font-semibold tracking-[0.2em] min-[480px]:inline">{site.name}</span>
     </>
   );
   const classes = cn("inline-flex shrink-0 items-center gap-2.5", className);

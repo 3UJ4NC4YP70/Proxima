@@ -16,7 +16,7 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden border-t border-line px-5 pt-24 pb-safe sm:px-8">
       {/* Final call to action */}
       <div data-reveal className="mx-auto max-w-3xl text-center">
-        <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
+        <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-bold tracking-tighter text-balance">
           Ready when you are.
         </h2>
         <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">
@@ -86,7 +86,7 @@ export function SiteFooter() {
       <div
         aria-hidden
         data-text={site.name}
-        className="pointer-events-none -mb-[0.2em] text-center text-[22vw] leading-none font-black tracking-tighter text-fg opacity-[0.04] select-none before:content-[attr(data-text)]"
+        className="pointer-events-none -mb-[0.2em] text-center text-[22vw] leading-none font-bold tracking-tighter text-fg opacity-[0.04] select-none before:content-[attr(data-text)]"
       />
     </footer>
   );

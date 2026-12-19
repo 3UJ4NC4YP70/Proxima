@@ -135,7 +135,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             ))}
           </ul>
         )}
-        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-4 py-2.5 text-[14.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow">
+        <div className="message-text rounded-2xl rounded-br-md bg-inverse px-4 py-2.5 text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-on-inverse">
           <span className="sr-only">You said: </span>
           {message.content}
         </div>
@@ -289,7 +289,7 @@ function AssistantMessage({
             className="glass-card mt-3 flex flex-col gap-3 rounded-2xl p-4 text-sm sm:flex-row sm:items-center"
           >
             <div className="min-w-0 flex-1">
-              <p className="font-extrabold text-fg">Approval required</p>
+              <p className="font-semibold text-fg">Approval required</p>
               <p className="mt-0.5 text-xs text-muted">
                 {message.pendingApproval.title}{" "}
                 <span className="glass-pill ml-1 inline-block rounded-full px-2 py-0.5 font-mono text-[10px] text-fg">
@@ -302,7 +302,7 @@ function AssistantMessage({
                 type="button"
                 disabled={!canRetry}
                 onClick={() => onApproveStep(message.id)}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-inverse px-4 text-xs font-extrabold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-inverse px-4 text-xs font-semibold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 Approve &amp; continue
               </button>
@@ -324,7 +324,7 @@ function AssistantMessage({
                 <FileCode weight="bold" className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-fg">
+                <p className="text-xs font-semibold text-fg">
                   {generatedFiles.length === 1
                     ? generatedFiles[0]!.path
                     : `${generatedFiles.length} code files ready`}
@@ -346,7 +346,7 @@ function AssistantMessage({
                   type="button"
                   onClick={() => onOpenSandbox(generatedFiles)}
                   aria-label="Open generated code in sandbox"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-extrabold text-fg transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-semibold text-fg transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
                 >
                   <Play weight="fill" className="size-3.5 text-[var(--accent-text)]" aria-hidden />
                   <span>Sandbox</span>
@@ -357,7 +357,7 @@ function AssistantMessage({
                 onClick={() => void downloadZip()}
                 disabled={zipping}
                 aria-label="Download generated code files as zip"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-inverse px-3 text-xs font-extrabold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-inverse px-3 text-xs font-semibold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <DownloadSimple weight="bold" className="size-3.5" aria-hidden />
                 <span>{zipping ? "Zipping…" : "Download .zip"}</span>
@@ -486,7 +486,7 @@ function MemoryUsed({ memories }: { memories: { id: string; text: string }[] }) 
           <button
             type="button"
             onClick={() => void forget(memory.id)}
-            className="shrink-0 font-extrabold text-fg underline underline-offset-2 hover:text-[var(--accent-text)]"
+            className="shrink-0 font-semibold text-fg underline underline-offset-2 hover:text-[var(--accent-text)]"
             aria-label={`Forget this: ${memory.text}`}
           >
             Forget this
@@ -590,12 +590,11 @@ function LiveCodeDraftCard({ path, text }: { path: string; text: string }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: EASE }}
-      className="code-block my-4 overflow-hidden rounded-2xl border border-line bg-surface-hover/65 backdrop-blur-md"
+      className="code-block my-4 overflow-hidden rounded-xl border border-line bg-surface-solid"
     >
       <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-hover py-1.5 pr-1.5 pl-3.5 sm:pl-4">
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative flex size-2 shrink-0" aria-hidden>
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
           </span>
           <span className="truncate font-mono text-[11px] font-bold text-fg">
@@ -633,7 +632,7 @@ function LiveCodeDraftCard({ path, text }: { path: string; text: string }) {
 }
 
 /**
- * Animated frosted command ticker showing each command Proxima executes live
+ * Animated command ticker showing each command Proxima executes live
  * with a smooth blur + fade transition between consecutive commands.
  */
 function LiveCommandTicker({ command }: { command: string }) {
@@ -646,9 +645,6 @@ function LiveCommandTicker({ command }: { command: string }) {
       className="inline-flex max-w-full items-center gap-2.5 overflow-hidden rounded-2xl glass-card px-3.5 py-2"
     >
       <span className="relative flex size-2.5 shrink-0 items-center justify-center" aria-hidden>
-        {!reduced && (
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75" />
-        )}
         <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
       </span>
       <TerminalWindow weight="bold" className="size-4 shrink-0 text-emerald-500" aria-hidden />
@@ -719,7 +715,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-surface-hover px-4 text-xs font-extrabold text-fg",
+        "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-surface-hover px-4 text-xs font-semibold text-fg",
         "transition-[background-color,opacity] duration-200 hover:bg-surface disabled:opacity-40",
       )}
     >

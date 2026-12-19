@@ -26,7 +26,8 @@
     "env:check": "node scripts/check-env.mjs",
     "env:setup": "node scripts/setup-env.mjs",
     "ai:check": "node scripts/check-nvidia.mjs",
-    "sandbox:proof": "tsx --conditions=react-server scripts/prove-cloud-sandbox.ts"
+    "sandbox:proof": "tsx --conditions=react-server scripts/prove-cloud-sandbox.ts",
+    "admin:provision": "tsx --conditions=react-server scripts/provision-admin.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

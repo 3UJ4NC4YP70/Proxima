@@ -101,16 +101,16 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
 
       <main id="main" className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-20 sm:px-6">
         <div className="animate-fade-up pt-4 pb-2">
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Memory</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Memory</h1>
           <p className="mt-2 text-sm text-muted">
             Short notes PROXIMA keeps between chats — and every one of them is yours to change.
           </p>
         </div>
 
-        <section className="glass-panel rounded-3xl p-5 sm:p-7">
+        <section className="glass-panel rounded-2xl p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-extrabold">
+              <p className="text-sm font-semibold">
                 Memory is {isEnabled ? "on" : "off"}
                 {isEnabled ? <Check weight="bold" className="ml-1.5 inline size-4 text-[var(--accent-text)]" /> : null}
               </p>
@@ -141,8 +141,8 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
           </div>
         </section>
 
-        <section className="glass-panel rounded-3xl p-5 sm:p-7">
-          <h2 className="text-lg font-black tracking-tight">What&apos;s remembered</h2>
+        <section className="glass-panel rounded-2xl p-5 sm:p-7">
+          <h2 className="text-lg font-bold tracking-tight">What&apos;s remembered</h2>
 
           {items.length === 0 ? (
             <p className="mt-3 text-sm text-muted">

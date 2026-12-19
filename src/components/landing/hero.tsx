@@ -6,7 +6,6 @@
 import { ArrowDown, ArrowRight } from "@phosphor-icons/react/ssr";
 import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";
-import { HeroParticles } from "./hero-particles";
 import { Magnetic } from "./magnetic";
 import { Parallax } from "./scroll-fx";
 
@@ -32,18 +31,13 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 pt-28 pb-24 text-center sm:px-8"
     >
-      <HeroParticles />
 
-      {/* Static glow + orbit rings (drift slowly on scroll on desktop). */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[72vmax] -translate-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_62%)] opacity-80"
-      />
+      {/* Orbit rings (drift slowly on scroll on desktop). */}
       <Parallax speed={0.55} className="pointer-events-none absolute inset-0 -z-10">
         <div aria-hidden className="flex h-full w-full items-center justify-center opacity-90">
           <div className="absolute top-1/2 left-1/2 size-[min(88vw,740px)] -translate-1/2 rounded-full border border-line" />
           <div className="orbit-ring absolute top-1/2 left-1/2 size-[min(68vw,540px)] -translate-1/2 rounded-full border border-dashed border-line-strong">
-            <span className="absolute top-0 left-1/2 size-1.5 -translate-1/2 rounded-full bg-fg/80 shadow-glow-strong" />
+            <span className="absolute top-0 left-1/2 size-1.5 -translate-1/2 rounded-full bg-accent" />
           </div>
           <div className="orbit-ring orbit-ring--reverse absolute top-1/2 left-1/2 size-[min(46vw,360px)] -translate-1/2 rounded-full border border-line">
             <span className="absolute bottom-0 left-1/2 size-1 -translate-x-1/2 translate-y-1/2 rounded-full bg-subtle" />
@@ -57,10 +51,10 @@ export function Hero() {
 
       <h1
         id="hero-title"
-        className="mt-7 text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
+        className="mt-7 text-[clamp(2.6rem,11vw,7rem)] leading-[1] font-bold tracking-tight"
       >
         {LINES.map((line, i) => (
-          <span key={line} className={i === 1 ? "block text-glow-strong" : "block"}>
+          <span key={line} className="block">
             <RevealWords text={line} start={LINE_STARTS[i]!} />
             {i < LINES.length - 1 ? " " : null}
           </span>

@@ -489,8 +489,8 @@ export const Composer = memo(function Composer({
 
       <form
         className={cn(
-          "relative z-10 mx-auto w-full max-w-2xl rounded-[1.45rem] transition-[box-shadow,border-color] duration-300",
-          "focus-within:shadow-glow",
+          "relative z-10 mx-auto w-full max-w-2xl rounded-2xl transition-[box-shadow,border-color] duration-300",
+          "focus-within:shadow-glow-strong",
           dragging && "shadow-glow-strong",
           activeMeme?.kind === "wasted" && "composer-wasted-ring",
           activeMeme?.kind === "skull" && "composer-skull-ring",
@@ -514,11 +514,11 @@ export const Composer = memo(function Composer({
           void addFiles(e.dataTransfer.files);
         }}
       >
-        {/* Sibling frosted glass layer so <form> does NOT create a CSS Backdrop Root and popovers (Mode, Skills, Vibes) blur cleanly over messages. */}
+        {/* Sibling surface layer so <form> does NOT create a CSS Backdrop Root; popovers (Mode, Skills, Vibes) layer cleanly over messages. */}
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-0 -z-10 rounded-[1.45rem] glass-panel transition-[border-color] duration-300",
+            "pointer-events-none absolute inset-0 -z-10 rounded-2xl glass-panel transition-[border-color] duration-300",
             dragging && "border-line-strong",
           )}
         />
@@ -617,7 +617,7 @@ export const Composer = memo(function Composer({
           autoComplete="off"
           spellCheck
           aria-invalid={tooLong || undefined}
-          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[14.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none"
+          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[14.5px] font-bold tracking-tight leading-snug placeholder:font-bold placeholder:text-subtle focus:outline-none focus-visible:outline-none"
         />
         {interim && (
           <p className="px-4 pb-1 text-xs text-subtle italic" aria-live="polite">

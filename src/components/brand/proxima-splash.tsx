@@ -120,14 +120,14 @@ export function ProximaSplash() {
               src={LOGO_URL}
               alt=""
               aria-hidden
-              className="proxima-logo-glow size-9 animate-pulse rounded-xl object-contain sm:size-10"
+              className="size-9 rounded-xl object-contain sm:size-10"
               draggable={false}
             />
           ) : (
             /* Inline Proxima Planet mark (matches Phosphor ph-fill ph-planet, zero extra bundle cost). */
             <svg
               viewBox="0 0 256 256"
-              className="proxima-logo-glow size-9 animate-pulse text-fg sm:size-10"
+              className="size-9 text-fg sm:size-10"
               fill="currentColor"
               aria-hidden="true"
             >
@@ -136,10 +136,10 @@ export function ProximaSplash() {
           )}
         </div>
         <div className="h-7">
-          <span className="proxima-text-glow font-sans text-lg font-extrabold tracking-[0.28em] text-fg sm:text-xl">
+          <span className="font-sans text-lg font-semibold tracking-[0.28em] text-fg sm:text-xl">
             {typed}
           </span>
-          <span className="animate-pulse font-sans text-lg font-extrabold text-fg sm:text-xl" aria-hidden>
+          <span className="font-sans text-lg font-semibold text-fg sm:text-xl" aria-hidden>
             _
           </span>
         </div>

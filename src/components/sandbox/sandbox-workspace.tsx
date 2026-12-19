@@ -59,10 +59,20 @@ type ConsoleEntry = {
 
 type TerminalEntry = {
   id: number;
-  kind: "cmd" | "stdout" | "stderr" | "system" | "success" | "info" | "banner";
+  kind: "cmd" | "stdout" | "stderr" | "exit" | "system";
   prompt?: string;
   text: string;
+  /** Real exit code from the execution engine (shown after each command). */
+  exitCode?: number;
+  /** Real wall-clock duration of the execution, in milliseconds. */
+  durationMs?: number;
 };
+
+/** Shell-style prompt path: `/workspace/src` → `~/src` (like a real bash prompt). */
+function shellCwd(cwd: string): string {
+  const full = formatPromptCwd(cwd);
+  return full === "/workspace" ? "~" : `~${full.slice("/workspace".length)}`;
+}
 
 function inferLanguage(path: string): string {
   const ext = path.split(".").pop()?.toLowerCase() ?? "txt";
@@ -83,8 +93,6 @@ function inferLanguage(path: string): string {
   return map[ext] ?? ext;
 }
 
-const QUICK_COMMANDS = ["ls -la", "tree", `node -e "console.log('${site.shortName} ready!')"`, "help", "clear"] as const;
-
 export function SandboxWorkspace() {
   const initialProject = useMemo(() => loadSandboxProject(), []);
   const [projectName] = useState(initialProject.projectName);
@@ -99,6 +107,7 @@ export function SandboxWorkspace() {
   const [viewport, setViewport] = useState<ViewportMode>("full");
   const [showFilesSidebar, setShowFilesSidebar] = useState(true);
   const [desktopDrawerOpen, setDesktopDrawerOpen] = useState(true);
+  const [drawerHeight, setDrawerHeight] = useState(224); // px; user-resizable on desktop
   const [bottomTab, setBottomTab] = useState<BottomTab>("terminal");
 
   // File creation state (no browser window.prompt popups!)
@@ -111,9 +120,10 @@ export function SandboxWorkspace() {
   const [runCounter, setRunCounter] = useState(1);
   const [consoleLogs, setConsoleLogs] = useState<ConsoleEntry[]>([]);
   const [copied, setCopied] = useState(false);
+  const [terminalCopied, setTerminalCopied] = useState(false);
   const [zipping, setZipping] = useState(false);
 
-  // Command Prompt state
+  // Terminal state
   const [promptState, setPromptState] = useState<CommandPromptState>(() =>
     createCommandPromptState(initialProject.files),
   );
@@ -121,21 +131,10 @@ export function SandboxWorkspace() {
   const [cmdRunning, setCmdRunning] = useState(false);
   const [historyCursor, setHistoryCursor] = useState<number>(-1);
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([
-    { id: 1, kind: "banner", text: "╔══════════════════════════════════════╗" },
-    { id: 2, kind: "banner", text: "║   ⚡ PROXIMA · LIVE SANDBOX ⚡        ║" },
-    { id: 3, kind: "banner", text: "║   Created & Approved by Sujan Shrestha║" },
-    { id: 4, kind: "banner", text: "╚══════════════════════════════════════╝" },
-    { id: 5, kind: "info", text: "  ✦  Dashboard mode: ACTIVE" },
-    { id: 6, kind: "system", text: "  ──────────────────────────────────────" },
-    { id: 7, kind: "success", text: "  [✔ LOADED]  Workspace      ready" },
-    { id: 8, kind: "success", text: "  [✔ LOADED]  Live Preview   ready" },
-    { id: 9, kind: "success", text: "  [✔ LOADED]  Command Prompt ready" },
-    { id: 10, kind: "info", text: "  [◌ READY]   Console        watching" },
-    { id: 11, kind: "system", text: "  ──────────────────────────────────────" },
-    { id: 12, kind: "system", text: `  ${site.shortName} is ready. Edit code, run commands, preview live.` },
+    { id: 1, kind: "system", text: `Proxima sandbox session — ${site.shortName.toLowerCase()} workspace mounted. Type \`help\` for commands.` },
   ]);
 
-  const entrySeq = useRef(13);
+  const entrySeq = useRef(2);
   const logSeq = useRef(1);
   const runCounterRef = useRef(1);
   const terminalScrollRef = useRef<HTMLDivElement>(null);
@@ -210,12 +209,6 @@ export function SandboxWorkspace() {
     setConsoleLogs([]);
     setCompiledFiles(files);
     setRunCounter(nextRun);
-    setTerminalEntries((prev) => [
-      ...prev.slice(-240),
-      { id: entrySeq.current++, kind: "info", text: `  [◌ RUNNING]  Preview build   compiling ${files.length} file${files.length === 1 ? "" : "s"}...` },
-      { id: entrySeq.current++, kind: "success", text: `  [✔ LOADED]   Preview build   ready · run #${nextRun}` },
-      { id: entrySeq.current++, kind: "system", text: "  ────────────────────────────────────────────────" },
-    ]);
   }, [files]);
 
   const handleDownloadZip = useCallback(async () => {
@@ -299,7 +292,7 @@ export function SandboxWorkspace() {
       const command = rawCommand.trim();
       if (!command || cmdRunning) return;
 
-      const promptLabel = `proxima@sandbox:${formatPromptCwd(promptState.cwd)}$`;
+      const promptLabel = `proxima@sandbox:${shellCwd(promptState.cwd)}$`;
       setCmdInput("");
       setHistoryCursor(-1);
       setCmdRunning(true);
@@ -309,12 +302,14 @@ export function SandboxWorkspace() {
         { id: entrySeq.current++, kind: "cmd", prompt: promptLabel, text: command },
       ]);
 
+      const startedAt = performance.now();
       try {
         const latestState: CommandPromptState = {
           ...promptState,
           files: files.map((f) => ({ ...f })),
         };
         const result = await executeCommandLine(command, latestState, browserSandboxedJsEvaluator);
+        const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
         setPromptState(result.state);
 
         if (result.filesChanged) {
@@ -335,9 +330,14 @@ export function SandboxWorkspace() {
           if (result.stderr) {
             added.push({ id: entrySeq.current++, kind: "stderr", text: result.stderr });
           }
-          if (added.length > 0) {
-            setTerminalEntries((prev) => [...prev.slice(-240), ...added]);
-          }
+          added.push({
+            id: entrySeq.current++,
+            kind: "exit",
+            text: `exit ${result.exitCode} · ${durationMs}ms`,
+            exitCode: result.exitCode,
+            durationMs,
+          });
+          setTerminalEntries((prev) => [...prev.slice(-240), ...added]);
         }
 
         if (result.triggerRunPreview) {
@@ -346,12 +346,6 @@ export function SandboxWorkspace() {
           setConsoleLogs([]);
           setCompiledFiles(result.state.files);
           setRunCounter(nextRun);
-          setTerminalEntries((prev) => [
-            ...prev.slice(-240),
-            { id: entrySeq.current++, kind: "info", text: `  [◌ RUNNING]  Preview build   compiling ${result.state.files.length} file${result.state.files.length === 1 ? "" : "s"}...` },
-            { id: entrySeq.current++, kind: "success", text: `  [✔ LOADED]   Preview build   ready · run #${nextRun}` },
-            { id: entrySeq.current++, kind: "system", text: "  ────────────────────────────────────────────────" },
-          ]);
         }
         if (result.triggerDownloadZip) {
           void handleDownloadZip();
@@ -408,7 +402,7 @@ export function SandboxWorkspace() {
   const renderFileExplorer = (mobileMode: boolean) => (
     <div className="flex h-full min-h-0 flex-col bg-surface-solid/95">
       <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2.5">
-        <span className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-widest text-subtle uppercase">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-widest text-subtle uppercase">
           <FolderOpen weight="bold" className="size-3.5" aria-hidden />
           Files ({visibleFiles.length})
         </span>
@@ -442,7 +436,7 @@ export function SandboxWorkspace() {
             />
             <button
               type="submit"
-              className="h-9 shrink-0 rounded-lg bg-inverse px-2.5 text-xs font-extrabold text-on-inverse"
+              className="h-9 shrink-0 rounded-lg bg-inverse px-2.5 text-xs font-semibold text-on-inverse"
             >
               Add
             </button>
@@ -598,36 +592,74 @@ export function SandboxWorkspace() {
     );
   };
 
-  // Shared Command Prompt + Console Panel
+  // Plain-text dump of the terminal buffer (for the Copy button).
+  const copyTerminal = useCallback(async () => {
+    try {
+      const text = terminalEntries
+        .map((e) => (e.kind === "cmd" ? `${e.prompt ?? "$"} ${e.text}` : e.text))
+        .join("\n");
+      await navigator.clipboard.writeText(text);
+      setTerminalCopied(true);
+      window.setTimeout(() => setTerminalCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }, [terminalEntries]);
+
+  // Desktop drawer resize: drag the top edge, clamped between 140px and 60vh.
+  const startDrawerResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const startY = e.clientY;
+      const startH = drawerHeight;
+      const onMove = (ev: PointerEvent) => {
+        const next = Math.min(Math.max(140, startH + (startY - ev.clientY)), window.innerHeight * 0.6);
+        setDrawerHeight(Math.round(next));
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    [drawerHeight],
+  );
+
+  // Shared Terminal + Console panel
   const renderTerminalAndConsole = (mobileMode: boolean) => (
-    <div className="flex h-full min-h-0 min-w-0 flex-col bg-[#0c0e14] text-slate-100">
-      {/* Sub-header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#12151f] px-3 py-1.5">
-        <div className="flex items-center gap-1">
+    <div className="flex h-full min-h-0 min-w-0 flex-col bg-[#101013] text-[#d7d7db]">
+      {/* Toolbar */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#161619] px-3 py-1.5">
+        <div className="flex items-center gap-1" role="tablist" aria-label="Output views">
           <button
             type="button"
+            role="tab"
+            aria-selected={bottomTab === "terminal"}
             onClick={() => setBottomTab("terminal")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors",
-              bottomTab === "terminal" ? "bg-white/12 text-white" : "text-slate-400 hover:text-white",
+              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+              bottomTab === "terminal" ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
             )}
           >
-            <TerminalWindow weight="bold" className="size-3.5 text-emerald-400" aria-hidden />
-            <span>Command Prompt</span>
+            <TerminalWindow weight="bold" className="size-3.5" aria-hidden />
+            <span>Terminal</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={bottomTab === "console"}
             onClick={() => setBottomTab("console")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors",
-              bottomTab === "console" ? "bg-white/12 text-white" : "text-slate-400 hover:text-white",
+              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+              bottomTab === "console" ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
             )}
           >
             <span>Console</span>
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.5 text-[10px] font-black",
-                errorCount > 0 ? "bg-rose-500/25 text-rose-300" : "bg-white/10 text-slate-300",
+                "rounded px-1.5 py-0.5 text-[10px] font-bold",
+                errorCount > 0 ? "bg-red-500/25 text-red-300" : "bg-white/10 text-neutral-300",
               )}
             >
               {consoleLogs.length}
@@ -636,29 +668,41 @@ export function SandboxWorkspace() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          {bottomTab === "terminal" ? (
+          <span
+            className={cn(
+              "hidden items-center gap-1.5 rounded px-1.5 py-1 text-[10px] font-semibold sm:inline-flex",
+              cmdRunning ? "text-amber-300" : "text-neutral-500",
+            )}
+            title={cmdRunning ? "Command running" : "Session idle"}
+          >
+            <span
+              className={cn("size-1.5 rounded-full", cmdRunning ? "bg-amber-400" : "bg-emerald-500")}
+              aria-hidden
+            />
+            {cmdRunning ? "running" : "idle"}
+          </span>
+          {bottomTab === "terminal" && (
             <button
               type="button"
-              onClick={() => setTerminalEntries([])}
-              className="rounded-md px-2 py-1 text-[11px] font-bold text-slate-400 hover:bg-white/10 hover:text-white"
+              onClick={() => void copyTerminal()}
+              className="rounded-md px-2 py-1 text-[11px] font-bold text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
             >
-              Clear
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConsoleLogs([])}
-              className="rounded-md px-2 py-1 text-[11px] font-bold text-slate-400 hover:bg-white/10 hover:text-white"
-            >
-              Clear
+              {terminalCopied ? "Copied" : "Copy"}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => (bottomTab === "terminal" ? setTerminalEntries([]) : setConsoleLogs([]))}
+            className="rounded-md px-2 py-1 text-[11px] font-bold text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            Clear
+          </button>
           {!mobileMode && (
             <button
               type="button"
               onClick={() => setDesktopDrawerOpen(false)}
-              aria-label="Hide command prompt"
-              className="inline-flex size-7 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white"
+              aria-label="Hide terminal"
+              className="inline-flex size-7 items-center justify-center rounded-md text-neutral-400 hover:bg-white/10 hover:text-white"
             >
               <X weight="bold" className="size-3.5" aria-hidden />
             </button>
@@ -668,104 +712,98 @@ export function SandboxWorkspace() {
 
       {bottomTab === "terminal" ? (
         <>
-          {/* Scrollable command output */}
+          {/* Scrollable output */}
           <div
             ref={terminalScrollRef}
             onClick={() => cmdInputRef.current?.focus()}
-            className="min-h-0 flex-1 cursor-text space-y-1.5 overflow-y-auto px-3.5 py-2.5 font-mono text-xs leading-relaxed"
+            className="min-h-0 flex-1 cursor-text space-y-1 overflow-y-auto px-3.5 py-2.5 font-mono text-xs leading-[1.6]"
           >
+            {terminalEntries.length === 0 && (
+              <p className="text-neutral-500">Buffer cleared. Type a command to start again.</p>
+            )}
             {terminalEntries.map((entry) => {
               if (entry.kind === "cmd") {
                 return (
                   <div key={entry.id} className="flex flex-wrap gap-x-2 break-all">
-                    <span className="font-bold text-emerald-400">{entry.prompt}</span>
-                    <span className="text-white">{entry.text}</span>
+                    <span className="font-semibold text-emerald-400">{entry.prompt}</span>
+                    <span className="text-neutral-100">{entry.text}</span>
                   </div>
                 );
               }
               if (entry.kind === "stderr") {
                 return (
-                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-rose-400">
+                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-red-400">
                     {entry.text}
                   </pre>
                 );
               }
-              if (entry.kind === "success") {
+              if (entry.kind === "exit") {
+                const failed = (entry.exitCode ?? 0) !== 0;
                 return (
-                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-emerald-300">
-                    {entry.text}
-                  </pre>
-                );
-              }
-              if (entry.kind === "info") {
-                return (
-                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-cyan-300">
-                    {entry.text}
-                  </pre>
-                );
-              }
-              if (entry.kind === "banner") {
-                return (
-                  <pre key={entry.id} className="overflow-x-auto whitespace-pre font-bold text-fuchsia-300">
-                    {entry.text}
-                  </pre>
+                  <p
+                    key={entry.id}
+                    className={cn(
+                      "flex items-center gap-2 text-[11px]",
+                      failed ? "font-semibold text-red-400" : "text-neutral-500",
+                    )}
+                  >
+                    <span>{entry.text}</span>
+                    {failed && <span aria-hidden>✗</span>}
+                  </p>
                 );
               }
               if (entry.kind === "system") {
                 return (
-                  <p key={entry.id} className="text-slate-400">
+                  <p key={entry.id} className="text-neutral-500">
                     {entry.text}
                   </p>
                 );
               }
               return (
-                <pre key={entry.id} className="whitespace-pre-wrap break-words text-slate-200">
+                <pre key={entry.id} className="whitespace-pre-wrap break-words text-neutral-200">
                   {entry.text}
                 </pre>
               );
             })}
+            {cmdRunning && <p className="text-neutral-500">…</p>}
           </div>
 
-          {/* Quick command chips on mobile (and handy shortcut strip) */}
-          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-white/5 bg-[#10131c] px-3 py-1.5 no-scrollbar">
-            {QUICK_COMMANDS.map((quick) => (
-              <button
-                key={quick}
-                type="button"
-                onClick={() => void runTerminalCommand(quick)}
-                className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-[11px] font-semibold text-slate-300 transition hover:bg-white/12 hover:text-white"
-              >
-                {quick}
-              </button>
-            ))}
-          </div>
-
-          {/* Interactive prompt input */}
-          <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#0a0c11] px-3.5 py-2 font-mono text-xs">
-            <span className="shrink-0 font-bold text-emerald-400">
-              {mobileMode ? "$" : `proxima@sandbox:${formatPromptCwd(promptState.cwd)}$`}
+          {/* Interactive prompt */}
+          <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#0b0b0d] px-3.5 py-2 font-mono text-xs">
+            <span className="shrink-0 whitespace-nowrap">
+              <span className="font-semibold text-emerald-400">proxima@sandbox</span>
+              <span className="text-sky-400">:{shellCwd(promptState.cwd)}</span>
+              <span className="text-neutral-400">$</span>
             </span>
-            <input
-              ref={cmdInputRef}
-              type="text"
-              value={cmdInput}
-              onChange={(e) => setCmdInput(e.target.value)}
-              onKeyDown={handleTerminalKeyDown}
-              disabled={cmdRunning}
-              placeholder="Type a command (ls, cat, node app.js, help)…"
-              aria-label={`${site.shortName} command prompt input`}
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent text-white placeholder:text-slate-500 outline-none"
-            />
+            <span className="relative flex min-w-0 flex-1 items-center">
+              <input
+                ref={cmdInputRef}
+                type="text"
+                value={cmdInput}
+                onChange={(e) => setCmdInput(e.target.value)}
+                onKeyDown={handleTerminalKeyDown}
+                disabled={cmdRunning}
+                aria-label={`${site.shortName} terminal input`}
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className={cn(
+                  "min-w-0 flex-1 bg-transparent text-neutral-100 outline-none",
+                  cmdInput === "" && "caret-transparent",
+                )}
+              />
+              {cmdInput === "" && !cmdRunning && (
+                <span aria-hidden className="term-cursor pointer-events-none absolute left-0" />
+              )}
+            </span>
             <button
               type="button"
               onClick={() => void runTerminalCommand(cmdInput)}
               disabled={cmdRunning || !cmdInput.trim()}
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-emerald-500/20 px-2.5 text-[11px] font-extrabold text-emerald-300 transition hover:bg-emerald-500/30 disabled:opacity-40"
+              aria-label="Run command"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-white/10 text-neutral-200 transition hover:bg-white/20 disabled:opacity-40"
             >
-              Run
+              <Play weight="bold" className="size-3.5" aria-hidden />
             </button>
           </div>
         </>
@@ -774,66 +812,35 @@ export function SandboxWorkspace() {
           ref={terminalScrollRef}
           className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3.5 py-2.5 font-mono text-xs"
         >
-          <div className="mb-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[10px] font-extrabold tracking-[0.18em] text-cyan-300 uppercase">
-                Proxima Build Dashboard
-              </p>
-              <p className="text-[10px] font-semibold text-slate-500">
-                Created &amp; Approved by Sujan Shrestha
-              </p>
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className={compiling ? "text-amber-300" : "text-emerald-400"}>
-                  {compiling ? "◌ LOADING" : "✔ LOADED"}
-                </span>
-                <span className="text-slate-300">Preview build</span>
-                <span className="ml-auto text-slate-500">{compiling ? "compiling…" : `run #${runCounter}`}</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="text-emerald-400">✔ LOADED</span>
-                <span className="text-slate-300">Workspace files</span>
-                <span className="ml-auto text-slate-500">{visibleFiles.length} ready</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className={errorCount > 0 ? "text-rose-400" : "text-emerald-400"}>
-                  {errorCount > 0 ? "✖ ERROR" : "✔ LOADED"}
-                </span>
-                <span className="text-slate-300">Runtime</span>
-                <span className="ml-auto text-slate-500">
-                  {errorCount > 0 ? `${errorCount} error${errorCount === 1 ? "" : "s"}` : "clean"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="text-cyan-300">◌ WATCHING</span>
-                <span className="text-slate-300">Console</span>
-                <span className="ml-auto text-slate-500">
-                  {consoleLogs.length} log{consoleLogs.length === 1 ? "" : "s"}
-                </span>
-              </div>
-            </div>
-          </div>
-
           {consoleLogs.length === 0 ? (
-            <p className="text-slate-400">No console output yet. Logs and errors from the live preview appear here.</p>
+            <p className="text-neutral-500">
+              {compiling
+                ? "Compiling preview…"
+                : "No console output yet. Logs and errors from the live preview appear here."}
+            </p>
           ) : (
-            consoleLogs.map((entry) => (
-              <div
-                key={entry.id}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-md px-2 py-1",
-                  entry.level === "error"
-                    ? "bg-rose-500/15 text-rose-300"
-                    : entry.level === "warn"
-                      ? "bg-amber-500/15 text-amber-200"
-                      : "text-slate-200",
-                )}
-              >
-                <span className="shrink-0 text-[10px] text-slate-500">{entry.time}</span>
-                <span className="min-w-0 whitespace-pre-wrap break-words">{entry.text}</span>
-              </div>
-            ))
+            <>
+              <p className="mb-2 text-[11px] text-neutral-500">
+                preview run #{runCounter} · {visibleFiles.length} file{visibleFiles.length === 1 ? "" : "s"}
+                {errorCount > 0 ? ` · ${errorCount} error${errorCount === 1 ? "" : "s"}` : " · no errors"}
+              </p>
+              {consoleLogs.map((entry) => (
+                <div
+                  key={entry.id}
+                  className={cn(
+                    "flex items-start gap-2.5 rounded px-2 py-1",
+                    entry.level === "error"
+                      ? "bg-red-500/15 text-red-300"
+                      : entry.level === "warn"
+                        ? "bg-amber-500/15 text-amber-200"
+                        : "text-neutral-200",
+                  )}
+                >
+                  <span className="shrink-0 text-[10px] text-neutral-500">{entry.time}</span>
+                  <span className="min-w-0 whitespace-pre-wrap break-words">{entry.text}</span>
+                </div>
+              ))}
+            </>
           )}
         </div>
       )}
@@ -849,7 +856,7 @@ export function SandboxWorkspace() {
           <Link
             href="/app"
             aria-label={`Back to ${site.shortName} Chat`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-extrabold text-fg transition-colors hover:bg-surface-hover"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-surface-hover"
           >
             <ArrowLeft weight="bold" className="size-4" aria-hidden />
             <span className="hidden sm:inline">Chat</span>
@@ -869,7 +876,7 @@ export function SandboxWorkspace() {
           </button>
 
           <div className="min-w-0 pl-0.5">
-            <p className="truncate text-xs font-extrabold tracking-tight text-fg sm:text-sm">
+            <p className="truncate text-xs font-semibold tracking-tight text-fg sm:text-sm">
               {projectName}
             </p>
             <p className="hidden text-[11px] font-medium text-subtle sm:block">
@@ -892,7 +899,7 @@ export function SandboxWorkspace() {
               type="button"
               onClick={() => setDesktopLayout(id)}
               className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition-colors",
+                "inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
                 desktopLayout === id ? "bg-inverse text-on-inverse" : "text-muted hover:text-fg",
               )}
             >
@@ -934,14 +941,14 @@ export function SandboxWorkspace() {
             type="button"
             onClick={() => setDesktopDrawerOpen((v) => !v)}
             className={cn(
-              "hidden h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-extrabold transition-colors lg:inline-flex",
+              "hidden h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-semibold transition-colors lg:inline-flex",
               desktopDrawerOpen ? "bg-surface-hover text-fg" : "text-muted hover:text-fg",
             )}
           >
             <TerminalWindow weight="bold" className="size-4 text-emerald-500" aria-hidden />
             <span>Prompt</span>
             {errorCount > 0 && (
-              <span className="rounded-full bg-rose-500/20 px-1.5 text-[10px] font-black text-rose-500">
+              <span className="rounded-full bg-rose-500/20 px-1.5 text-[10px] font-bold text-rose-500">
                 {errorCount}
               </span>
             )}
@@ -951,7 +958,7 @@ export function SandboxWorkspace() {
             type="button"
             onClick={triggerManualRun}
             aria-label="Run preview"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-extrabold text-fg transition-colors hover:bg-surface-hover sm:px-3"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-surface-hover sm:px-3"
           >
             <ArrowClockwise weight="bold" className="size-4" aria-hidden />
             <span className="hidden sm:inline">Run</span>
@@ -962,7 +969,7 @@ export function SandboxWorkspace() {
             onClick={() => void handleDownloadZip()}
             disabled={zipping}
             aria-label="Download project as zip"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-inverse px-3 text-xs font-extrabold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-inverse px-3 text-xs font-semibold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <DownloadSimple weight="bold" className="size-4" aria-hidden />
             <span>{zipping ? "Zipping…" : ".zip"}</span>
@@ -1004,9 +1011,19 @@ export function SandboxWorkspace() {
 
           {desktopDrawerOpen && (
             <section
-              aria-label="Command prompt and console"
-              className="h-56 shrink-0 overflow-hidden border-t border-line"
+              aria-label="Terminal and console"
+              className="flex shrink-0 flex-col overflow-hidden border-t border-line"
+              style={{ height: drawerHeight }}
             >
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Resize terminal"
+                onPointerDown={startDrawerResize}
+                className="group flex h-2 shrink-0 cursor-row-resize items-center justify-center bg-[#161619]"
+              >
+                <span className="h-0.5 w-10 rounded-full bg-white/20 transition-colors group-hover:bg-white/40" />
+              </div>
               {renderTerminalAndConsole(false)}
             </section>
           )}
@@ -1030,7 +1047,7 @@ export function SandboxWorkspace() {
             [
               { id: "preview", label: "Preview", Icon: Play },
               { id: "code", label: "Code", Icon: Code },
-              { id: "terminal", label: "Prompt", Icon: TerminalWindow },
+              { id: "terminal", label: "Terminal", Icon: TerminalWindow },
               { id: "files", label: "Files", Icon: FolderOpen },
             ] as const
           ).map(({ id, label, Icon }) => {
@@ -1041,7 +1058,7 @@ export function SandboxWorkspace() {
                 type="button"
                 onClick={() => setMobileTab(id)}
                 className={cn(
-                  "relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition-colors",
+                  "relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors",
                   active ? "text-fg" : "text-subtle",
                 )}
               >

@@ -34,7 +34,7 @@ export function HowItWorks() {
           </p>
           <h2
             id="how-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-bold tracking-tight text-balance"
           >
             Ready in three steps.
           </h2>
@@ -49,7 +49,7 @@ export function HowItWorks() {
               key={title}
               data-reveal
               style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
-              className="classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
+              className="classy-card flex gap-4 rounded-2xl p-5 sm:p-6"
             >
               <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
                 <Icon weight="bold" className="size-6" aria-hidden />
@@ -58,7 +58,7 @@ export function HowItWorks() {
                 </span>
               </div>
               <div className="min-w-0">
-                <h3 className="text-lg font-black tracking-tight">{title}</h3>
+                <h3 className="text-lg font-bold tracking-tight">{title}</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{text}</p>
               </div>
             </li>

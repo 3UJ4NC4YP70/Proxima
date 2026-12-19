@@ -22,9 +22,11 @@ if (fixedKeys.length > 0) {
  */
 
 /** Pages that need you to be signed in. */
-export const PROTECTED_PREFIXES = ["/app", "/settings"] as const;
+export const PROTECTED_PREFIXES = ["/app", "/settings", "/admin", "/sandbox"] as const;
 
 export function isProtectedPath(pathname: string): boolean {
+  // The admin sign-in form must stay reachable (otherwise it redirects to itself).
+  if (pathname === "/admin/login") return false;
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
@@ -50,8 +52,10 @@ export const authConfig = {
 
       if (isProtectedPath(nextUrl.pathname)) {
         if (isLoggedIn) return true;
-        // Send to /login and come back here afterwards (relative path only).
-        const login = new URL("/login", nextUrl);
+        // Admin pages get their own sign-in form; everything else uses /login.
+        // (Relative paths only — never an off-site redirect.)
+        const isAdminArea = nextUrl.pathname === "/admin" || nextUrl.pathname.startsWith("/admin/");
+        const login = new URL(isAdminArea ? "/admin/login" : "/login", nextUrl);
         login.searchParams.set("callbackUrl", nextUrl.pathname + nextUrl.search);
         return Response.redirect(login);
       }

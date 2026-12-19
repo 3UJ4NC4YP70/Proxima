@@ -47,10 +47,10 @@ export function SandboxProofClient() {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[10px] font-extrabold tracking-[0.24em] text-subtle uppercase">
+            <p className="text-[10px] font-semibold tracking-[0.24em] text-subtle uppercase">
               Cloud Sandbox
             </p>
-            <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Real cloud proof</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Real cloud proof</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
               Run a real Linux workspace through PROXIMA&apos;s configured cloud provider. This checks stdout,
               stderr, exit codes, and file read-back end to end.
@@ -70,7 +70,7 @@ export function SandboxProofClient() {
               type="button"
               onClick={runProof}
               disabled={running}
-              className="tap rounded-xl bg-inverse px-4 py-3 text-sm font-extrabold text-on-inverse transition-opacity disabled:cursor-wait disabled:opacity-60"
+              className="tap rounded-xl bg-inverse px-4 py-3 text-sm font-semibold text-on-inverse transition-opacity disabled:cursor-wait disabled:opacity-60"
             >
               {running ? "Running real Linux proof…" : "Run cloud sandbox proof"}
             </button>
@@ -92,7 +92,7 @@ export function SandboxProofClient() {
             <div className="flex flex-col gap-4">
               <p
                 role="status"
-                className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-3 text-sm font-extrabold text-emerald-600 dark:text-emerald-400"
+                className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400"
               >
                 Real cloud sandbox proof passed.
               </p>
@@ -126,7 +126,7 @@ export function SandboxProofClient() {
                 </table>
               </div>
               <details className="rounded-xl border border-line p-3">
-                <summary className="cursor-pointer text-xs font-extrabold text-muted">Raw proof JSON</summary>
+                <summary className="cursor-pointer text-xs font-semibold text-muted">Raw proof JSON</summary>
                 <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-surface-hover p-3 text-[10px] leading-relaxed break-all whitespace-pre-wrap">
                   {JSON.stringify(proof, null, 2)}
                 </pre>
@@ -142,7 +142,7 @@ export function SandboxProofClient() {
 function ProofItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-line p-3">
-      <dt className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">{label}</dt>
+      <dt className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">{label}</dt>
       <dd className="mt-1 text-sm font-semibold break-words">{value}</dd>
     </div>
   );

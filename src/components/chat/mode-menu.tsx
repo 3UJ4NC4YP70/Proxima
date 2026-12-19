@@ -159,7 +159,7 @@ export function ModeMenu({
                   <ItemIcon weight={active ? "fill" : "bold"} className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                     {config.label}
                     {active && (
                       <Check weight="bold" className="size-3.5 text-[var(--accent-text)]" aria-hidden />
@@ -190,7 +190,7 @@ export function ModeMenu({
               <Eye weight={showReasoning ? "fill" : "bold"} className="size-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-fg">Show thinking</span>
+              <span className="block text-sm font-semibold text-fg">Show thinking</span>
               <span className="block text-xs leading-snug text-muted">
                 Reveal the model&apos;s private notes. Never saved.
               </span>

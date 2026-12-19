@@ -109,7 +109,7 @@ export function ThemePicker({
     <div className={cn("flex flex-col gap-5", className)}>
       {/* Mode */}
       <fieldset>
-        <legend className="mb-2 text-xs font-extrabold tracking-[0.2em] text-muted uppercase">Mode</legend>
+        <legend className="mb-2 text-xs font-semibold tracking-[0.2em] text-muted uppercase">Mode</legend>
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
           {(["dark", "light", "system"] as const).map((option) => (
             <button
@@ -136,7 +136,7 @@ export function ThemePicker({
       {/* Live Video & Photo Aesthetic Themes */}
       <fieldset>
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <legend className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+          <legend className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
             Live &amp; aesthetic themes
           </legend>
           <span className="text-[11px] font-semibold text-subtle">
@@ -183,7 +183,7 @@ export function ThemePicker({
                           "linear-gradient(180deg, rgb(0 0 0 / 0.1) 0%, rgb(0 0 0 / 0.52) 100%)",
                       }}
                     />
-                    <span className="relative z-10 inline-flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-white uppercase">
+                    <span className="relative z-10 inline-flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-white uppercase">
                       {isVideo ? (
                         <FilmStrip weight="fill" className="size-2.5" aria-hidden />
                       ) : (
@@ -197,7 +197,7 @@ export function ThemePicker({
                     />
                   </span>
                   <span className="flex items-center justify-between gap-1 px-0.5">
-                    <span className="truncate text-xs font-extrabold">{palette.name}</span>
+                    <span className="truncate text-xs font-semibold">{palette.name}</span>
                     {active && <Check weight="bold" className="size-3.5 shrink-0" aria-hidden />}
                   </span>
                   <span className="line-clamp-2 px-0.5 text-[10px] leading-snug font-medium text-subtle">
@@ -213,7 +213,7 @@ export function ThemePicker({
       {/* Classic Gallery */}
       <fieldset>
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <legend className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+          <legend className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
             {resolved === "dark" ? "Dark palettes" : "Light palettes"}
           </legend>
           <span className="text-[11px] font-semibold text-subtle">Tap to preview</span>
@@ -255,7 +255,7 @@ export function ThemePicker({
                     />
                   </span>
                   <span className="flex items-center justify-between gap-1">
-                    <span className="truncate text-xs font-extrabold" style={{ color: palette.tokens.fg }}>
+                    <span className="truncate text-xs font-semibold" style={{ color: palette.tokens.fg }}>
                       {palette.name}
                     </span>
                     {active && <Check weight="bold" className="size-3.5 shrink-0" aria-hidden />}
@@ -330,7 +330,7 @@ function CustomThemeBuilder({
 
   return (
     <div className="rounded-2xl border border-line bg-surface-hover/50 p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-extrabold">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
         <Drop weight="bold" className="size-4" aria-hidden /> Your theme
       </p>
 
@@ -338,7 +338,7 @@ function CustomThemeBuilder({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={ids.name}
-            className="text-[11px] font-extrabold tracking-[0.15em] text-muted uppercase"
+            className="text-[11px] font-semibold tracking-[0.15em] text-muted uppercase"
           >
             Name
           </label>
@@ -351,7 +351,7 @@ function CustomThemeBuilder({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-extrabold tracking-[0.15em] text-muted uppercase">Base</span>
+          <span className="text-[11px] font-semibold tracking-[0.15em] text-muted uppercase">Base</span>
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-solid p-1">
             {(["dark", "light"] as const).map((option) => (
               <button
@@ -387,7 +387,7 @@ function CustomThemeBuilder({
           <div key={field.id} className="flex flex-col gap-1.5">
             <label
               htmlFor={field.id}
-              className="text-[11px] font-extrabold tracking-[0.15em] text-muted uppercase"
+              className="text-[11px] font-semibold tracking-[0.15em] text-muted uppercase"
             >
               {field.label}
             </label>

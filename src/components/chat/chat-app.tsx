@@ -70,7 +70,7 @@ const Composer = dynamic(() => import("./composer").then((module) => module.Comp
       <span className="sr-only">Loading message composer…</span>
       <div
         aria-hidden
-        className="mx-auto h-20 max-w-2xl animate-pulse rounded-[1.45rem] border border-line bg-surface-solid motion-reduce:animate-none"
+        className="mx-auto h-20 max-w-2xl animate-pulse rounded-2xl border border-line bg-surface-solid motion-reduce:animate-none"
       />
     </div>
   ),
@@ -925,7 +925,7 @@ function ConversationSkeleton() {
         {rows.map((row, i) => (
           <div key={i} className="flex flex-col gap-6">
             <div
-              className="skeleton ml-auto h-11 rounded-3xl"
+              className="skeleton ml-auto h-11 rounded-2xl"
               style={{ width: `${row.user}%`, animationDelay: `${i * 90}ms` }}
             />
             <div className="flex gap-3">

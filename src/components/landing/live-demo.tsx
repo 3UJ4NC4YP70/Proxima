@@ -262,10 +262,9 @@ export function LiveDemo() {
         <div className="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="relative flex size-2">
-              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" />
               <span className="relative size-2 rounded-full bg-emerald-500" />
             </span>
-            <p className="truncate text-sm font-extrabold">
+            <p className="truncate text-sm font-semibold">
               {site.shortName} <span className="text-subtle">· live demo</span>
             </p>
           </div>
@@ -298,7 +297,7 @@ export function LiveDemo() {
               <span className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface-hover">
                 <Planet weight="fill" className="size-7" aria-hidden />
               </span>
-              <p className="mt-5 text-xl font-black tracking-tight">Ask one real question.</p>
+              <p className="mt-5 text-xl font-bold tracking-tight">Ask one real question.</p>
               <p className="mt-1.5 max-w-xs text-sm text-muted">
                 Same engine, five messages a minute, nothing saved.
               </p>
@@ -308,7 +307,7 @@ export function LiveDemo() {
               {messages.map((m) => (
                 <li key={m.id} className="animate-msg-in">
                   {m.role === "user" ? (
-                    <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-inverse px-4 py-2.5 text-[15px] font-semibold break-words whitespace-pre-wrap text-on-inverse">
+                    <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-lg bg-inverse px-4 py-2.5 text-[15px] font-semibold break-words whitespace-pre-wrap text-on-inverse">
                       <span className="sr-only">You said: </span>
                       {m.content}
                     </p>
@@ -396,14 +395,14 @@ export function LiveDemo() {
               <button
                 type="button"
                 onClick={() => triggerMeme("skull")}
-                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-semibold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
               >
                 Pop Skull
               </button>
               <button
                 type="button"
                 onClick={() => triggerMeme("wasted")}
-                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-semibold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
               >
                 Pop Wasted
               </button>
@@ -417,13 +416,13 @@ export function LiveDemo() {
       </p>
 
       {replies >= 2 && (
-        <div className="mt-5 flex animate-fade-up flex-col items-center justify-between gap-3 rounded-3xl border border-line px-5 py-4 text-center sm:flex-row sm:text-left">
+        <div className="mt-5 flex animate-fade-up flex-col items-center justify-between gap-3 rounded-2xl border border-line px-5 py-4 text-center sm:flex-row sm:text-left">
           <p className="text-sm font-semibold text-muted">
             Enjoying it? Sign in to <span className="text-fg">save chats</span>, attach files and use voice.
           </p>
           <Link
             href="/login?callbackUrl=%2Fapp"
-            className="inline-flex tap shrink-0 items-center rounded-xl bg-inverse px-4 text-sm font-extrabold text-on-inverse transition-transform duration-300 ease-premium active:scale-95"
+            className="inline-flex tap shrink-0 items-center rounded-xl bg-inverse px-4 text-sm font-semibold text-on-inverse transition-transform duration-300 ease-premium active:scale-95"
           >
             Sign in with Google
           </Link>
@@ -515,7 +514,7 @@ function DemoReply({
               {(m.error.code === "rate_limited" || m.error.code === "validation_error") && (
                 <Link
                   href="/login?callbackUrl=%2Fapp"
-                  className="inline-flex tap items-center rounded-xl bg-inverse px-4 text-sm font-extrabold text-on-inverse"
+                  className="inline-flex tap items-center rounded-xl bg-inverse px-4 text-sm font-semibold text-on-inverse"
                 >
                   Sign in for more
                 </Link>

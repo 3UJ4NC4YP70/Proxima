@@ -42,26 +42,20 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden pt-safe pr-safe pb-safe pl-safe">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[70vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_65%)]"
-      />
-
       <header className="relative z-10 flex items-center justify-between px-5 py-4 sm:px-8">
         <Logo />
         <ThemeToggle />
       </header>
 
       <main id="main" className="relative z-10 flex flex-1 items-center justify-center px-5 pb-16">
-        {/* The ONE backdrop-blur surface on this page. */}
-        <section
+                <section
           aria-labelledby="login-title"
-          className="w-full max-w-md animate-scale-in rounded-3xl glass p-7 sm:p-9"
+          className="w-full max-w-md animate-scale-in rounded-2xl glass p-7 sm:p-9"
         >
           <p className="font-mono text-[11px] font-bold tracking-[0.3em] text-subtle uppercase">
             {site.version}
           </p>
-          <h1 id="login-title" className="mt-3 text-3xl font-black tracking-tight text-glow sm:text-4xl">
+          <h1 id="login-title" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
             Welcome to {site.name}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">

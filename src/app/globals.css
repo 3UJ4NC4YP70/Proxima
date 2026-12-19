@@ -9,102 +9,91 @@
  * PROXIMA design system
  * ---------------------
  * One place for colours, fonts, easing and glass surfaces.
- * Rules we follow everywhere (performance):
+ * Rules we follow everywhere:
  *   - Never `transition: all`. List the exact properties.
  *   - Animate only transform, opacity and filter.
- *   - backdrop-filter only on a few surfaces (.glass), never animated.
+ *   - No backdrop-filter, no glow, no glass: surfaces are matte.
  */
 
 /* `dark:` utilities apply when <html class="dark"> */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---------- Theme colours (light = default, dark overrides) ---------- */
+/* ---------- Theme colours (light = default, dark overrides) ----------
+ * Light: warm paper neutrals + a single ember accent (Proxima = red dwarf).
+ * Deliberately NOT the purple/blue AI default. One hue, used sparingly.
+ */
 :root {
-  --bg: #f8fafc;
-  --fg: #0f172a;
-  --muted: #475569; /* 7.2:1 on --bg  (body copy) */
-  --subtle: #64748b; /* 4.6:1 on --bg  (small labels, AA) */
-  --line: rgb(15 23 42 / 0.09);
-  --line-strong: rgb(15 23 42 / 0.18);
-  --surface: rgb(255 255 255 / 0.7);
+  --bg: #f7f6f3;
+  --fg: #1c1a17;
+  --muted: #55504a; /* ≥7:1 on --bg  (body copy) */
+  --subtle: #6f6a62; /* ≥4.5:1 on --bg  (small labels, AA) */
+  --line: rgb(28 26 23 / 0.1);
+  --line-strong: rgb(28 26 23 / 0.2);
+  --surface: rgb(255 255 255 / 0.72);
   --surface-solid: #ffffff;
-  --surface-hover: rgb(15 23 42 / 0.05);
-  --glow: rgb(15 23 42 / 0.08);
-  --inverse-bg: #0f172a;
-  --inverse-fg: #ffffff;
+  --surface-hover: rgb(28 26 23 / 0.05);
+  --danger: #c62f2f;
+  --inverse-bg: #1c1a17;
+  --inverse-fg: #f7f6f3;
   --scrollbar: rgb(0 0 0 / 0.15);
-  /* The only hue in the product: the "thinking" light. */
-  --accent: #6d28d9;
-  --accent-soft: rgb(109 40 217 / 0.18);
-  /* Premium glassmorphism material tokens (Light: luminous frosted ceramic glass) */
-  --glass-bg: color-mix(in srgb, var(--surface-solid) 54%, transparent);
-  --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 68%, transparent);
-  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 40%, transparent);
-  --glass-border: color-mix(in srgb, var(--fg) 12%, rgb(255 255 255 / 0.55));
-  --glass-border-strong: color-mix(in srgb, var(--fg) 18%, rgb(255 255 255 / 0.75));
-  --glass-highlight: rgb(255 255 255 / 0.92);
-  --glass-reflection: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.62) 0%,
-    rgb(255 255 255 / 0.16) 36%,
-    rgb(255 255 255 / 0) 68%
-  );
+  /* The only hue in the product: ember amber. */
+  --accent: #b45309;
+  --accent-soft: rgb(180 83 9 / 0.14);
+  /* Matte material tokens (solid surfaces, hairline borders, soft elevation) */
+  --glass-bg: var(--surface-solid);
+  --glass-bg-elevated: var(--surface-solid);
+  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 72%, var(--bg));
+  --glass-border: var(--line);
+  --glass-border-strong: var(--line-strong);
+  --glass-highlight: transparent;
+  --glass-reflection: none;
   --glass-shadow:
-    0 10px 34px rgb(15 23 42 / 0.1),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.04);
+    0 1px 2px rgb(28 26 23 / 0.05),
+    0 12px 28px -18px rgb(28 26 23 / 0.18);
   --glass-shadow-elevated:
-    0 24px 64px rgb(15 23 42 / 0.18),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.05);
-  --glass-blur: 18px;
-  --glass-blur-elevated: 24px;
-  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 94%, transparent);
-  --glass-blur-dropdown: 32px;
+    0 2px 6px rgb(28 26 23 / 0.07),
+    0 32px 56px -28px rgb(28 26 23 / 0.28);
+  --glass-blur: 0px;
+  --glass-blur-elevated: 0px;
+  --glass-dropdown-bg: var(--surface-solid);
+  --glass-blur-dropdown: 0px;
   color-scheme: light;
 }
 
 html.dark {
-  --bg: #0b0d12;
-  --fg: #f8fafc;
-  --muted: rgb(248 250 252 / 0.68); /* ~9:1 on --bg */
-  --subtle: rgb(248 250 252 / 0.5); /* ~5:1 on --bg (AA) */
-  --line: rgb(255 255 255 / 0.07);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --surface: rgb(12 12 12 / 0.5);
-  --surface-solid: #11141b;
-  --surface-hover: rgb(255 255 255 / 0.075);
-  --glow: rgb(255 255 255 / 0.1);
-  --inverse-bg: #ffffff;
-  --inverse-fg: #0b0d12;
+  --bg: #131211;
+  --fg: #f2efea;
+  --muted: rgb(242 239 234 / 0.7); /* ~9:1 on --bg */
+  --subtle: rgb(242 239 234 / 0.52); /* ~5.5:1 on --bg (AA) */
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --surface: rgb(255 255 255 / 0.045);
+  --surface-solid: #1b1917;
+  --surface-hover: rgb(255 255 255 / 0.07);
+  --danger: #ef6b6b;
+  --inverse-bg: #f2efea;
+  --inverse-fg: #131211;
   --scrollbar: rgb(255 255 255 / 0.15);
-  --accent: #a78bfa;
-  --accent-soft: rgb(167 139 250 / 0.22);
-  /* Premium glassmorphism material tokens (Dark: luminous smoked crystal glass) */
-  --glass-bg: color-mix(in srgb, var(--surface-solid) 46%, transparent);
-  --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 32%, transparent);
-  --glass-border: rgb(255 255 255 / 0.14);
-  --glass-border-strong: rgb(255 255 255 / 0.24);
-  --glass-highlight: color-mix(in srgb, var(--accent) 18%, rgb(255 255 255 / 0.24));
-  --glass-reflection: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.13) 0%,
-    rgb(255 255 255 / 0.03) 38%,
-    rgb(255 255 255 / 0) 70%
-  );
+  --accent: #f0a35e;
+  --accent-soft: rgb(240 163 94 / 0.16);
+  /* Matte material tokens (solid surfaces, hairline borders, soft elevation) */
+  --glass-bg: var(--surface-solid);
+  --glass-bg-elevated: var(--surface-solid);
+  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 60%, var(--bg));
+  --glass-border: var(--line);
+  --glass-border-strong: var(--line-strong);
+  --glass-highlight: transparent;
+  --glass-reflection: none;
   --glass-shadow:
-    0 12px 38px rgb(0 0 0 / 0.36),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(255 255 255 / 0.04);
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 14px 32px -20px rgb(0 0 0 / 0.5);
   --glass-shadow-elevated:
-    0 24px 68px rgb(0 0 0 / 0.58),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 90%, transparent);
-  --glass-blur: 18px;
-  --glass-blur-elevated: 26px;
-  --glass-blur-dropdown: 32px;
+    0 2px 8px rgb(0 0 0 / 0.35),
+    0 36px 64px -32px rgb(0 0 0 / 0.65);
+  --glass-dropdown-bg: var(--surface-solid);
+  --glass-blur: 0px;
+  --glass-blur-elevated: 0px;
+  --glass-blur-dropdown: 0px;
   color-scheme: dark;
 }
 
@@ -131,9 +120,12 @@ html.dark {
   /* The signature PROXIMA easing curve: fast start, soft landing. */
   --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --shadow-glow: 0 0 25px var(--glow);
-  --shadow-glow-strong: 0 0 50px rgb(255 255 255 / 0.15);
+  /* Elevation, not glow: `shadow-glow*` class names stay valid across the app,
+     but now read as a soft lift instead of a neon halo. */
+  --shadow-glow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -14px rgb(0 0 0 / 0.22);
+  --shadow-glow-strong: 0 2px 4px rgb(0 0 0 / 0.08), 0 14px 34px -16px rgb(0 0 0 / 0.3);
   --shadow-panel: 0 4px 30px rgb(0 0 0 / 0.08);
+  --color-danger: var(--danger);
 
   --animate-blur-in: blur-in 0.9s var(--ease-premium) both;
   --animate-fade-up: fade-up 0.6s var(--ease-premium) both;
@@ -261,54 +253,23 @@ html.dark {
 /* ---------- Reusable surfaces & helpers ---------- */
 
 /*
- * Frosted glass. EXPENSIVE: at most three of these may be on screen at once.
- *
- * Audit (kept in sync by hand, see README → Performance):
- *   composer, desktop sidebar, landing header, login card — max 2 visible.
- * Blur is 12px on desktop and 8px on phones: past that the GPU cost climbs
- * quickly and nobody can see the difference behind a 0.7-alpha surface.
+ * Surfaces are matte: solid colour, hairline border, soft elevation.
+ * (These class names kept their historical `glass-*` spelling so ~30 components
+ * didn't need renaming — but the material is now paper/ceramic, not frosted
+ * glass. No backdrop-filter, no specular reflection gradients.)
  */
-.proxima-text-glow {
-  text-shadow: 0 0 22px color-mix(in srgb, var(--fg) 30%, transparent);
-}
-
-.proxima-logo-glow {
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--fg) 38%, transparent));
-}
-
-html.dark .proxima-text-glow {
-  text-shadow: 0 0 28px rgba(255, 255, 255, 0.42);
-}
-
-html.dark .proxima-logo-glow {
-  filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 8px rgba(255, 255, 255, 0.28));
-}
 
 @utility glass {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
 }
 
-@media (max-width: 767px) {
-  :root {
-    --glass-blur: 15px;
-    --glass-blur-elevated: 20px;
-    --glass-blur-dropdown: 24px;
-  }
-}
-
-/* Elevated frosted optical surface for cards, dialogs & lists. */
+/* Elevated surface for cards, dialogs & lists. */
 @utility glass-solid {
   background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
 }
 
 /* Classy, understated matte editorial card (no glassy blur or specular gloss). */
@@ -355,112 +316,68 @@ html.dark .proxima-logo-glow {
   animation: controls-morph-back 260ms var(--ease-premium) both;
 }
 
-/* Layered structural glass container (settings sections, studio workspace, composer). */
+/* Layered structural container (settings sections, studio workspace, composer). */
 @utility glass-panel {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
 }
 
-/* Interactive frosted glass card with subtle border brightening on hover. */
+/* Interactive card with subtle border brightening on hover. */
 @utility glass-card {
   background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
   transition: border-color 200ms var(--ease-premium), background-color 200ms var(--ease-premium),
     transform 200ms var(--ease-premium);
 }
 
-/* Elevated modal dialog surface with crisp specular top bevel. */
+/* Elevated modal dialog surface. */
 @utility glass-dialog {
   background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur-elevated)) saturate(185%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-elevated)) saturate(185%);
 }
 
 /* Floating dropdowns, popovers, and command palettes. */
 @utility glass-dropdown {
-  background-color: var(--glass-dropdown-bg, color-mix(in srgb, var(--surface-solid) 94%, transparent));
-  background-image: var(--glass-reflection);
+  background-color: var(--glass-dropdown-bg, var(--surface-solid));
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
 }
 
-/* Curved floating frosted top bar with luminous rim highlight. */
+/* Floating top bar. */
 @utility glass-header {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
 }
 
 /* Navigation rail & left-side drawer surface. */
 @utility glass-nav {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
   border-color: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
 }
 
-/* Translucent frosted search & text inputs with smooth focus illumination. */
+/* Search & text inputs. */
 @utility glass-input {
   background-color: var(--glass-bg-subtle);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
   transition: border-color 180ms var(--ease-premium), background-color 180ms var(--ease-premium),
     box-shadow 180ms var(--ease-premium);
 }
 
-/* Quiet frosted pill chip (badges, floating buttons, status indicators). */
+/* Quiet pill chip (badges, floating buttons, status indicators). */
 @utility glass-pill {
   background-color: var(--glass-bg-subtle);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(165%);
-  -webkit-backdrop-filter: blur(12px) saturate(165%);
 }
 
-/* Tactile frosted glass secondary button surface. */
+/* Secondary button surface. */
 @utility glass-button {
   background-color: var(--glass-bg-subtle);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(165%);
-  -webkit-backdrop-filter: blur(12px) saturate(165%);
-}
-
-@utility text-glow {
-  text-shadow: 0 0 20px rgb(0 0 0 / 0.1);
-  :where(.dark) & {
-    text-shadow: 0 0 30px rgb(255 255 255 / 0.4);
-  }
-}
-
-@utility text-glow-strong {
-  text-shadow: 0 0 30px rgb(0 0 0 / 0.15);
-  :where(.dark) & {
-    text-shadow:
-      0 0 40px rgb(255 255 255 / 0.55),
-      0 0 10px rgb(255 255 255 / 0.25);
-  }
 }
 
 /* Minimum 44×44px touch target (Apple/Google guideline). */
@@ -532,6 +449,25 @@ html.dark .proxima-logo-glow {
   }
 }
 
+/* Blinking block cursor for the sandbox terminal prompt (idle, no text typed). */
+.term-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  background: #d7d7db;
+  animation: term-blink 1.05s steps(1) infinite;
+}
+@keyframes term-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Blinking block caret at the end of a streaming reply. */
 .stream-caret {
   display: inline-block;
@@ -558,54 +494,21 @@ html.dark .proxima-logo-glow {
 
 /* ---------- "Thinking" (the wait before the first word) ---------- */
 
-/* The word itself: a light sweeps through it, tinted by the theme accent. */
+/* The word itself: plain muted text, no gradient sweep. */
 .thinking-label {
   display: inline-flex;
   align-items: center;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
-  background-image: linear-gradient(
-    100deg,
-    var(--muted) 0%,
-    var(--muted) 26%,
-    var(--fg) 42%,
-    var(--accent) 50%,
-    var(--fg) 58%,
-    var(--muted) 74%,
-    var(--muted) 100%
-  );
-  background-size: 240% 100%;
-  background-position: 140% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: thinking-sweep 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  color: var(--muted);
 }
 
-@keyframes thinking-sweep {
-  0% {
-    background-position: 150% 0;
-  }
-  65%,
-  100% {
-    background-position: -55% 0;
-  }
-}
-
-/* Small glowing orb, coloured by the active theme (radial gradient, no filter). */
+/* Small solid dot in the theme accent; a gentle breathe, no glow. */
 .thinking-orb {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   border-radius: 9999px;
-  background:
-    radial-gradient(circle at 35% 35%, #fff 0%, transparent 42%),
-    radial-gradient(
-      circle,
-      var(--accent) 0%,
-      color-mix(in oklab, var(--accent) 40%, transparent) 55%,
-      transparent 72%
-    );
-  box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 55%, transparent);
+  background: var(--accent);
   animation: thinking-orb 2.2s ease-in-out infinite;
 }
 
@@ -659,7 +562,7 @@ html.dark .proxima-logo-glow {
   margin-bottom: 0.35rem;
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   font-size: 11.5px;
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--subtle);
   text-transform: uppercase;
@@ -667,12 +570,6 @@ html.dark .proxima-logo-glow {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thinking-label {
-    animation: none;
-    color: var(--muted);
-    background: none;
-    -webkit-text-fill-color: currentColor;
-  }
   .thinking-orb,
   .thinking-dots span {
     animation: none;
@@ -707,30 +604,30 @@ html.dark .proxima-logo-glow {
   }
 }
 
-/* ---------- Chat messages & Markdown replies (exact super-fat Montserrat 900 matching top-left Proxima) ---------- */
+/* ---------- Chat messages & Markdown replies (Montserrat, regular weight) ---------- */
 .message-text,
 .chat-composer-input {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.025em;
+  font-weight: 400;
+  letter-spacing: -0.005em;
 }
 .chat-composer-input::placeholder {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .markdown {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 14.5px;
-  font-weight: 900;
-  line-height: 1.68;
-  letter-spacing: -0.02em;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: -0.003em;
   overflow-wrap: anywhere;
 }
 .markdown strong,
 .markdown b {
-  font-weight: 900;
+  font-weight: 600;
 }
 .markdown > div > :first-child,
 .markdown > :first-child {
@@ -748,9 +645,9 @@ html.dark .proxima-logo-glow {
 .markdown h4 {
   margin: 1.4em 0 0.5em;
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 .markdown h1 {
   font-size: 1.5em;
@@ -776,7 +673,7 @@ html.dark .proxima-logo-glow {
   color: var(--subtle);
 }
 .markdown strong {
-  font-weight: 800;
+  font-weight: 600;
 }
 .markdown blockquote {
   border-left: 3px solid var(--line-strong);
@@ -793,7 +690,7 @@ html.dark .proxima-logo-glow {
   border-radius: 0.42em;
   padding: 0.12em 0.44em;
   font-family: var(--font-mono);
-  font-weight: 800;
+  font-weight: 500;
   font-size: 0.86em;
 }
 .markdown table {
@@ -818,7 +715,7 @@ html.dark .proxima-logo-glow {
 }
 .markdown th {
   background: var(--surface-hover);
-  font-weight: 800;
+  font-weight: 600;
 }
 @media (max-width: 640px) {
   .markdown table {
@@ -840,30 +737,30 @@ html.dark .proxima-logo-glow {
 .code-block pre,
 .code-block code {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.01em;
   font-variant-ligatures: none; /* show "->" and "!=" exactly as typed */
   tab-size: 2;
 }
 :root {
-  --code-bg: #f1f5f9;
-  --tok-comment: #64748b;
-  --tok-keyword: #7c3aed;
+  --code-bg: #f1f0ed;
+  --tok-comment: #6b6560;
+  --tok-keyword: #1d4ed8;
   --tok-string: #047857;
   --tok-number: #b45309;
-  --tok-function: #1d4ed8;
-  --tok-punct: #475569;
-  --tok-tag: #be123c;
+  --tok-function: #be123c;
+  --tok-punct: #57534e;
+  --tok-tag: #0f766e;
 }
 html.dark {
-  --code-bg: #11141b;
-  --tok-comment: #6b7280;
-  --tok-keyword: #c4b5fd;
+  --code-bg: #1b1917;
+  --tok-comment: #8a8580;
+  --tok-keyword: #93c5fd;
   --tok-string: #86efac;
-  --tok-number: #fcd34d;
-  --tok-function: #93c5fd;
-  --tok-punct: #9ca3af;
-  --tok-tag: #fda4af;
+  --tok-number: #fbbf24;
+  --tok-function: #fda4af;
+  --tok-punct: #a8a29e;
+  --tok-tag: #5eead4;
 }
 .token.comment,
 .token.prolog,
@@ -878,7 +775,7 @@ html.dark {
 .token.rule,
 .token.builtin {
   color: var(--tok-keyword);
-  font-weight: 800;
+  font-weight: 600;
 }
 .token.string,
 .token.char,
@@ -897,7 +794,7 @@ html.dark {
 .token.function,
 .token.class-name {
   color: var(--tok-function);
-  font-weight: 800;
+  font-weight: 600;
 }
 .token.punctuation,
 .token.operator {
@@ -911,7 +808,7 @@ html.dark {
   color: var(--tok-tag);
 }
 .token.bold {
-  font-weight: 700;
+  font-weight: 600;
 }
 .token.italic {
   font-style: italic;
@@ -922,10 +819,6 @@ html.dark {
 :root {
   --reveal-blur: 8px; /* phones: stay well under 12px */
   --reveal-blur-sm: 6px;
-  --spot: rgb(15 23 42 / 0.07);
-}
-html.dark {
-  --spot: rgb(255 255 255 / 0.09);
 }
 @media (min-width: 768px) {
   :root {
@@ -1053,28 +946,6 @@ html[data-hidden="true"] *::after {
 }
 [data-magnetic][data-active] > * {
   transition-duration: 0.18s;
-}
-
-/* Hover glow that follows the mouse inside cards (desktop only). */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), var(--spot), transparent 65%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s var(--ease-premium);
-}
-@media (hover: hover) and (pointer: fine) {
-  .spotlight:hover::before {
-    opacity: 1;
-  }
 }
 
 /* Custom cursor (desktop, only after the mouse moves; text fields keep the I-beam). */
@@ -1227,13 +1098,13 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   margin: 2.5rem 0 0.75rem;
   scroll-margin-top: 1.5rem;
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--fg);
 }
 .legal h3 {
   margin: 1.5rem 0 0.5rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--fg);
 }
 .legal p,
@@ -1265,34 +1136,7 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   text-decoration-color: currentColor;
 }
 
-/* ---------- Premium surfaces (Phase 6) ---------- */
-
-/*
- * Gradient-mesh "spotlight" behind the empty chat state. Pure radial gradients
- * (no blur filter, no animation) so it costs nothing to paint, even on a phone.
- */
-.ai-mesh {
-  position: absolute;
-  inset: -20% -10% auto -10%;
-  height: 90%;
-  pointer-events: none;
-  background:
-    radial-gradient(42% 46% at 50% 30%, var(--accent-soft) 0%, transparent 72%),
-    radial-gradient(34% 38% at 74% 42%, rgb(255 255 255 / 0.05) 0%, transparent 70%),
-    radial-gradient(38% 42% at 24% 38%, rgb(255 255 255 / 0.04) 0%, transparent 70%);
-  mask-image: radial-gradient(70% 70% at 50% 35%, black 30%, transparent 100%);
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 35%, black 30%, transparent 100%);
-}
-
-/* 3% film grain. An inline SVG (≈300 bytes) — no image request. */
-.noise-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
+/* ---------- Surfaces ---------- */
 
 /* The "thinking" shimmer. Transform-only. */
 .shimmer-line {
@@ -1711,66 +1555,6 @@ html[data-scene="media"] {
 
 html[data-scene="media"] .app-shell {
   contain: layout style;
-}
-
-html[data-scene="media"] .glass,
-html[data-scene="media"] .lg\:glass,
-html[data-scene="media"] .glass-header,
-html[data-scene="media"] .glass-panel,
-html[data-scene="media"] .glass-card,
-html[data-scene="media"] .glass-solid,
-html[data-scene="media"] .glass-nav,
-html[data-scene="media"] .glass-dialog {
-  background-color: color-mix(in srgb, var(--surface-solid) 52%, transparent);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  box-shadow: var(--glass-shadow);
-}
-
-html[data-scene="media"] .glass-pill,
-html[data-scene="media"] .glass-button,
-html[data-scene="media"] .glass-input {
-  background-color: color-mix(in srgb, var(--surface-solid) 44%, transparent);
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
-}
-
-html[data-scene="media"] .glass-dropdown {
-  background-color: color-mix(in srgb, var(--surface-solid) 78%, transparent);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  box-shadow: var(--glass-shadow-elevated);
-}
-
-@media (max-width: 767px) {
-  html[data-scene="media"] .glass,
-  html[data-scene="media"] .glass-header,
-  html[data-scene="media"] .glass-panel,
-  html[data-scene="media"] .glass-card,
-  html[data-scene="media"] .glass-solid,
-  html[data-scene="media"] .glass-nav,
-  html[data-scene="media"] .glass-dialog {
-    backdrop-filter: blur(14px) saturate(165%);
-    -webkit-backdrop-filter: blur(14px) saturate(165%);
-  }
-
-  html[data-scene="media"] .glass-pill,
-  html[data-scene="media"] .glass-button,
-  html[data-scene="media"] .glass-input {
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-  }
-
-  html[data-scene="media"] .glass-dropdown {
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-  }
-}
-
-html[data-scene="media"] .ai-mesh,
-html[data-scene="media"] .noise-layer,
-html[data-scene="media"] .spotlight::before {
-  display: none;
 }
 
 html[data-scene="media"] .markdown.is-streaming {

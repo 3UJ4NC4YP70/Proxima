@@ -74,10 +74,10 @@ export function ComposerMemeStage({
               className="meme-skull-pulse -my-2 h-12 w-auto shrink-0 object-contain"
             />
             <span className="flex flex-col text-left">
-              <span className="text-[10px] font-extrabold tracking-[0.16em] text-red-400 uppercase">
+              <span className="text-[10px] font-semibold tracking-[0.16em] text-red-400 uppercase">
                 Vibe Check
               </span>
-              <span className="text-xs font-black tracking-tight text-fg sm:text-sm">
+              <span className="text-xs font-bold tracking-tight text-fg sm:text-sm">
                 {active.caption}
               </span>
             </span>
@@ -113,7 +113,7 @@ export function ComposerMemeStage({
               height={48}
               className="meme-wasted-pulse relative z-10 h-10 w-auto object-contain sm:h-11"
             />
-            <span className="relative z-10 font-mono text-[10px] font-extrabold tracking-[0.24em] text-red-200/90 uppercase">
+            <span className="relative z-10 font-mono text-[10px] font-semibold tracking-[0.24em] text-red-200/90 uppercase">
               {active.caption}
             </span>
           </m.button>
@@ -341,7 +341,7 @@ export function VibeMenuContent({
     <div>
       {showHeader && (
         <div className="mb-2 flex items-center justify-between px-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">
             <Sparkle weight="fill" className="size-3 text-[var(--accent-text)]" aria-hidden />
             Memes &amp; Companions
           </span>
@@ -367,7 +367,7 @@ export function VibeMenuContent({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={COMPOSER_MEMES.skull.src} alt="" className="h-7 w-auto object-contain" />
-          <span className="text-[11px] font-extrabold">Pop Skull</span>
+          <span className="text-[11px] font-semibold">Pop Skull</span>
         </button>
         <button
           type="button"
@@ -376,14 +376,14 @@ export function VibeMenuContent({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={COMPOSER_MEMES.wasted.src} alt="" className="h-4 w-auto object-contain" />
-          <span className="text-[11px] font-extrabold">Wasted</span>
+          <span className="text-[11px] font-semibold">Wasted</span>
         </button>
       </div>
 
       {/* Companion character picker */}
       <div className="mt-2.5 border-t border-line pt-2">
         <div className="mb-1.5 flex items-center justify-between px-0.5">
-          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">
             Typing Box Companion
           </p>
           <button
@@ -438,7 +438,7 @@ export function VibeMenuContent({
       {themeCtx && (
         <div className="mt-2 border-t border-line pt-2">
           <div className="mb-1.5 flex items-center justify-between px-0.5">
-            <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">
+            <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">
               Quick Live Themes
             </p>
             <span className="text-[9px] font-bold tracking-wider text-muted uppercase">
@@ -487,7 +487,7 @@ export function VibeMenuContent({
                       <Check weight="bold" className="size-2" aria-hidden />
                     </span>
                   )}
-                  <span className="absolute inset-x-1 bottom-0.5 truncate text-[9px] font-extrabold text-white">
+                  <span className="absolute inset-x-1 bottom-0.5 truncate text-[9px] font-semibold text-white">
                     {palette.name}
                   </span>
                 </button>

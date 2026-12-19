@@ -14,7 +14,7 @@ export const NAV = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-/** Floating glass bar — the only backdrop-blur surface on the landing page. */
+/** Floating bar over the hero; solid surface, hairline border. */
 export function SiteHeader() {
   return (
     <header data-header className="group fixed inset-x-0 top-0 z-50 pt-safe">

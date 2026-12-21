@@ -8,7 +8,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { cn } from "@/lib/cn";
-import { getBuiltInTheme, mediaThemesForDevice } from "@/lib/theme/palettes";
+import { THEME_FONT_STACKS, getBuiltInTheme, mediaThemesForDevice } from "@/lib/theme/palettes";
+import { FONT_CHOICES } from "@/lib/theme/fonts";
+import { useFont } from "@/lib/theme/use-font";
 import { useMuffleThemeAudio, useThemeAudio } from "@/lib/theme/use-theme-audio";
 
 const QUICK_CLASSIC = [
@@ -21,8 +23,9 @@ const QUICK_CLASSIC = [
 
 /**
  * Reusable inner body of the Theme picker (Theme Sound slider + Live/Photo
- * aesthetic themes + Classic & Scene themes). Used both in standalone `<ThemeMenu />`
- * and inside the smoothly morphing header Controls popover.
+ * aesthetic themes + Classic & Scene themes + the font voice). Used both in
+ * standalone `<ThemeMenu />` and inside the smoothly morphing header
+ * Controls popover.
  */
 export function ThemeMenuContent({
   syncAccount = true,
@@ -32,6 +35,7 @@ export function ThemeMenuContent({
   onAfterSelect?: () => void;
 }) {
   const { theme, device, setPalette } = useTheme();
+  const [font, setFont] = useFont();
   const audio = useThemeAudio();
   const deviceMediaThemes = mediaThemesForDevice(device);
 
@@ -261,6 +265,41 @@ export function ThemeMenuContent({
                   />
                 </svg>
               )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Font voice: four stacks the page already ships (no downloads). Each
+          label previews itself in its own font; the default chip previews the
+          site stack because the current body font may already be overridden. */}
+      <p className="mt-3 px-1 pb-1.5 text-[10px] font-extrabold tracking-[0.2em] text-subtle uppercase">
+        Font
+      </p>
+      <div role="group" aria-label="Font" className="grid grid-cols-2 gap-1">
+        {FONT_CHOICES.map((choice) => {
+          const active = font === choice.id;
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={active}
+              onClick={() => setFont(choice.id)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2 text-center transition-[border-color,background-color] duration-200",
+                active
+                  ? "border-[var(--accent)] bg-surface-hover ring-1 ring-[var(--accent)]/40"
+                  : "border-line hover:border-line-strong",
+              )}
+            >
+              <span
+                className="text-sm leading-tight font-bold"
+                style={{ fontFamily: choice.stack ?? THEME_FONT_STACKS.site }}
+              >
+                {choice.label}
+              </span>
+              <span className="text-[9px] leading-tight text-subtle">{choice.hint}</span>
             </button>
           );
         })}

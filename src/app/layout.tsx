@@ -11,6 +11,7 @@ import { ThemeBackdrop } from "@/components/theme/theme-backdrop";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { site } from "@/lib/site";
 import { THEME_COLORS, THEME_STYLE_ID, themeInitScript, themeStyleSheet } from "@/lib/theme";
+import { fontInitScript } from "@/lib/theme/fonts-init";
 import { jetbrainsMono, montserrat } from "./fonts";
 import "./globals.css";
 
@@ -76,6 +77,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Every built-in theme's colours, generated from one source of truth. */}
         <style id={THEME_STYLE_ID} dangerouslySetInnerHTML={{ __html: themeStyleSheet }} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* A stored font voice (see src/lib/theme/fonts.ts) paints before first frame. */}
+        <script dangerouslySetInnerHTML={{ __html: fontInitScript }} />
       </head>
       <body className="min-h-dvh">
         <a

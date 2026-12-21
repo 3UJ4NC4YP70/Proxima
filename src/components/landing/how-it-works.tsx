@@ -49,7 +49,7 @@ export function HowItWorks() {
               key={title}
               data-reveal
               style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
-              className="classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
+              className="spotlight classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
             >
               <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
                 <Icon weight="bold" className="size-6" aria-hidden />

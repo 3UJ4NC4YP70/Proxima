@@ -54,12 +54,12 @@ export function Skills() {
         id="skills-title"
         eyebrow="Capabilities"
         title="Six things, done well."
-        text="No feature grid. These are the jobs PROXIMA is actually good at."
+        text="The six jobs Proxima does every day — done properly, with nothing padded in."
       />
       <Stagger className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {CAPABILITIES.map(({ icon: Icon, title, text, tag }) => (
           <StaggerItem key={title}>
-            <article className="group flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
+            <article className="group spotlight flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
               <div className="flex size-12 items-center justify-center rounded-2xl border border-line bg-bg transition-transform duration-500 ease-premium group-hover:scale-105">
                 <Icon weight="bold" className="size-6" aria-hidden />
               </div>

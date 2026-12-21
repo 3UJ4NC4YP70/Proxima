@@ -198,8 +198,9 @@ html.dark {
     color: var(--fg);
     /* A stray decorative element must never make a phone scroll sideways. */
     overflow-x: clip;
-    /* Themes may change the voice (see THEME_FONT_STACKS in lib/theme/palettes). */
-    font-family: var(--font-body, var(--font-sans));
+    /* Themes may change the voice (see THEME_FONT_STACKS in lib/theme/palettes);
+       an explicit font choice (--font-voice, set by lib/theme/fonts.ts) wins. */
+    font-family: var(--font-voice, var(--font-body, var(--font-sans)));
     font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -1194,6 +1195,17 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   animation-play-state: paused !important;
 }
 
+/* Section links light up while their section is the one being read (set by
+   LandingEffects). Colour only — no motion, no layout change. Unlayered on
+   purpose so it wins over the utility classes on the same links. */
+[data-header] nav a[data-current] {
+  color: var(--color-fg);
+  background-color: var(--color-surface-hover);
+}
+footer nav a[data-current] {
+  color: var(--color-fg);
+}
+
 /* FAQ accordion (<details>): no JS needed. */
 .faq summary {
   list-style: none;
@@ -1818,10 +1830,11 @@ html[data-scene="media"] .markdown.is-streaming {
     0 0 22px rgb(244 63 94 / 0.18) !important;
 }
 
-/* Headings follow the theme's display voice (Ocean → rounded, others → Montserrat). */
+/* Headings follow the theme's display voice (Ocean → rounded, others → Montserrat),
+   unless an explicit font choice (--font-voice) says otherwise. */
 h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-display, var(--font-sans));
+  font-family: var(--font-voice, var(--font-display, var(--font-sans)));
 }

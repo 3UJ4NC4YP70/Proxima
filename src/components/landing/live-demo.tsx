@@ -396,14 +396,14 @@ export function LiveDemo() {
               <button
                 type="button"
                 onClick={() => triggerMeme("skull")}
-                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="min-h-8 rounded-full border border-line bg-surface-hover/70 px-2.5 py-1.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
               >
                 Pop Skull
               </button>
               <button
                 type="button"
                 onClick={() => triggerMeme("wasted")}
-                className="rounded-full border border-line bg-surface-hover/70 px-2 py-0.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="min-h-8 rounded-full border border-line bg-surface-hover/70 px-2.5 py-1.5 text-[10px] font-extrabold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
               >
                 Pop Wasted
               </button>

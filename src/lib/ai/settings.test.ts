@@ -43,6 +43,7 @@ describe("resolveNvidiaSettings", () => {
     expect(settings.model).toBe(DEFAULT_NVIDIA_MODEL);
     expect(settings.maxTokens).toBe(DEFAULT_NVIDIA_MAX_TOKENS);
     expect(settings.enableThinking).toBe(true);
+    expect(settings.reasoningBudget).toBe(4096);
     expect(settings.baseURL).toBe("https://integrate.api.nvidia.com/v1");
     expect(settings.firstTokenTimeoutMs).toBe(45_000);
     expect(settings.visionModel).toBe(DEFAULT_NVIDIA_VISION_MODEL);

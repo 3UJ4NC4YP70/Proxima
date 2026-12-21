@@ -29,7 +29,9 @@ import { AiProviderError, type AiDelta, type AiImage, type AiProvider, type AiRe
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 
 /** Extra body field NVIDIA uses to switch "thinking" on for Nemotron. */
-type ChatTemplateKwargs = { chat_template_kwargs?: { enable_thinking?: boolean } };
+type ChatTemplateKwargs = {
+  chat_template_kwargs?: { enable_thinking?: boolean; reasoning_budget?: number };
+};
 
 export type VisionRead = {
   images: AiImage[];
@@ -222,7 +224,13 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
         ...(isOpenRouter
           ? { reasoning: { enabled: attemptThinking } }
           : attemptThinking
-            ? ({ chat_template_kwargs: { enable_thinking: true } } satisfies ChatTemplateKwargs)
+            ? ({
+                chat_template_kwargs: {
+                  enable_thinking: true,
+                  // Bounds silent thinking so the answer starts streaming sooner.
+                  reasoning_budget: settings.reasoningBudget,
+                },
+              } satisfies ChatTemplateKwargs)
             : {}),
       };
 

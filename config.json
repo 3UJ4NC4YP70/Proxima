@@ -44,6 +44,7 @@
       "visionModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "maxTokens": 16384,
       "enableThinking": true,
+      "reasoningBudget": 4096,
       "firstTokenTimeoutMs": 45000
     },
     "openrouter": {

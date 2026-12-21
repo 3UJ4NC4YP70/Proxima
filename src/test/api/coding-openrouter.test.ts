@@ -90,7 +90,7 @@ describe("multi-file OpenRouter coding end to end", () => {
       expect(text).not.toContain("PROXIMA_FILE_COMPLETE");
       expect(bodies).toHaveLength(5);
       for (const body of bodies) {
-        expect(body.model).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
+        expect(body.model).toBe("nvidia/nemotron-3.5-lightning:free");
         expect(body.max_tokens).toBe(65_536);
       }
       const thirdRequest = bodies[3].messages.at(-1)!.content;

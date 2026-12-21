@@ -142,14 +142,32 @@ describe("NVIDIA provider", () => {
   it("can switch thinking off", async () => {
     const { provider, body } = setup([chunk({ content: "ok" })], { enableThinking: false });
     await collect(provider.stream!(request));
-    expect(body()!.chat_template_kwargs).toBeUndefined();
+    // Explicit, not omitted: a missing flag lets the chat template fall back
+    // to its default (thinking) — the bug behind reasoning traces in Fast mode.
+    expect(body()!.chat_template_kwargs).toEqual({ enable_thinking: false });
+  });
+
+  it("honours a per-request thinking effort as the reasoning budget", async () => {
+    const low = setup([chunk({ content: "ok" })]);
+    await collect(low.provider.stream!({ ...request, effort: "low" }));
+    expect(low.body()!.chat_template_kwargs).toEqual({
+      enable_thinking: true,
+      reasoning_budget: 1024,
+    });
+
+    const high = setup([chunk({ content: "ok" })]);
+    await collect(high.provider.stream!({ ...request, effort: "high" }));
+    expect(high.body()!.chat_template_kwargs).toEqual({
+      enable_thinking: true,
+      reasoning_budget: 16384,
+    });
   });
 
   it("fast mode turns private thinking off and shortens the answer", async () => {
     const { provider, body } = setup([chunk({ content: "ok" })]);
     await collect(provider.stream!({ ...request, mode: "fast" }));
     const sent = body()!;
-    expect(sent.chat_template_kwargs).toBeUndefined();
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
     expect(sent.temperature).toBe(0.4);
     expect(sent.max_tokens).toBe(1024);
     // 12 turns of context instead of 20.
@@ -164,7 +182,11 @@ describe("NVIDIA provider", () => {
       const { provider, body } = setup([chunk({ content: "ok" })]);
       await collect(provider.stream!({ ...request, mode }));
       const sent = body()!;
-      expect(sent.chat_template_kwargs).toEqual(expectedThinking ? { enable_thinking: true, reasoning_budget: 4096 } : undefined);
+      expect(sent.chat_template_kwargs).toEqual(
+        expectedThinking
+          ? { enable_thinking: true, reasoning_budget: 4096 }
+          : { enable_thinking: false },
+      );
       // Never above NVIDIA_MAX_TOKENS (2048 in these tests).
       expect(sent.max_tokens).toBe(2048);
     }
@@ -201,7 +223,7 @@ describe("NVIDIA provider", () => {
     expect(deltas.map((delta) => delta.text).join("")).toBe("```ts\nexport function f() {\n}\n```");
     expect(bodies).toHaveLength(2);
     // The follow-up does not think again; its whole budget goes to the rest.
-    expect(bodies[1].chat_template_kwargs).toBeUndefined();
+    expect(bodies[1].chat_template_kwargs).toEqual({ enable_thinking: false });
     const messages = bodies[1].messages as { role: string; content: string }[];
     expect(messages.at(-2)).toEqual({ role: "assistant", content: "```ts\nexport function f() {" });
     expect(messages.at(-1)?.content).toContain("Continue with only the missing suffix");
@@ -528,7 +550,7 @@ describe("NVIDIA provider", () => {
     expect(deltas).toEqual([{ type: "text", text: "ok" }]);
   });
 
-  it("sends image parts directly to a vision model and skips the thinking flag", async () => {
+  it("sends image parts directly to a vision model with thinking explicitly off", async () => {
     const images: AiImage[] = [
       { dataUrl: "data:image/png;base64,AAAA", mime: "image/png", width: 800, height: 600 },
     ];
@@ -545,7 +567,7 @@ describe("NVIDIA provider", () => {
 
     expect(describeImages).not.toHaveBeenCalled();
     const sent = body()!;
-    expect(sent.chat_template_kwargs).toBeUndefined();
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
     const newest = (sent.messages as { content: unknown }[]).at(-1)!;
     expect(Array.isArray(newest.content)).toBe(true);
     expect((newest.content as { type: string }[]).some((part) => part.type === "image_url")).toBe(true);

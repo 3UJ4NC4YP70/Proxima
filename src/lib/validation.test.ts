@@ -32,4 +32,13 @@ describe("chat request validation", () => {
       );
     }
   });
+
+  it("accepts a thinking effort and rejects an unknown one", () => {
+    const ok = chatRequestSchema.safeParse({ message: "hi", effort: "high" });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect(ok.data.effort).toBe("high");
+
+    const bad = chatRequestSchema.safeParse({ message: "hi", effort: "maximum" });
+    expect(bad.success).toBe(false);
+  });
 });

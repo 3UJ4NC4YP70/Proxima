@@ -7,8 +7,15 @@
 
 import { Brain, CaretDown, ChartBar, Check, Code, Eye, Lightning } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { MODE_CONFIG, MODE_LIST, type ChatMode } from "@/lib/ai/modes";
+import {
+  EFFORT_LABELS,
+  MODE_CONFIG,
+  MODE_LIST,
+  THINKING_EFFORTS,
+  type ChatMode,
+} from "@/lib/ai/modes";
 import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
+import { useThinkingEffort } from "@/lib/chat/client/use-thinking-effort";
 import { cn } from "@/lib/cn";
 
 /**
@@ -17,8 +24,8 @@ import { cn } from "@/lib/cn";
  *
  *  - One tap opens a list of the four modes with a one-line description each.
  *  - Works with a mouse, a thumb and the keyboard (↑ ↓ Enter Esc).
- *  - The "Show thinking" switch lives here because it only matters when a mode
- *    reasons before answering.
+ *  - The "Show thinking" switch and the Thinking effort control live here,
+ *    and only for the modes that actually reason before answering.
  *  - Only the small trigger button is on screen when closed, so the toolbar
  *    stays uncluttered on a phone.
  */
@@ -46,6 +53,7 @@ export function ModeMenu({
   const current = MODE_CONFIG[mode];
   const Icon = MODE_ICONS[mode];
   const [showReasoning, setShowReasoning] = useShowReasoning();
+  const [effort, setEffort] = useThinkingEffort();
 
   const close = useCallback((focusTrigger = true) => {
     setOpen(false);
@@ -171,45 +179,78 @@ export function ModeMenu({
             );
           })}
 
-          <div className="my-1.5 h-px bg-line" />
+          {/* Reasoning modes only: the depth control and the trace switch.
+              Fast and Coding never think, so there is nothing to tune or show. */}
+          {current.thinking && (
+            <>
+              <div className="my-1.5 h-px bg-line" />
 
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={showReasoning}
-            onClick={() => setShowReasoning(!showReasoning)}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none"
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-lg border border-line",
-                showReasoning ? "bg-surface-hover text-fg" : "bg-surface-solid text-muted",
-              )}
-            >
-              <Eye weight={showReasoning ? "fill" : "bold"} className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-fg">Show thinking</span>
-              <span className="block text-xs leading-snug text-muted">
-                Reveal the model&apos;s private notes. Never saved.
-              </span>
-            </span>
-            <span
-              aria-hidden
-              className={cn(
-                "relative h-6 w-10 shrink-0 rounded-full border border-line transition-colors duration-200",
-                showReasoning ? "bg-[var(--accent)]/70" : "bg-surface-hover",
-              )}
-            >
-              <span
-                className={cn(
-                  "absolute top-0.5 left-0.5 size-4.5 rounded-full bg-surface-solid shadow transition-transform duration-200",
-                  showReasoning && "translate-x-4",
-                )}
-              />
-            </span>
-          </button>
+              <div className="px-3 pt-2 pb-1">
+                <p className="pb-1.5 text-[11px] font-semibold text-subtle" id={`${menuId}-effort`}>
+                  Thinking effort
+                </p>
+                <div className="flex gap-1" role="group" aria-labelledby={`${menuId}-effort`}>
+                  {THINKING_EFFORTS.map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={effort === level}
+                      onClick={() => setEffort(level)}
+                      className={cn(
+                        "flex-1 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors duration-150",
+                        "hover:bg-surface-hover focus:bg-surface-hover focus:outline-none",
+                        effort === level ? "bg-surface-hover text-fg" : "text-muted",
+                      )}
+                    >
+                      {EFFORT_LABELS[level]}
+                    </button>
+                  ))}
+                </div>
+                <p className="pt-1.5 text-[11px] leading-snug text-muted">
+                  How long she thinks before answering.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={showReasoning}
+                onClick={() => setShowReasoning(!showReasoning)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-lg border border-line",
+                    showReasoning ? "bg-surface-hover text-fg" : "bg-surface-solid text-muted",
+                  )}
+                >
+                  <Eye weight={showReasoning ? "fill" : "bold"} className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-extrabold text-fg">Show thinking</span>
+                  <span className="block text-xs leading-snug text-muted">
+                    Reveal the model&apos;s private notes. Never saved.
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative h-6 w-10 shrink-0 rounded-full border border-line transition-colors duration-200",
+                    showReasoning ? "bg-[var(--accent)]/70" : "bg-surface-hover",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute top-0.5 left-0.5 size-4.5 rounded-full bg-surface-solid shadow transition-transform duration-200",
+                      showReasoning && "translate-x-4",
+                    )}
+                  />
+                </span>
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

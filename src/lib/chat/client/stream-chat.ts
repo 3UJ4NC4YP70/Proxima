@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import type { ChatMode } from "@/lib/ai/modes";
+import type { ChatMode, ThinkingEffort } from "@/lib/ai/modes";
 import { toApiError } from "./api";
 import { FrameBatcher } from "./frame-batcher";
 import { readChatStream, type ChatStreamEvent } from "./sse";
@@ -35,6 +35,8 @@ export type ChatRequestBody = {
   showReasoning?: boolean;
   /** Answer style: fast / thinking / coding / analyze. */
   mode?: ChatMode;
+  /** Thinking effort for the reasoning modes (low / medium / high budgets). */
+  effort?: ThinkingEffort;
   /** IDs of enabled, installed skills selected in Settings for chat replies. */
   skills?: string[];
   /** Temporary chat: nothing is saved and memory is not used. */

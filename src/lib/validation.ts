@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { z } from "zod";
-import { CHAT_MODES } from "./ai/modes";
+import { CHAT_MODES, THINKING_EFFORTS } from "./ai/modes";
 import { IMAGE_LIMITS, IMAGE_STYLES } from "./image/limits";
 import { LIMITS } from "./limits";
 import { CUSTOM_THEME_LIMIT, ThemeError, buildCustomTheme, type ThemeMode } from "./theme/palettes";
@@ -96,6 +96,8 @@ export const chatRequestSchema = z.object({
    * only ever sends a mode it knows about.
    */
   mode: z.enum(CHAT_MODES).optional(),
+  /** How hard to think before answering (reasoning modes only). */
+  effort: z.enum(THINKING_EFFORTS).optional(),
   /** Settings-selected skills; the server verifies catalog, ownership, enabled, and selected state. */
   skills: skillSelectionSchema.optional(),
   /**

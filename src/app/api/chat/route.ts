@@ -371,14 +371,32 @@ export const POST = withApi(async (request: Request) => {
       let receivedAny = Boolean(raw);
       const gate = new LeadingCleanGate();
 
-      const waking = setTimeout(() => {
-        if (!receivedAny) {
-          sse.send("status", {
-            state: "waking",
-            message: "Waking up the engine… the first reply can take up to a minute.",
-          });
+      // The "waking" status means true silence — no bytes from the model at
+      // all. The model normally reasons (streams hidden reasoning) before
+      // its first visible word; that activity keeps the indicator on its
+      // normal waiting label with the live seconds counter. Only a quiet
+      // channel (cold start or a stalled connection) flips to "waking", and
+      // it flips back the moment life returns. The UI never shows a
+      // "Connecting" label.
+      let wakingSent = false;
+      const showWaking = () => {
+        if (receivedAny || wakingSent) return;
+        wakingSent = true;
+        sse.send("status", {
+          state: "waking",
+          message: "Waking up the engine… the first reply can take up to a minute.",
+        });
+      };
+      let waking = setTimeout(showWaking, WAKING_AFTER_MS);
+      const noteModelActivity = () => {
+        if (receivedAny) return;
+        if (wakingSent) {
+          wakingSent = false;
+          sse.send("status", { state: "thinking" });
         }
-      }, WAKING_AFTER_MS);
+        clearTimeout(waking);
+        waking = setTimeout(showWaking, WAKING_AFTER_MS);
+      };
       const heartbeat = setInterval(() => sse.ping(), HEARTBEAT_MS);
 
       let assistantMessageId = resumedAssistant?.id ?? null;
@@ -716,8 +734,12 @@ export const POST = withApi(async (request: Request) => {
             });
 
             for await (const delta of deltas) {
-              if (delta.type === "activity") continue;
+              if (delta.type === "activity") {
+                noteModelActivity();
+                continue;
+              }
               if (delta.type === "reasoning") {
+                noteModelActivity();
                 if (showReasoning && delta.text) sse.send("reasoning", { text: delta.text });
                 continue;
               }

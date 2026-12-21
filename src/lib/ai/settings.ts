@@ -93,6 +93,8 @@ export type NvidiaSettings = {
   visionModel: string;
   maxTokens: number;
   enableThinking: boolean;
+  /** Cap on hidden reasoning tokens per answer (sent as chat_template_kwargs.reasoning_budget). */
+  reasoningBudget: number;
   baseURL: string;
   /** How long to wait for the first token before falling back (ms). */
   firstTokenTimeoutMs: number;
@@ -118,6 +120,8 @@ export function resolveNvidiaSettings(env: Record<string, string | undefined> = 
     maxTokens: number(env.NVIDIA_MAX_TOKENS, DEFAULT_NVIDIA_MAX_TOKENS),
     // On by default (configurable in /config.json): the model reasons silently before it answers.
     enableThinking: thinking !== "false" && thinking !== "0" && thinking !== "off",
+    // Bounds that silent reasoning so the first visible word arrives quickly.
+    reasoningBudget: number(env.NVIDIA_REASONING_BUDGET, globalConfig.ai.nvidia.reasoningBudget),
     baseURL: (env.NVIDIA_BASE_URL ?? "").trim() || DEFAULT_NVIDIA_BASE_URL,
     firstTokenTimeoutMs: number(env.NVIDIA_TIMEOUT_MS, globalConfig.ai.nvidia.firstTokenTimeoutMs),
   };

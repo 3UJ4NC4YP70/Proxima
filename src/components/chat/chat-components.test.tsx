@@ -82,11 +82,12 @@ describe("<CodeBlock />", () => {
 });
 
 describe("<MessageItem />", () => {
-  it("shows a calm connecting state during a cold start", () => {
+  it("keeps the waiting label during a cold start and never says Connecting", () => {
     render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(screen.getByText("Connecting", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
 

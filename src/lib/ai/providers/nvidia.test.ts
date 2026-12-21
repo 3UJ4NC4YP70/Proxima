@@ -84,7 +84,7 @@ describe("NVIDIA provider", () => {
     expect(sent.temperature).toBe(0.7);
     expect(sent.top_p).toBe(0.95);
     expect(sent.max_tokens).toBe(2048);
-    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true });
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 4096 });
 
     const messages = sent.messages as { role: string; content: string }[];
     expect(messages[0]).toEqual({ role: "system", content: SYSTEM_PROMPT });
@@ -164,7 +164,7 @@ describe("NVIDIA provider", () => {
       const { provider, body } = setup([chunk({ content: "ok" })]);
       await collect(provider.stream!({ ...request, mode }));
       const sent = body()!;
-      expect(sent.chat_template_kwargs).toEqual(expectedThinking ? { enable_thinking: true } : undefined);
+      expect(sent.chat_template_kwargs).toEqual(expectedThinking ? { enable_thinking: true, reasoning_budget: 4096 } : undefined);
       // Never above NVIDIA_MAX_TOKENS (2048 in these tests).
       expect(sent.max_tokens).toBe(2048);
     }
@@ -566,7 +566,7 @@ describe("NVIDIA provider", () => {
 
     expect(describeImages).not.toHaveBeenCalled();
     const sent = body()!;
-    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true });
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 4096 });
     const newest = (sent.messages as { content: unknown }[]).at(-1)!;
     expect(Array.isArray(newest.content)).toBe(true);
     expect((newest.content as { type: string }[]).some((part) => part.type === "image_url")).toBe(true);

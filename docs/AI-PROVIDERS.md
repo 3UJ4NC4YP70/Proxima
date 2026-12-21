@@ -82,6 +82,7 @@ A `401` means the key is wrong; a `404` means the model name is wrong.
 | `NVIDIA_VISION_MODEL`    | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Reads attached pictures (OCR, screenshots, charts) for a text-only main model. `off` disables |
 | `NVIDIA_MAX_TOKENS`      | `16384`                                    | Ceiling for one answer, including reasoning                 |
 | `NVIDIA_ENABLE_THINKING` | `true`                                     | Let the model reason privately (`chat_template_kwargs`)     |
+| `NVIDIA_REASONING_BUDGET`| `4096`                                    | Cap on hidden reasoning tokens per answer, so the first visible word arrives quickly |
 | `NVIDIA_TIMEOUT_MS`      | `45000`                                    | How long to wait for NVIDIA to produce the first token (ms) |
 | `AI_TIMEOUT_MS`          | `110000`                                   | Total budget for non-coding replies                          |
 | `AI_CODING_TIMEOUT_MS`   | `290000`                                   | Per-request Coding deadline in ms (capped at 295000)         |

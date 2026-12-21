@@ -17,7 +17,7 @@ config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
 const key = (process.env.NVIDIA_API_KEY ?? "").trim();
-const model = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3.5-lightning";
+const model = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3.5-lightning-30b-a3b";
 const baseURL = (process.env.NVIDIA_BASE_URL ?? "").trim() || "https://integrate.api.nvidia.com/v1";
 
 if (!key) {

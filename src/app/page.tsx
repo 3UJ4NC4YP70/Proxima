@@ -63,7 +63,7 @@ export default function Home() {
               id="demo-title"
               eyebrow="Live demo"
               title="Try it right now."
-              text="A real conversation, no account needed. Nothing is saved."
+              text="A real conversation with the live engine — no account needed, nothing saved."
             />
             <div data-reveal className="mt-12">
               {/* The demo's code and JavaScript wait until it is near the screen. */}

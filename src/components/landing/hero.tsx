@@ -71,7 +71,8 @@ export function Hero() {
         className="mt-7 max-w-xl animate-fade-up text-base leading-relaxed text-pretty text-muted sm:text-lg"
         style={{ animationDelay: "450ms" }}
       >
-        One quiet place for code, files and hard questions. Answers stream as they are written.
+        One quiet place for code, files and hard questions — with replies that stream in as
+        they&apos;re written.
       </p>
 
       <div

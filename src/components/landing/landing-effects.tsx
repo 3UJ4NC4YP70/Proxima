@@ -51,6 +51,39 @@ export function LandingEffects() {
       revealTargets.forEach((el) => el.setAttribute("data-revealed", ""));
     }
 
+    // 1b) Section highlight — the nav follows what you're reading ----------
+    // Colour only (no motion), so it costs one observer and nothing else.
+    const spySections = ["skills", "how", "demo", "faq"]
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (spySections.length > 0 && "IntersectionObserver" in window) {
+      const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'));
+      const visible = new Set<Element>();
+      const setCurrent = (id: string) => {
+        for (const link of navLinks) {
+          const on = id !== "" && link.getAttribute("href") === `#${id}`;
+          if (link.hasAttribute("data-current") === on) continue;
+          link.toggleAttribute("data-current", on);
+          if (on) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      };
+      // A thin band across the middle of the viewport: whichever section
+      // crosses it is the one being read, in both the header and the footer.
+      const spy = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visible.add(entry.target);
+            else visible.delete(entry.target);
+          }
+          setCurrent(spySections.find((section) => visible.has(section))?.id ?? "");
+        },
+        { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
+      );
+      spySections.forEach((section) => spy.observe(section));
+      cleanups.push(() => spy.disconnect());
+    }
+
     // 2) Header state (one rAF-throttled scroll handler) ----------------------
     const header = document.querySelector<HTMLElement>("[data-header]");
     let ticking = false;

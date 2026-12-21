@@ -54,7 +54,15 @@ export function Magnetic({
   );
 }
 
-/** Heading block for landing sections: short title, one-line description. */
+/**
+ * Heading block for landing sections: eyebrow, title, one-line description.
+ *
+ * The whole block shares ONE reveal (the same blur-fade every other section
+ * uses). The title used to animate a second time inside an already-animating
+ * wrapper — two stacked effects fighting each other — and its size/eyebrow
+ * style didn't match the hand-built headings in How it works and FAQ. Now all
+ * four section headings enter at the same rhythm and look like one system.
+ */
 export function SectionHeading({
   id,
   eyebrow,
@@ -70,17 +78,15 @@ export function SectionHeading({
 }) {
   return (
     <Reveal className={cn("mx-auto max-w-2xl text-center", className)}>
-      <p className="text-xs font-bold tracking-wide text-subtle">{eyebrow}</p>
-      <m.h2
+      <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+        {eyebrow}
+      </p>
+      <h2
         id={id}
-        initial={{ opacity: 0.01, filter: "blur(8px)", y: 10 }}
-        whileInView={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        className="mt-3 text-4xl leading-[1.05] font-black tracking-tight text-balance sm:text-5xl"
+        className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
       >
         {title}
-      </m.h2>
+      </h2>
       {text && <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">{text}</p>}
     </Reveal>
   );

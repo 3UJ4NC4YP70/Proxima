@@ -8,7 +8,7 @@ import { ThemeMenu } from "@/components/theme/theme-menu";
 import { ButtonLink } from "@/components/ui/button";
 
 export const NAV = [
-  { href: "#skills", label: "Skills" },
+  { href: "#skills", label: "Capabilities" },
   { href: "#how", label: "How it works" },
   { href: "#demo", label: "Live demo" },
   { href: "#faq", label: "FAQ" },

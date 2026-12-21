@@ -1194,6 +1194,17 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   animation-play-state: paused !important;
 }
 
+/* Section links light up while their section is the one being read (set by
+   LandingEffects). Colour only — no motion, no layout change. Unlayered on
+   purpose so it wins over the utility classes on the same links. */
+[data-header] nav a[data-current] {
+  color: var(--color-fg);
+  background-color: var(--color-surface-hover);
+}
+footer nav a[data-current] {
+  color: var(--color-fg);
+}
+
 /* FAQ accordion (<details>): no JS needed. */
 .faq summary {
   list-style: none;

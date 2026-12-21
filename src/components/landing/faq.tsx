@@ -81,7 +81,7 @@ export function Faq() {
               style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
               className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
             >
-              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold sm:px-6 sm:py-5 sm:text-base">
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold transition-colors duration-300 hover:bg-surface-hover sm:px-6 sm:py-5 sm:text-base">
                 {f.q}
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
                   <Plus weight="bold" className="faq-icon size-4" aria-hidden />

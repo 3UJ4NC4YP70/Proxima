@@ -469,7 +469,7 @@ function DemoReply({
               <span />
               <span />
             </span>
-            {m.phase === "waking" ? "Connecting…" : "Thinking…"}
+            Thinking…
           </p>
         ) : null}
 

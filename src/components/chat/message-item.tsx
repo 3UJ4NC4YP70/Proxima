@@ -537,16 +537,12 @@ function Thinking({
   return (
     <div className="flex flex-col gap-2 py-1.5" role="status" aria-live="polite">
       <span className="sr-only">
-        {isLiveCommand
-          ? `Running command ${message?.slice(2)}`
-          : waking
-            ? "Connecting for a reply"
-            : `${label}`}
+        {isLiveCommand ? `Running command ${message?.slice(2)}` : "Waiting for a reply"}
       </span>
       <div className="flex items-center gap-2.5" aria-hidden>
         <span className="thinking-orb" />
         <span className="thinking-label text-sm">
-          {isLiveCommand ? "Running command" : waking ? "Connecting" : label}
+          {isLiveCommand ? "Running command" : label}
         </span>
         <span className="thinking-dots">
           <span />

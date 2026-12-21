@@ -371,12 +371,13 @@ export const POST = withApi(async (request: Request) => {
       let receivedAny = Boolean(raw);
       const gate = new LeadingCleanGate();
 
-      // "Connecting" means true silence — no bytes from the model at all.
-      // The model normally reasons (streams hidden reasoning) before its
-      // first visible word; that activity keeps the label at "Thinking"
-      // with the live seconds counter instead of a misleading reconnect
-      // message. Only a quiet channel flips to "Connecting" (cold start or
-      // a stalled connection), and it flips back the moment life returns.
+      // The "waking" status means true silence — no bytes from the model at
+      // all. The model normally reasons (streams hidden reasoning) before
+      // its first visible word; that activity keeps the indicator on its
+      // normal waiting label with the live seconds counter. Only a quiet
+      // channel (cold start or a stalled connection) flips to "waking", and
+      // it flips back the moment life returns. The UI never shows a
+      // "Connecting" label.
       let wakingSent = false;
       const showWaking = () => {
         if (receivedAny || wakingSent) return;

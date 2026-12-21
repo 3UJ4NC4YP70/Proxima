@@ -103,6 +103,31 @@ export const MODE_CONFIG: Record<ChatMode, ModeConfig> = {
 /** Picker order: the default first, then the faster/working modes. */
 export const MODE_LIST: ModeConfig[] = CHAT_MODES.map((mode) => MODE_CONFIG[mode]);
 
+/**
+ * Thinking effort for the reasoning modes — the Claude-style low/medium/high
+ * control. Each level is a hidden-reasoning token budget (the NIM
+ * `reasoning_budget` parameter): low answers almost immediately, high trades
+ * time for a more careful thought. Fast and Coding never reason, so they
+ * never send an effort.
+ */
+export const THINKING_EFFORTS = ["low", "medium", "high"] as const;
+export type ThinkingEffort = (typeof THINKING_EFFORTS)[number];
+export const DEFAULT_THINKING_EFFORT: ThinkingEffort = "medium";
+export const EFFORT_BUDGETS: Record<ThinkingEffort, number> = {
+  low: 1_024,
+  medium: 4_096,
+  high: 16_384,
+};
+export const EFFORT_LABELS: Record<ThinkingEffort, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+};
+
+export function isThinkingEffort(value: unknown): value is ThinkingEffort {
+  return typeof value === "string" && (THINKING_EFFORTS as readonly string[]).includes(value);
+}
+
 export function isChatMode(value: unknown): value is ChatMode {
   return typeof value === "string" && (CHAT_MODES as readonly string[]).includes(value);
 }

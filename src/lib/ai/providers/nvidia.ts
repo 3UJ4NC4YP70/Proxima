@@ -6,7 +6,7 @@
 import "server-only";
 import OpenAI from "openai";
 import { hasUnclosedCodeFence } from "@/lib/chat/client/markdown-blocks";
-import { modeModelSettings, resolveChatMode } from "../modes";
+import { EFFORT_BUDGETS, modeModelSettings, resolveChatMode } from "../modes";
 import { buildMessages, SYSTEM_PROMPT } from "../prompt";
 import { resolveNvidiaSettings, type NvidiaSettings } from "../settings";
 import { AiProviderError, type AiDelta, type AiImage, type AiProvider, type AiRequest } from "../types";
@@ -228,10 +228,19 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
                 chat_template_kwargs: {
                   enable_thinking: true,
                   // Bounds silent thinking so the answer starts streaming sooner.
-                  reasoning_budget: settings.reasoningBudget,
+                  // An explicit per-request effort (low/medium/high) wins over
+                  // the configured default budget.
+                  reasoning_budget: request.effort
+                    ? EFFORT_BUDGETS[request.effort]
+                    : settings.reasoningBudget,
                 },
               } satisfies ChatTemplateKwargs)
-            : {}),
+            : // Non-reasoning modes must say so explicitly: omitting the flag
+              // leaves the template on its default (thinking) — that is how a
+              // "Fast" reply still arrived with a step-by-step trace.
+              ({
+                chat_template_kwargs: { enable_thinking: false },
+              } satisfies ChatTemplateKwargs)),
       };
 
       let iterable: AsyncIterable<unknown>;
@@ -484,14 +493,23 @@ function toProviderError(error: unknown, signal: AbortSignal, providerName: stri
   }
   if (error instanceof AiProviderError) return error;
   const status = (error as { status?: number })?.status;
+  // Keep the upstream reason (bounded, never a full dump): this message is
+  // what the server log prints, and on Vercel that log is the only way to
+  // see WHY an engine call failed instead of just "HTTP 404".
+  const upstream = (error as { error?: { message?: unknown } })?.error?.message;
+  const detail = typeof upstream === "string" && upstream ? `: ${upstream.slice(0, 200)}` : "";
   if (typeof status === "number") {
-    return new AiProviderError(`${providerName} responded with HTTP ${status}`, "upstream", status);
+    return new AiProviderError(
+      `${providerName} responded with HTTP ${status}${detail}`,
+      "upstream",
+      status,
+    );
   }
   const name = (error as { name?: string })?.name;
   if (name === "APIConnectionTimeoutError") {
     return new AiProviderError(`${providerName} request timed out`, "timeout");
   }
-  return new AiProviderError(`${providerName} request failed`, "unavailable");
+  return new AiProviderError(`${providerName} request failed${detail}`, "unavailable");
 }
 
 /** The note the main model reads when a vision reader described the picture. */

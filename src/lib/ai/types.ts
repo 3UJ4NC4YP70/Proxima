@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import type { ChatMode } from "./modes";
+import type { ChatMode, ThinkingEffort } from "./modes";
 
 /**
  * The contract every AI provider follows. To switch AI services later,
@@ -39,6 +39,8 @@ export type AiRequest = {
   showReasoning?: boolean;
   /** Answer style chosen in the composer (fast / thinking / coding / analyze). */
   mode?: ChatMode;
+  /** Thinking effort for the reasoning modes (hidden-reasoning token budget). */
+  effort?: ThinkingEffort;
   /** Pictures attached to the newest message, in order. */
   images?: AiImage[];
 };

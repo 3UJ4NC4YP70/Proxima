@@ -792,6 +792,14 @@ describe("POST /api/chat — context, reasoning and clean answers", () => {
     expect(reasoningText(loud)).toBe("The user wants a short answer.");
     expect(replyText(loud)).toBe("Use a Map.");
 
+    // Fast mode never forwards a trace, even with Show thinking on — a fast
+    // answer stays a fast answer (this is the step-by-step trace bug).
+    const fast = await readSse(
+      await send({ message: "Which collection?", showReasoning: true, mode: "fast" }),
+    );
+    expect(reasoningText(fast)).toBe("");
+    expect(replyText(fast)).toBe("Use a Map.");
+
     const saved = await t.prisma.message.findMany({ where: { role: "assistant" } });
     expect(saved.every((m) => !m.content.includes("The user wants"))).toBe(true);
   });

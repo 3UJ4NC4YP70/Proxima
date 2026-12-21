@@ -729,6 +729,7 @@ export const POST = withApi(async (request: Request) => {
               history: loopHistory,
               showReasoning: round === 0 ? showReasoning : false,
               mode: answerMode,
+              effort: input.effort,
               images: currentImages,
               system: roundSystem,
             });
@@ -740,7 +741,12 @@ export const POST = withApi(async (request: Request) => {
               }
               if (delta.type === "reasoning") {
                 noteModelActivity();
-                if (showReasoning && delta.text) sse.send("reasoning", { text: delta.text });
+                // A reasoning trace is only ever forwarded in the reasoning
+                // modes (fast/coding never reason — and even if the engine
+                // emitted something, a fast answer must stay a fast answer).
+                if (showReasoning && resolveModeConfig(answerMode).thinking && delta.text) {
+                  sse.send("reasoning", { text: delta.text });
+                }
                 continue;
               }
               receivedAny = true;
@@ -902,9 +908,11 @@ export const POST = withApi(async (request: Request) => {
         if (clientGone.signal.aborted) return;
         const code: AiErrorCode =
           error instanceof AiProviderError ? error.code : timeout.aborted ? "timeout" : "unavailable";
-        // Log only the failure type and status, never prompts, provider responses or keys.
+        // Log only the failure type, status and the bounded provider-authored
+        // reason (e.g. "model not found") — never prompts or responses.
         const status = error instanceof AiProviderError ? error.status : undefined;
-        console.error(`[chat] ${provider.id} failed (${code}${status ? `, HTTP ${status}` : ""})`);
+        const why = error instanceof AiProviderError && error.message ? ` — ${error.message}` : "";
+        console.error(`[chat] ${provider.id} failed (${code}${status ? `, HTTP ${status}` : ""})${why}`);
         if (
           code === "timeout" &&
           checkpointSaved &&

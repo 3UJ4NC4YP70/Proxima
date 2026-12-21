@@ -14,6 +14,7 @@ import { api, ClientApiError } from "./api";
 import { chatReducer, DRAFT, initialChatState, type UiMessage } from "./chat-state";
 import { streamChat } from "./stream-chat";
 import { useShowReasoning } from "./use-show-reasoning";
+import { useThinkingEffort } from "./use-thinking-effort";
 import { useTemporaryChat } from "./use-temporary";
 
 type Notify = (message: string, kind?: "info" | "success" | "error") => void;
@@ -58,6 +59,7 @@ export function useChat({
   );
   const [lastLatency, setLastLatency] = useState<number | null>(null);
   const [showReasoning] = useShowReasoning();
+  const [effort] = useThinkingEffort();
   const [temporary] = useTemporaryChat();
   const abortRef = useRef<AbortController | null>(null);
   const stateRef = useRef(state);
@@ -210,6 +212,7 @@ export function useChat({
           approvedStepId,
           showReasoning,
           mode: answerMode,
+          effort,
           skills: skills?.length ? skills : undefined,
           temporary,
           // Signed-in chats are rebuilt from the database on the server.
@@ -282,7 +285,7 @@ export function useChat({
       );
       if (abortRef.current === controller) abortRef.current = null;
     },
-    [agentMode, mode, notify, showReasoning, temporary],
+    [agentMode, effort, mode, notify, showReasoning, temporary],
   );
 
   const send = useCallback(

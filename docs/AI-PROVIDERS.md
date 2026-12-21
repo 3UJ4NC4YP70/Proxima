@@ -36,7 +36,7 @@ npm run ai:check
 This sends one tiny streamed request through the same code path and prints:
 
 ```
-Model:  nvidia/nemotron-3-ultra-550b-a55b
+Model:  nvidia/nemotron-3.5-lightning
 Base:   https://integrate.api.nvidia.com/v1
 Sending one streamed test message…
 
@@ -58,7 +58,7 @@ curl -sS https://integrate.api.nvidia.com/v1/chat/completions \
   -H "Authorization: Bearer $NVIDIA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "model": "nvidia/nemotron-3.5-lightning",
     "messages": [{"role":"user","content":"Write a limerick about GPU computing."}],
     "temperature": 1,
     "top_p": 0.95,
@@ -78,7 +78,7 @@ A `401` means the key is wrong; a `404` means the model name is wrong.
 | `NVIDIA_API_KEY`         | —                                          | Your key. Server only.                                      |
 | `OPENROUTER_API_KEY`     | —                                          | Enables OpenRouter for Coding mode. Server only.            |
 | `NVIDIA_VISION_API_KEY`  | —                                          | Optional: the picture reader's key on a second account.     |
-| `NVIDIA_MODEL`           | `nvidia/nemotron-3-ultra-550b-a55b`        | Which model answers                                         |
+| `NVIDIA_MODEL`           | `nvidia/nemotron-3.5-lightning`        | Which model answers                                         |
 | `NVIDIA_VISION_MODEL`    | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Reads attached pictures (OCR, screenshots, charts) for a text-only main model. `off` disables |
 | `NVIDIA_MAX_TOKENS`      | `16384`                                    | Ceiling for one answer, including reasoning                 |
 | `NVIDIA_ENABLE_THINKING` | `true`                                     | Let the model reason privately (`chat_template_kwargs`)     |
@@ -100,7 +100,7 @@ model reports `finish_reason: "length"`, the provider can request continuations
 Add `OPENROUTER_API_KEY` to `.env.local` or the deployment's server-side
 environment variables and restart or redeploy. No other provider setting is
 required. Coding mode, including multi-file planning and file generation, uses
-`nvidia/nemotron-3-ultra-550b-a55b:free` through OpenRouter with
+`nvidia/nemotron-3.5-lightning:free` through OpenRouter with
 `max_tokens: 65536` and reasoning disabled. The existing OpenAI-compatible SDK
 streams the response; no OpenRouter SDK installation is needed. NVIDIA's
 `NVIDIA_MAX_TOKENS` does not cap OpenRouter. Other modes continue to use the
@@ -147,7 +147,7 @@ Proxima uses two NVIDIA models, automatically:
 
 | Role | Default model | Setting |
 | --- | --- | --- |
-| Normal answers (text, analysis, code without OpenRouter) | `nvidia/nemotron-3-ultra-550b-a55b` | `NVIDIA_MODEL` |
+| Normal answers (text, analysis, code without OpenRouter) | `nvidia/nemotron-3.5-lightning` | `NVIDIA_MODEL` |
 | Reading attached pictures (OCR, screenshots, charts) | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | `NVIDIA_VISION_MODEL` |
 
 A message with a picture calls the Omni reader first (thinking off,

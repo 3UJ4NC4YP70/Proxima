@@ -58,7 +58,7 @@ describe("OpenRouter coding provider", () => {
     ]);
     expect(provider.id).toBe("openrouter");
     expect(bodies[0]).toMatchObject({
-      model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+      model: "nvidia/nemotron-3.5-lightning:free",
       max_tokens: 65_536,
       stream: true,
       reasoning: { enabled: false },
@@ -117,7 +117,7 @@ describe("OpenRouter coding provider", () => {
     expect(String(url)).toBe("https://openrouter.ai/api/v1/chat/completions");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer sk-or-test");
     expect(JSON.parse(String(init.body))).toMatchObject({
-      model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+      model: "nvidia/nemotron-3.5-lightning:free",
       max_tokens: 65_536,
     });
   });
@@ -155,7 +155,7 @@ describe("OpenRouter coding provider", () => {
     expect(output).toBe("export const value = 1;");
     expect(bodies).toHaveLength(2);
     for (const body of bodies)
-      expect(body).toMatchObject({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", max_tokens: 65_536 });
+      expect(body).toMatchObject({ model: "nvidia/nemotron-3.5-lightning:free", max_tokens: 65_536 });
   });
 
   it("uses the normal provider when OpenRouter refuses a request before streaming", async () => {

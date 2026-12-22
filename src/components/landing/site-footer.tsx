@@ -14,18 +14,43 @@ import { NAV } from "./site-header";
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden border-t border-line px-5 pt-24 pb-safe sm:px-8">
+      {/* Ambient light behind the final ask */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-0 left-1/2 -z-10 size-[70vmax] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_14%,transparent)_0%,transparent_60%)] opacity-70"
+      />
+
       {/* Final call to action */}
       <div data-reveal className="mx-auto max-w-3xl text-center">
-        <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
-          Ask your first question.
-        </h2>
-        <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">
-          Sign in with Google and start your first conversation in seconds.
+        <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+          Ready when you are
         </p>
-        <div className="mt-9 flex justify-center">
+        <h2 className="mt-4 text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
+          Bring one <span className="text-gradient">hard question.</span>
+        </h2>
+        <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
+          Sign in with Google and start your first conversation in seconds — or try the live demo
+          first, no account needed, nothing saved.
+        </p>
+        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Magnetic>
-            <ButtonLink href="/app" size="lg">
-              Start chatting <ArrowRight weight="bold" aria-hidden />
+            <ButtonLink href="/app" size="lg" className="group w-full sm:w-auto">
+              Start chatting
+              <ArrowRight
+                weight="bold"
+                aria-hidden
+                className="transition-transform duration-300 ease-premium group-hover:translate-x-1"
+              />
+            </ButtonLink>
+          </Magnetic>
+          <Magnetic>
+            <ButtonLink
+              href="#demo"
+              variant="ghost"
+              size="lg"
+              className="w-full border border-line-strong bg-surface-solid text-fg shadow-xs hover:bg-surface-hover sm:w-auto"
+            >
+              Try the live demo
             </ButtonLink>
           </Magnetic>
         </div>

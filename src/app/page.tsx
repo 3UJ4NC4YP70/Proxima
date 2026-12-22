@@ -10,11 +10,18 @@ import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
 import { SectionHeading } from "@/components/landing/magnetic";
+import { Modes } from "@/components/landing/modes";
+import { Agents } from "@/components/landing/agents";
+import { Models } from "@/components/landing/models";
+import { ProductIntro } from "@/components/landing/product-intro";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Skills } from "@/components/landing/skills";
+import { Tools } from "@/components/landing/tools";
+import { Workspace } from "@/components/landing/workspace";
+import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -35,8 +42,8 @@ const jsonLd = {
 /**
  * The PROXIMA landing page.
  * Static (built once, served instantly). Only the theme button and the motion
- * effects ship JavaScript up front; the live demo's chunk loads when you
- * approach it.
+ * effects ship JavaScript up front; the interactive previews and the live
+ * demo's chunks load as you approach them.
  */
 export default function Home() {
   return (
@@ -50,7 +57,13 @@ export default function Home() {
         <SiteHeader />
         <main id="main">
           <Hero />
+          <ProductIntro />
           <Skills />
+          <Workspace />
+          <Modes />
+          <Agents />
+          <Models />
+          <Tools />
           <HowItWorks />
           {/* One centred block: no carousel, no sideways slider — the demo sits
               in the middle of the viewport when you reach it. */}
@@ -63,7 +76,7 @@ export default function Home() {
               id="demo-title"
               eyebrow="Live demo"
               title="Try it right now."
-              text="A real conversation with the live engine — no account needed, nothing saved."
+              text={`A real conversation with the live engine — no account needed, nothing saved. ${LIMITS.demoMessageMax} characters a message, five messages a minute.`}
             />
             <div data-reveal className="mt-12">
               {/* The demo's code and JavaScript wait until it is near the screen. */}

@@ -115,6 +115,11 @@ export const api = {
         colors: { bg: string; fg: string; accent: string };
       }[];
       completeOnboarding?: true;
+      /** Sign-up form fields (combined into displayName on the server). */
+      firstName?: string;
+      lastName?: string;
+      termsAccepted?: true;
+      termsVersion?: string;
     },
   ) => request<{ profile: Profile }>(`/api/me`, { method: "PATCH", body: JSON.stringify(patch) }),
   status: () =>

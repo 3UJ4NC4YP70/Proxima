@@ -70,6 +70,10 @@ export type Profile = {
   memoryEnabled: boolean;
   /** True once the person has seen and accepted the consent card. */
   memoryConsented: boolean;
+  /** True once the Terms of Use and Privacy Policy were accepted. */
+  termsAccepted: boolean;
+  termsAcceptedAt: string | null;
+  termsVersion: string | null;
   onboarded: boolean;
   /**
    * Server-set flag for the SIGNED-IN account (read from the database role,

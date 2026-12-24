@@ -50,10 +50,14 @@ model User {
   /// Google profile picture URL.
   image         String?
 
-  // PROXIMA profile (filled during onboarding: "What should we call you?")
+  // PROXIMA profile (filled during the sign-up form)
   displayName String?         @db.VarChar(40)
   age         Int?            @db.SmallInt
   onboardedAt DateTime?
+  /// Terms of Use acceptance recorded during sign-up (null = not accepted yet).
+  termsAcceptedAt DateTime?
+  /// Version of the Terms shown when acceptance was given.
+  termsVersion    String?     @db.VarChar(20)
   theme       ThemePreference @default(dark)
   /// Which theme is selected: a built-in id ("midnight") or one this person made ("custom-…").
   themePalette String          @default("proxima") @db.VarChar(40)

@@ -6,6 +6,7 @@
 */
 
 import { cn } from "@/lib/cn";
+import { ONBOARDING } from "@/lib/onboarding";
 
 /**
  * Small form pieces shared by the Settings pop-up (in /app) and the
@@ -19,8 +20,13 @@ export function validateProfile(name: string, age: string): { name?: string; age
   const errors: { name?: string; age?: string } = {};
   const ageNumber = Number(age);
   if (!name.trim()) errors.name = "Please enter your name.";
-  if (!/^\d+$/.test(age) || !Number.isInteger(ageNumber) || ageNumber < 1 || ageNumber > 120)
-    errors.age = "Enter an age from 1 to 120.";
+  if (
+    !/^\d+$/.test(age) ||
+    !Number.isInteger(ageNumber) ||
+    ageNumber < ONBOARDING.minAge ||
+    ageNumber > ONBOARDING.maxAge
+  )
+    errors.age = `Enter an age from ${ONBOARDING.minAge} to ${ONBOARDING.maxAge}.`;
   return errors;
 }
 

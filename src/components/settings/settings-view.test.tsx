@@ -37,6 +37,9 @@ const profile: Profile = {
   particles: true,
   memoryEnabled: false,
   memoryConsented: false,
+  termsAccepted: true,
+  termsAcceptedAt: "2026-11-25T00:00:00.000Z",
+  termsVersion: "2026-11-19",
   onboarded: true,
 };
 
@@ -117,7 +120,7 @@ describe("/settings page", () => {
     const age = screen.getByLabelText("Age");
     await userEvent.clear(age);
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(screen.getByText("Enter an age from 1 to 120.")).toBeInTheDocument();
+    expect(screen.getByText("Enter an age from 13 to 120.")).toBeInTheDocument();
     expect(mocks.api.updateProfile).not.toHaveBeenCalled();
 
     await userEvent.type(age, "30");

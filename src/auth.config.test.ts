@@ -14,6 +14,7 @@ describe("isProtectedPath", () => {
     for (const path of [
       "/app",
       "/app/new",
+      "/welcome",
       "/settings",
       "/admin",
       "/admin/users",
@@ -42,6 +43,6 @@ describe("isProtectedPath", () => {
   });
 
   it("exposes the same prefixes the proxy matches", () => {
-    expect([...PROTECTED_PREFIXES]).toEqual(["/app", "/settings", "/admin", "/sandbox"]);
+    expect([...PROTECTED_PREFIXES]).toEqual(["/app", "/welcome", "/settings", "/admin", "/sandbox"]);
   });
 });

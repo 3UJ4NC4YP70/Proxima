@@ -23,6 +23,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { config } from "dotenv";
+import {
+  failedMigrationFromOutput,
+  isOrphanedFailedMigration,
+  localMigrationNames,
+} from "./migrate-recovery.mjs";
 
 // On your computer: read the same files Next.js and Prisma read.
 // On Vercel the variables already exist, so these do nothing.
@@ -157,11 +162,48 @@ try {
 console.log("");
 console.log(cyan(bold("  PROXIMA DB MIGRATION")) + dim("  ·  Created & Approved by Sujan Shrestha"));
 statusLine(cyan("◌ RUNNING"), "Database", "Applying Prisma migrations...");
-const result = spawnSync("npx", ["prisma", "migrate", "deploy"], {
-  stdio: "inherit",
-  shell: process.platform === "win32",
-  env: process.env,
-});
+
+function runPrisma(args) {
+  return spawnSync("npx", ["prisma", ...args], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    env: process.env,
+  });
+}
+
+function echo(result) {
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+}
+
+let result = runPrisma(["migrate", "deploy"]);
+echo(result);
+
+/*
+ * P3009: a failed migration row left behind by an ad-hoc/renamed migration
+ * blocks every later `prisma migrate deploy`. If the name isn't one of our
+ * repository's migrations, mark that orphaned row as applied (its intended
+ * schema is covered by the migrations we do ship) and retry once.
+ */
+if (result.status !== 0 && !result.error) {
+  const failed = failedMigrationFromOutput(`${result.stdout ?? ""}${result.stderr ?? ""}`);
+  if (failed && isOrphanedFailedMigration(failed, localMigrationNames())) {
+    console.log("");
+    statusLine(
+      yellow("↻ RECOVER"),
+      "Database",
+      yellow(`Resolving orphaned failed migration \`${failed}\``),
+    );
+    const resolved = runPrisma(["migrate", "resolve", "--applied", failed]);
+    echo(resolved);
+    if (resolved.status === 0 && !resolved.error) {
+      result = runPrisma(["migrate", "deploy"]);
+      echo(result);
+    } else {
+      result = resolved;
+    }
+  }
+}
 
 if (result.error) {
   statusLine(red("✖ ERROR"), "Database", red(`Could not start Prisma: ${result.error.message}`));
@@ -171,6 +213,7 @@ if (result.error) {
 if (result.status !== 0) {
   console.log("");
   statusLine(red("✖ ERROR"), "Database", red("Migrations failed"));
+  console.log(dim("    • Failed migration stuck in history (P3009) → npx prisma migrate resolve --applied <name>"));
   console.log(dim("    • Neon project suspended or password reset → copy fresh strings."));
   console.log(dim("    • DIRECT_URL points at -pooler host → use direct host instead."));
   console.log(dim("    • Database was deleted → create a new one and paste its strings."));

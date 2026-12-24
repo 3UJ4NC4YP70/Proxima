@@ -28,6 +28,7 @@ import { Button, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { api } from "@/lib/chat/client/api";
+import { formatLegalDate } from "@/lib/legal";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
 import type { Profile } from "@/lib/chat/types";
@@ -263,6 +264,14 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
           {saving ? "Saving…" : "Save changes"}
         </Button>
       </form>
+      {profile.termsAcceptedAt && (
+        <p className="mt-4 text-xs text-subtle">
+          Terms of Use accepted on {formatLegalDate(profile.termsAcceptedAt.slice(0, 10))} ·{" "}
+          <Link href="/terms" className="font-bold text-muted underline underline-offset-2 hover:text-fg">
+            Read the Terms
+          </Link>
+        </p>
+      )}
     </Section>
   );
 }

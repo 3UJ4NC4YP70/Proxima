@@ -1094,17 +1094,55 @@ describe("export", () => {
 
 // ── Profile ────────────────────────────────────────────────────────
 describe("/api/me", () => {
-  it("saves onboarding (name + age) and settings", async () => {
+  it("saves sign-up (first + last name, age, Terms) and settings", async () => {
     state.userId = alice;
     const res = await me.PATCH(
-      req("/api/me", { method: "PATCH", body: { displayName: "Sujan", age: 21, completeOnboarding: true } }),
+      req("/api/me", {
+        method: "PATCH",
+        body: {
+          firstName: "Sujan",
+          lastName: "Shrestha",
+          age: 21,
+          termsAccepted: true,
+          termsVersion: "2026-11-19",
+          completeOnboarding: true,
+        },
+      }),
       undefined,
     );
     expect(res.status).toBe(200);
-    expect((await res.json()).profile).toMatchObject({ displayName: "Sujan", age: 21, onboarded: true });
+    expect((await res.json()).profile).toMatchObject({
+      displayName: "Sujan Shrestha",
+      age: 21,
+      onboarded: true,
+      termsAccepted: true,
+    });
 
     const bad = await me.PATCH(req("/api/me", { method: "PATCH", body: { age: 500 } }), undefined);
     expect(bad.status).toBe(400);
+  });
+
+  it("requires Terms acceptance and a minimum age of 13 to finish onboarding", async () => {
+    state.userId = bob;
+    const noTerms = await me.PATCH(
+      req("/api/me", {
+        method: "PATCH",
+        body: { firstName: "Sam", lastName: "Lee", age: 21, completeOnboarding: true },
+      }),
+      undefined,
+    );
+    expect(noTerms.status).toBe(400);
+
+    const young = await t.prisma.user.create({ data: { email: "young@example.com" } });
+    state.userId = young.id;
+    const underage = await me.PATCH(
+      req("/api/me", {
+        method: "PATCH",
+        body: { firstName: "Sam", lastName: "Lee", age: 12, termsAccepted: true, completeOnboarding: true },
+      }),
+      undefined,
+    );
+    expect(underage.status).toBe(400);
   });
 });
 

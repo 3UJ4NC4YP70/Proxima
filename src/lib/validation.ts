@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CHAT_MODES, THINKING_EFFORTS } from "./ai/modes";
 import { IMAGE_LIMITS, IMAGE_STYLES } from "./image/limits";
 import { LIMITS } from "./limits";
+import { ONBOARDING, TERMS_VERSION, composeDisplayName } from "./onboarding";
 import { CUSTOM_THEME_LIMIT, ThemeError, buildCustomTheme, type ThemeMode } from "./theme/palettes";
 import { skillSelectionSchema } from "./skills/validation";
 
@@ -209,11 +210,31 @@ export const accountDeleteSchema = z.object({
 
 export const profileUpdateSchema = z
   .object({
+    /** Given name from the sign-up form; combined with lastName into displayName. */
+    firstName: z
+      .string()
+      .transform(stripControl)
+      .pipe(
+        z.string().trim().min(1, "Please enter your first name.").max(ONBOARDING.firstNameMax),
+      ),
+    /** Family name is optional, like on other social sign-up forms. */
+    lastName: z
+      .string()
+      .transform(stripControl)
+      .pipe(z.string().trim().max(ONBOARDING.lastNameMax)),
     displayName: z
       .string()
       .transform(stripControl)
       .pipe(z.string().trim().min(1, "Please enter your name.").max(LIMITS.displayNameMax)),
-    age: z.number().int("Age must be a whole number.").min(1, "Please enter a valid age.").max(120),
+    age: z
+      .number()
+      .int("Age must be a whole number.")
+      .min(ONBOARDING.minAge, `You must be at least ${ONBOARDING.minAge} to create an account.`)
+      .max(ONBOARDING.maxAge),
+    /** Required together with completeOnboarding if the account has not accepted yet. */
+    termsAccepted: z.literal(true),
+    /** Recorded alongside the acceptance timestamp for auditability. */
+    termsVersion: z.literal(TERMS_VERSION),
     theme: z.enum(["dark", "light", "system"]),
     /** A built-in theme id ("midnight") or one this person created ("custom-…"). */
     themePalette: z
@@ -227,7 +248,19 @@ export const profileUpdateSchema = z
     completeOnboarding: z.literal(true),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update.")
+  .superRefine((v, ctx) => {
+    if (v.firstName !== undefined) {
+      const full = composeDisplayName(v.firstName, v.lastName ?? "");
+      if (full.length > LIMITS.displayNameMax || full.length < 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lastName"],
+          message: "That full name is a little too long.",
+        });
+      }
+    }
+  });
 
 /* ── Images ───────────────────────────────────────────────────────── */
 

@@ -22,7 +22,7 @@ if (fixedKeys.length > 0) {
  */
 
 /** Pages that need you to be signed in. */
-export const PROTECTED_PREFIXES = ["/app", "/settings", "/admin", "/sandbox"] as const;
+export const PROTECTED_PREFIXES = ["/app", "/welcome", "/settings", "/admin", "/sandbox"] as const;
 
 export function isProtectedPath(pathname: string): boolean {
   // The admin sign-in form must stay reachable (otherwise it redirects to itself).

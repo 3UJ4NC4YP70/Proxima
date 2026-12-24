@@ -93,7 +93,6 @@ const Sidebar = dynamic(() => import("./sidebar").then((module) => module.Sideba
 const SettingsDialog = dynamic(() => import("./settings-dialog").then((m) => m.SettingsDialog));
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const ImageStudio = dynamic(() => import("@/components/image/image-studio").then((m) => m.ImageStudio));
-const Onboarding = dynamic(() => import("./onboarding").then((m) => m.Onboarding));
 const Particles = dynamic(() => import("./particles"), { ssr: false });
 
 const VOICE_SAMPLE = `Hi, I'm ${site.shortName}. This is how I'll read your answers aloud.`;
@@ -302,25 +301,25 @@ function ChatScreen({
   // Use the theme saved in your account (mode + palette + your own themes).
   const appliedProfileTheme = useRef(false);
   useEffect(() => {
-    if (appliedProfileTheme.current || !profile.onboarded) return;
+    if (appliedProfileTheme.current) return;
     appliedProfileTheme.current = true;
     syncFromAccount({
       preference: profile.theme,
       paletteId: profile.themePalette,
       customThemes: profile.customThemes,
     });
-  }, [profile.onboarded, profile.theme, profile.themePalette, profile.customThemes, syncFromAccount]);
+  }, [profile.theme, profile.themePalette, profile.customThemes, syncFromAccount]);
 
   // Picking a theme anywhere in the chat saves it to the account (one call per change).
   const savedPalette = useRef<string | null>(null);
   useEffect(() => {
-    if (!profile.onboarded || savedPalette.current === paletteId) return;
+    if (savedPalette.current === paletteId) return;
     savedPalette.current = paletteId;
     if (profile.themePalette === paletteId) return;
     api.updateProfile({ themePalette: paletteId, theme: theme.mode }).catch(() => {
       /* the theme still applies on this device */
     });
-  }, [paletteId, profile.onboarded, profile.themePalette, theme.mode]);
+  }, [paletteId, profile.themePalette, theme.mode]);
 
   // Real engine status (+ wakes the Render server early so your first reply is faster).
   useEffect(() => {
@@ -740,15 +739,6 @@ function ChatScreen({
     [voiceSupported, voice, voiceSpeaking, voiceEngine, setVoice, stopVoice, sampleVoice],
   );
 
-  const onOnboarded = useCallback(
-    (saved: Profile) => {
-      setProfile(saved);
-      notify(`Welcome aboard, ${saved.displayName ?? "explorer"}!`, "success");
-      setFocusSignal((n) => n + 1);
-    },
-    [notify],
-  );
-
   const activeId = state.activeKey === DRAFT ? null : state.activeKey;
   const isEmpty = !active || (active.status === "ready" && active.messages.length === 0);
 
@@ -758,8 +748,7 @@ function ChatScreen({
           GPU stays free for smooth 60fps video playback. */}
       {profile.particles && canShowParticles && !theme.media && <Particles />}
 
-      {/* While onboarding is open, everything behind it is unreachable (keyboard + screen readers). */}
-      <div className="flex min-w-0 flex-1" inert={!profile.onboarded || undefined}>
+      <div className="flex min-w-0 flex-1">
         <Sidebar
           sessions={state.sessions}
           activeKey={state.activeKey}
@@ -907,7 +896,6 @@ function ChatScreen({
         }}
       />
 
-      {!profile.onboarded && <Onboarding profile={profile} onDone={onOnboarded} />}
     </div>
   );
 }

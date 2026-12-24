@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ChatApp } from "@/components/chat/chat-app";
 import { requireUser, toProfile } from "@/lib/auth/session";
@@ -21,6 +22,8 @@ export const metadata: Metadata = { title: "Chat", robots: { index: false, follo
  */
 export default async function AppPage({ searchParams }: PageProps<"/app">) {
   const user = await requireUser("/app");
+  // New accounts finish the sign-up form on /welcome before entering chat.
+  if (user.onboardedAt === null) redirect("/welcome");
   const { c } = await searchParams;
   const requestedId = z.cuid().safeParse(typeof c === "string" ? c : undefined);
 

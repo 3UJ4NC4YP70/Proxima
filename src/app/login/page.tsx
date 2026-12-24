@@ -56,15 +56,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         {/* The ONE backdrop-blur surface on this page. */}
         <section
           aria-labelledby="login-title"
-          className="w-full max-w-md animate-scale-in rounded-3xl glass p-7 sm:p-9"
+          className="w-full max-w-md animate-scale-in rounded-3xl glass p-6 sm:p-9"
         >
           <p className="font-mono text-[11px] font-bold tracking-[0.3em] text-subtle uppercase">
             {site.version}
           </p>
-          <h1 id="login-title" className="mt-3 text-3xl font-black tracking-tight text-glow sm:text-4xl">
-            Welcome to {site.name}
+          {/* Single tidy lockup on phones: "Welcome to" stays on one line beside
+              the wordmark, so the title never breaks mid-word or wraps awkwardly. */}
+          <h1
+            id="login-title"
+            className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[clamp(1.4rem,6.4vw,2.25rem)] leading-tight font-black tracking-tight text-glow sm:text-4xl"
+          >
+            <span className="text-[0.52em] font-extrabold tracking-normal text-muted whitespace-nowrap">
+              Welcome to
+            </span>
+            <span className="uppercase whitespace-nowrap">{site.name}</span>
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
+          <p className="mt-2.5 text-sm leading-relaxed text-muted text-balance">
             Sign in to save your chats and pick up where you left off on any device.
           </p>
 

@@ -32,6 +32,8 @@ export const getCurrentUser = cache(async () => {
       displayName: true,
       age: true,
       onboardedAt: true,
+      termsAcceptedAt: true,
+      termsVersion: true,
       theme: true,
       themePalette: true,
       customThemes: true,
@@ -55,6 +57,7 @@ export async function requireUser(returnTo: string): Promise<CurrentUser> {
 /** The safe, browser-ready version of the user (what client components receive). */
 export function toProfile({
   onboardedAt,
+  termsAcceptedAt,
   customThemes,
   memoryConsentAt,
   role,
@@ -66,6 +69,8 @@ export function toProfile({
     isAdmin: role === "ADMIN",
     // The browser only needs to know *whether* consent was given, not when.
     memoryConsented: memoryConsentAt !== null,
+    termsAccepted: termsAcceptedAt !== null,
+    termsAcceptedAt: termsAcceptedAt?.toISOString() ?? null,
     // Re-validated so a hand-edited database row can't break the picker.
     customThemes: normalizeCustomThemes(customThemes),
     onboarded: onboardedAt !== null,

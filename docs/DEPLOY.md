@@ -53,7 +53,7 @@ personal, non-commercial projects; switch to Pro if you start making money from 
    | `SETUP_CHECK_TOKEN`  | optional but recommended: a **different** 32+ character random value for setup-doctor recovery when login is broken |
    | `AI_PROVIDER`        | `nvidia` (the engine; Render stays as automatic fallback)            |
    | `NVIDIA_API_KEY`     | your key from https://build.nvidia.com (server only)                 |
-   | `NVIDIA_VISION_API_KEY` | optional: the picture reader's key if it is a second NVIDIA account |
+   | `NVIDIA_FAST_MODEL`  | optional: compact text model for Fast mode (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b`) |
    | `IMAGE_GENERATION`   | FLUX.1 dev key for creating pictures (server only)                   |
    | `IMAGE_EDITING`      | FLUX.1 Kontext key for editing pictures (server only)                |
 

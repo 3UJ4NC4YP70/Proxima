@@ -17,7 +17,7 @@ config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
 const key = (process.env.NVIDIA_API_KEY ?? "").trim();
-const model = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3.5-lightning-30b-a3b";
+const model = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b";
 const baseURL = (process.env.NVIDIA_BASE_URL ?? "").trim() || "https://integrate.api.nvidia.com/v1";
 
 if (!key) {
@@ -50,11 +50,13 @@ try {
     ],
     temperature: 1,
     top_p: 0.95,
-    max_tokens: 512,
+    max_tokens: 1024,
     stream: true,
     ...(process.env.NVIDIA_ENABLE_THINKING === "false"
-      ? {}
-      : { chat_template_kwargs: { enable_thinking: true } }),
+      ? { reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false } }
+      : /super.*vl/i.test(model)
+        ? { reasoning_effort: "low", chat_template_kwargs: { enable_thinking: true } }
+        : { chat_template_kwargs: { enable_thinking: true } }),
   });
 
   let answer = "";

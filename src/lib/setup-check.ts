@@ -200,9 +200,10 @@ export function imageEngineStatus(env: Record<string, string | undefined> = proc
 }
 
 /**
- * Makes the two-model setup visible in `/api/status?setup=1`: normal answers
- * use NVIDIA_MODEL; attached pictures use NVIDIA_VISION_MODEL. This is a
- * configuration report, not another network request.
+ * Reports how attached pictures are read in `/api/status?setup=1`.
+ * The default model reads images natively with the same NVIDIA_API_KEY used by
+ * text and Fast mode; the optional NVIDIA_VISION_MODEL is only a fallback for a
+ * text-only custom main model. This is a configuration report, not a request.
  */
 export function pictureReaderStatus(env: Record<string, string | undefined> = process.env): SetupCheck {
   const provider = resolveAiSettings(env);
@@ -227,14 +228,13 @@ export function pictureReaderStatus(env: Record<string, string | undefined> = pr
     return {
       name,
       ok: true,
-      detail: `Off (NVIDIA_VISION_MODEL=off). Normal answers still use ${nvidia.model}.`,
+      detail: `Natively handled by ${nvidia.model} using NVIDIA_API_KEY (one key for text, fast and pictures).`,
     };
   }
-  const keyNote = (env.NVIDIA_VISION_API_KEY ?? "").trim() ? "separate vision key" : "NVIDIA_API_KEY";
   return {
     name,
     ok: true,
-    detail: `Using ${nvidia.visionModel} for pictures (thinking off, ${keyNote}); normal answers use ${nvidia.model}.`,
+    detail: `Using ${nvidia.visionModel} for pictures with NVIDIA_API_KEY; normal answers use ${nvidia.model}.`,
   };
 }
 

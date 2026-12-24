@@ -369,7 +369,8 @@ export const POST = withApi(async (request: Request) => {
       let raw = resumedAssistant?.content ?? "";
       let sentText = raw;
       let receivedAny = Boolean(raw);
-      const gate = new LeadingCleanGate();
+      // Fast mode streams from the very first byte — no first-sentence buffer.
+      const gate = answerMode === "fast" ? null : new LeadingCleanGate();
 
       // The "waking" status means true silence — no bytes from the model at
       // all. The model normally reasons (streams hidden reasoning) before
@@ -845,8 +846,8 @@ export const POST = withApi(async (request: Request) => {
         // aborted. Treat that as interruption, never as a completed answer.
         if (signal.aborted) throw interruptedError();
 
-        // Release the first-sentence buffer (empty for file-by-file coding tasks).
-        const held = gate.flush();
+        // Release the first-sentence buffer (empty for fast / file-by-file coding tasks).
+        const held = gate?.flush();
         if (held) {
           sentText += held;
           sse.send("token", { text: held });

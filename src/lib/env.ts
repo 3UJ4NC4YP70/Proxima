@@ -38,8 +38,11 @@ const serverSchema = z.object({
   // Phase 6: NVIDIA NIM. Optional here so setup/diagnostics can report clearly.
   NVIDIA_API_KEY: z.string().min(10, "copy the API key from build.nvidia.com").optional(),
   NVIDIA_MODEL: z.string().optional(),
+  NVIDIA_FAST_MODEL: z.string().optional(),
+  NVIDIA_VISION_MODEL: z.string().optional(),
   NVIDIA_MAX_TOKENS: z.coerce.number().int().min(256).max(65_536).optional(),
   NVIDIA_ENABLE_THINKING: z.enum(["true", "false"]).optional(),
+  NVIDIA_REASONING_BUDGET: z.coerce.number().int().min(128).max(131_072).optional(),
   NVIDIA_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).optional(),
   ALLOWED_ORIGINS: z.string().optional(),
 });

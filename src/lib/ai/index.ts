@@ -47,19 +47,16 @@ function cacheKey(mode?: ChatMode): string {
     mode === "coding" ? "coding" : "other",
     openRouterConfigured() ? "openrouter-key:yes" : "openrouter-key:no",
     nvidia.model,
+    nvidia.fastModel,
     nvidia.visionModel,
     nvidia.baseURL,
     String(nvidia.maxTokens),
     String(nvidia.enableThinking),
+    String(nvidia.reasoningBudget),
     String(nvidia.firstTokenTimeoutMs),
     String(openRouterFirstTokenTimeoutMs()),
-    // Never put the key itself in a string that could end up in a log. "separate"
-    // (not just "yes") matters: adding a vision key must bust the cache even
-    // though the shared fallback made visionApiKey truthy all along.
+    // Never put the key itself in a string that could end up in a log.
     nvidiaConfigured() ? "nvidia-key:yes" : "nvidia-key:no",
-    nvidia.visionApiKey && nvidia.visionApiKey !== nvidia.apiKey
-      ? "vision-key:separate"
-      : "vision-key:shared",
   ].join("|");
 }
 

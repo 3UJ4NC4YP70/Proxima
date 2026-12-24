@@ -113,12 +113,11 @@ the source by URL.
 
 ## Let the chat _see_ pictures
 
-Attached pictures always reach the AI. The default answering model is text-only,
-so Proxima first has `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` read the
-picture — OCR, screenshots, UI state, charts and tables — and passes its
-description to the main model. The reader runs with private thinking **off** so
-the description arrives quickly and its token budget is spent on observations.
-No configuration is required.
+Attached pictures go straight to the AI. The default model,
+`nvidia/nemotron-3.5-super-vl-120b-a12b`, reads images natively — OCR,
+screenshots, UI state, charts, tables and document page images — in the same
+request that writes the answer, using the one `NVIDIA_API_KEY`. No second model,
+separate key or extra description step is needed.
 
 For follow-up questions, the app sends the pictures from the most recent
 image-bearing user turn in the current conversation's recent history window to
@@ -132,20 +131,19 @@ Temporary chat keeps the conversation and image references only in the browser;
 existing picture uploads themselves are still stored in the account's image
 library and can be deleted from the studio. Guests cannot attach pictures.
 
-To change or disable the reader:
+If you switch `NVIDIA_MODEL` to a text-only model, you can optionally keep a
+picture reader (still on the same `NVIDIA_API_KEY`):
 
 ```bash
-# Older Llama vision reader (no reasoning model; can be slower on OCR):
-NVIDIA_VISION_MODEL="meta/llama-3.2-90b-vision-instruct"
-# Smaller/faster Llama reader (less accurate on small text):
-NVIDIA_VISION_MODEL="meta/llama-3.2-11b-vision-instruct"
-# Turn the reader off; the AI will honestly ask you to describe the picture:
+NVIDIA_VISION_MODEL="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+# Turn the fallback reader off (default):
 NVIDIA_VISION_MODEL="off"
 ```
 
-You can also put a vision model in `NVIDIA_MODEL` and the picture is sent to it
-directly. Omni, "vision", "vl", "llava" and similar names are recognised
-automatically; add `NVIDIA_VISION="true"` for a model whose name does not say so.
+Omni, "vision", "vl" and "llava" model names are recognised automatically for
+native image passing; add `NVIDIA_VISION="true"` for a model whose name does
+not say so. NVIDIA's chat endpoint takes images, not raw PDF files — attach a
+screenshot or page image for a PDF.
 
 ## Limits
 

@@ -5,6 +5,7 @@
 */
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_NVIDIA_FAST_MODEL,
   DEFAULT_NVIDIA_MAX_TOKENS,
   DEFAULT_NVIDIA_MODEL,
   DEFAULT_NVIDIA_VISION_MODEL,
@@ -43,25 +44,29 @@ describe("resolveNvidiaSettings", () => {
     expect(settings.model).toBe(DEFAULT_NVIDIA_MODEL);
     expect(settings.maxTokens).toBe(DEFAULT_NVIDIA_MAX_TOKENS);
     expect(settings.enableThinking).toBe(true);
-    expect(settings.reasoningBudget).toBe(4096);
+    expect(settings.reasoningBudget).toBe(2048);
     expect(settings.baseURL).toBe("https://integrate.api.nvidia.com/v1");
     expect(settings.firstTokenTimeoutMs).toBe(45_000);
     expect(settings.visionModel).toBe(DEFAULT_NVIDIA_VISION_MODEL);
-    // One key normally covers both models.
-    expect(settings.visionApiKey).toBe("nvapi-abc");
+    expect(settings.fastModel).toBe(DEFAULT_NVIDIA_FAST_MODEL);
+    // One key covers text, Fast mode and pictures. Extra legacy keys are ignored.
+    expect(
+      resolveNvidiaSettings({
+        NVIDIA_API_KEY: "nvapi-one",
+        NVIDIA_VISION_API_KEY: "nvapi-old-separate",
+      }).apiKey,
+    ).toBe("nvapi-one");
   });
 
-  it("can use a different key for the picture reader", () => {
-    const separate = resolveNvidiaSettings({
-      NVIDIA_API_KEY: "nvapi-normal",
-      NVIDIA_VISION_API_KEY: "nvapi-vision",
-    });
-    expect(separate.apiKey).toBe("nvapi-normal");
-    expect(separate.visionApiKey).toBe("nvapi-vision");
-    // An empty/whitespace vision key falls back to the normal key.
+  it("can disable or override the fast model", () => {
+    expect(resolveNvidiaSettings({ NVIDIA_FAST_MODEL: "off" }).fastModel).toBe("");
+    expect(resolveNvidiaSettings({ NVIDIA_FAST_MODEL: "nvidia/custom-fast" }).fastModel).toBe(
+      "nvidia/custom-fast",
+    );
     expect(
-      resolveNvidiaSettings({ NVIDIA_API_KEY: "nvapi-normal", NVIDIA_VISION_API_KEY: " " }).visionApiKey,
-    ).toBe("nvapi-normal");
+      resolveNvidiaSettings({ NVIDIA_MODEL: "nvidia/same", NVIDIA_FAST_MODEL: "nvidia/same" })
+        .fastModel,
+    ).toBe("");
   });
 
   it("can read pictures with a different vision model, or turn the reader off", () => {

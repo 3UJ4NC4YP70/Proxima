@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAT_MODES,
+  EFFORT_BUDGETS,
   DEFAULT_CHAT_MODE,
   isChatMode,
   MODE_CONFIG,
@@ -45,10 +46,19 @@ describe("answer modes", () => {
   it("gives fast mode less room and no private thinking", () => {
     const fast = modeModelSettings("fast");
     expect(fast.thinking).toBe(false);
-    expect(fast.maxTokens).toBe(1024);
+    expect(fast.maxTokens).toBe(768);
+    expect(MODE_CONFIG.fast.waiting).toBe("Replying");
     expect(fast.historyLimit).toBeLessThan(modeModelSettings("thinking").historyLimit);
     expect(modeModelSettings("thinking").thinking).toBe(true);
+    expect(modeModelSettings("thinking").maxTokens).toBe(16_384);
     expect(modeModelSettings("coding").thinking).toBe(false);
+  });
+
+  it("scales Low / Medium / High thinking effort distinctly", () => {
+    expect(EFFORT_BUDGETS.low).toBeLessThan(EFFORT_BUDGETS.medium);
+    expect(EFFORT_BUDGETS.medium).toBeLessThan(EFFORT_BUDGETS.high);
+    // Even High effort must leave room for the visible answer.
+    expect(EFFORT_BUDGETS.high).toBeLessThan(modeModelSettings("thinking").maxTokens);
   });
 
   it("reserves coding mode's output budget for complete source files", () => {
@@ -61,7 +71,7 @@ describe("answer modes", () => {
 
   it("never exceeds the environment's token ceiling", () => {
     expect(modeModelSettings("coding", 2048).maxTokens).toBe(2048);
-    expect(modeModelSettings("fast", 8000).maxTokens).toBe(1024);
+    expect(modeModelSettings("fast", 8000).maxTokens).toBe(768);
     // A tiny ceiling still leaves enough for a real answer.
     expect(modeModelSettings("fast", 10).maxTokens).toBe(256);
   });

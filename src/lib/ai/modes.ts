@@ -56,7 +56,9 @@ export const MODE_CONFIG: Record<ChatMode, ModeConfig> = {
     thinking: true,
     temperature: 0.7,
     topP: 0.95,
-    maxTokens: 4096,
+    // Reasoning and the answer share this budget. Keep it generous so even
+    // High effort can think deeply and still leave room for a complete answer.
+    maxTokens: 16_384,
     historyLimit: 20,
   },
 
@@ -64,12 +66,12 @@ export const MODE_CONFIG: Record<ChatMode, ModeConfig> = {
     id: "fast",
     label: "Fast",
     summary: "Shortest useful answer",
-    waiting: "Thinking",
+    waiting: "Replying",
     thinking: false,
-    temperature: 0.4,
+    temperature: 0.3,
     topP: 0.9,
-    maxTokens: 1024,
-    historyLimit: 12,
+    maxTokens: 768,
+    historyLimit: 6,
   },
 
   coding: {
@@ -95,7 +97,7 @@ export const MODE_CONFIG: Record<ChatMode, ModeConfig> = {
     thinking: true,
     temperature: 0.4,
     topP: 0.95,
-    maxTokens: 6144,
+    maxTokens: 16_384,
     historyLimit: 20,
   },
 };
@@ -105,23 +107,32 @@ export const MODE_LIST: ModeConfig[] = CHAT_MODES.map((mode) => MODE_CONFIG[mode
 
 /**
  * Thinking effort for the reasoning modes — the Claude-style low/medium/high
- * control. Each level is a hidden-reasoning token budget (the NIM
- * `reasoning_budget` parameter): low answers almost immediately, high trades
- * time for a more careful thought. Fast and Coding never reason, so they
- * never send an effort.
+ * control. Fast and Coding never reason, so they never send an effort.
+ *
+ * Two NVIDIA controls implement these levels, chosen per model in
+ * `providers/nvidia.ts`:
+ *   - `reasoning_effort` (Nemotron 3.5 Super VL): native low / medium / high.
+ *   - `reasoning_budget` (Lightning / Omni): hidden-reasoning token budgets
+ *     below, capped so reasoning can never consume the whole output budget and
+ *     leave the answer empty.
  */
 export const THINKING_EFFORTS = ["low", "medium", "high"] as const;
 export type ThinkingEffort = (typeof THINKING_EFFORTS)[number];
 export const DEFAULT_THINKING_EFFORT: ThinkingEffort = "medium";
 export const EFFORT_BUDGETS: Record<ThinkingEffort, number> = {
-  low: 1_024,
-  medium: 4_096,
-  high: 16_384,
+  low: 512,
+  medium: 2_048,
+  high: 8_192,
 };
 export const EFFORT_LABELS: Record<ThinkingEffort, string> = {
   low: "Low",
   medium: "Medium",
   high: "High",
+};
+export const EFFORT_HINTS: Record<ThinkingEffort, string> = {
+  low: "Quick thought, fastest answer.",
+  medium: "Balanced reasoning and speed.",
+  high: "Deep reasoning for hard problems.",
 };
 
 export function isThinkingEffort(value: unknown): value is ThinkingEffort {

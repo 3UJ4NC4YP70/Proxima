@@ -36,7 +36,7 @@ npm run ai:check
 This sends one tiny streamed request through the same code path and prints:
 
 ```
-Model:  nvidia/nemotron-3.5-lightning-30b-a3b
+Model:  nvidia/nemotron-3.5-super-vl-120b-a12b
 Base:   https://integrate.api.nvidia.com/v1
 Sending one streamed test message…
 
@@ -58,11 +58,12 @@ curl -sS https://integrate.api.nvidia.com/v1/chat/completions \
   -H "Authorization: Bearer $NVIDIA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "messages": [{"role":"user","content":"Write a limerick about GPU computing."}],
     "temperature": 1,
     "top_p": 0.95,
     "max_tokens": 256,
+    "reasoning_effort": "low",
     "chat_template_kwargs": {"enable_thinking": true},
     "stream": false
   }'
@@ -75,14 +76,14 @@ A `401` means the key is wrong; a `404` means the model name is wrong.
 | Variable                 | Default                                    | What it does                                                |
 | ------------------------ | ------------------------------------------ | ----------------------------------------------------------- |
 | `AI_PROVIDER`            | `nvidia`                                   | `nvidia` or `mock`                                          |
-| `NVIDIA_API_KEY`         | —                                          | Your key. Server only.                                      |
-| `OPENROUTER_API_KEY`     | —                                          | Enables OpenRouter for Coding mode. Server only.            |
-| `NVIDIA_VISION_API_KEY`  | —                                          | Optional: the picture reader's key on a second account.     |
-| `NVIDIA_MODEL`           | `nvidia/nemotron-3.5-lightning-30b-a3b`        | Which model answers                                         |
-| `NVIDIA_VISION_MODEL`    | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Reads attached pictures (OCR, screenshots, charts) for a text-only main model. `off` disables |
+| `NVIDIA_API_KEY`         | —                                          | The ONE key for text, Fast mode, thinking and pictures. Server only. |
+| `OPENROUTER_API_KEY`     | —                                          | Optional: enables OpenRouter for Coding mode. Server only.  |
+| `NVIDIA_MODEL`           | `nvidia/nemotron-3.5-super-vl-120b-a12b`   | Main model: reads text, images, document pages and video    |
+| `NVIDIA_FAST_MODEL`      | `nvidia/nemotron-3.5-lightning-30b-a3b`    | Compact text model used by Fast mode (`off` disables)       |
+| `NVIDIA_VISION_MODEL`    | `off`                                      | Optional fallback reader only when `NVIDIA_MODEL` is text-only |
 | `NVIDIA_MAX_TOKENS`      | `16384`                                    | Ceiling for one answer, including reasoning                 |
 | `NVIDIA_ENABLE_THINKING` | `true`                                     | Let the model reason privately (`chat_template_kwargs`)     |
-| `NVIDIA_REASONING_BUDGET`| `4096`                                    | Cap on hidden reasoning tokens per answer, so the first visible word arrives quickly |
+| `NVIDIA_REASONING_BUDGET`| `2048`                                    | Medium hidden-reasoning budget for budget-based models (Low = ¼, High = 4×) |
 | `NVIDIA_TIMEOUT_MS`      | `45000`                                    | How long to wait for NVIDIA to produce the first token (ms) |
 | `AI_TIMEOUT_MS`          | `110000`                                   | Total budget for non-coding replies                          |
 | `AI_CODING_TIMEOUT_MS`   | `290000`                                   | Per-request Coding deadline in ms (capped at 295000)         |
@@ -113,9 +114,8 @@ will not mix in another provider's answer; interrupted work can be resumed.
 OpenRouter's free endpoint can rate-limit requests or be unavailable, and
 NVIDIA may have a smaller per-call token limit. The access-controlled `GET /api/status?setup=1` reports
 whether the key is configured, not whether it or the quota works. OpenRouter
-receives the prompt and conversation context; attached pictures still use the
-separate NVIDIA vision reader if configured, otherwise the model is told it
-cannot see them.
+receives the prompt and conversation context; attached pictures are read with
+the same `NVIDIA_API_KEY` (via Super VL), so coding requests can see screenshots.
 
 65,536 is the requested **per-call ceiling**, not a guaranteed response length.
 The default Coding deadline is 290 seconds per request and this route requests a
@@ -142,31 +142,46 @@ activity by default; OpenRouter's SSE keep-alive comments alone do not reset thi
 limit. A saved chat can then retry from its last completed file. The overall request and hosting
 deadlines still apply, even if the model is actively generating.
 
-### The two-model setup (default)
+### One key, native multimodal reading
 
-Proxima uses two NVIDIA models, automatically:
+One `NVIDIA_API_KEY` powers every role — no second key, no separate vision
+account, and no two-step picture description:
 
 | Role | Default model | Setting |
 | --- | --- | --- |
-| Normal answers (text, analysis, code without OpenRouter) | `nvidia/nemotron-3.5-lightning-30b-a3b` | `NVIDIA_MODEL` |
-| Reading attached pictures (OCR, screenshots, charts) | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | `NVIDIA_VISION_MODEL` |
+| Thinking / Analyze, text, code and all picture reading | `nvidia/nemotron-3.5-super-vl-120b-a12b` | `NVIDIA_MODEL` |
+| Fast mode (text-only questions) | `nvidia/nemotron-3.5-lightning-30b-a3b` | `NVIDIA_FAST_MODEL` |
 
-A message with a picture calls the Omni reader first (thinking off,
-2048-token observation), then the normal model answers with that observation.
-For follow-ups, the latest image-bearing user turn within the recent history
-window is also sent to the reader, even when the new message has no attachment.
-This can add latency and provider usage; attaching a new picture replaces that
-context. When the reader or a picture is unavailable, visual details cannot be
-reliably answered. `/api/status?setup=1` now shows a
-**Picture reader** line with both model ids, so you can confirm the deployment
-without sending a picture.
+Nemotron 3.5 Super VL accepts images inline (`image_url` data URLs), so
+attached PNG/JPEG/WebP screenshots, charts, tables, OCR and document page
+images go straight into the same chat request. Text and code files are sent
+inline with the message. NVIDIA's chat endpoint accepts images rather than raw
+PDF bytes, so attach a page image or screenshot for a PDF. When the active
+model is text-only and `NVIDIA_VISION_MODEL` is set explicitly, Proxima still
+falls back to a separate reader using the same `NVIDIA_API_KEY`.
 
-The two models can sit on different NVIDIA accounts. Set
-`NVIDIA_VISION_API_KEY` to the reader's key; `NVIDIA_API_KEY` keeps answering
-text. Leave it empty (or unset) and both roles share `NVIDIA_API_KEY`, so a
-single-account setup needs no change. The setup check reports
-`separate vision key` when the second key is in use; keys themselves are never
-returned, logged, or cached.
+Fast mode sends `reasoning_effort: "none"` and `enable_thinking: false`, uses
+the compact Lightning model for text-only questions, streams from the first
+byte without the first-sentence filler buffer, and keeps a short context window.
+Pictures in Fast mode stay on Super VL with reasoning off. If the fast model is
+not served by an endpoint, the request automatically retries on `NVIDIA_MODEL`.
+
+### Thinking effort: Low / Medium / High
+
+The effort picker in the mode menu maps to the active model's native control
+(`src/lib/ai/providers/nvidia.ts`):
+
+- **Super VL** (`reasoning_effort`): `low`, `medium`, `high` — no token budget
+  field is sent, because NVIDIA warns that budget caps can leave its answer
+  empty.
+- **Lightning / Omni** (`reasoning_budget`): 512 / 2,048 / 8,192 hidden
+  reasoning tokens, capped at 60% of the mode's `max_tokens` so reasoning can
+  never consume the whole output budget. When no effort is stored, the
+  configured `NVIDIA_REASONING_BUDGET` is used.
+
+Reasoning and the visible answer share `max_tokens`, so Thinking and Analyze
+have generous budgets (16,384 and 8,192) to make High effort actually deeper
+without starving the answer. Fast and Coding always disable reasoning.
 
 ## 4. Reasoning is private
 

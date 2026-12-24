@@ -1,0 +1,132 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+import { act, render } from "@testing-library/react";
+import { useEffect, useLayoutEffect } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ConversationState, UiMessage } from "@/lib/chat/client/chat-state";
+import { MessageList } from "./message-list";
+
+// A child layout/passive effect pair brackets the parent's commit phase:
+// all layout effects run before any passive effects in a React commit.
+let inCommitPhase = false;
+let commitHeightReads = 0;
+
+vi.mock("./message-item", () => ({
+  MessageItem: () => {
+    useLayoutEffect(() => {
+      inCommitPhase = true;
+    });
+    useEffect(() => {
+      inCommitPhase = false;
+    });
+    return null;
+  },
+}));
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: (options: { count: number }) => ({
+    getTotalSize: () => options.count * 100,
+    getVirtualItems: () =>
+      Array.from({ length: options.count }, (_, index) => ({
+        index,
+        key: index,
+        start: index * 100,
+      })),
+    measureElement: () => {},
+  }),
+}));
+
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+
+const msg = (id: string, content: string): UiMessage => ({
+  id,
+  clientKey: id,
+  role: "assistant",
+  content,
+  attachments: null,
+  latencyMs: null,
+  complete: true,
+  createdAt: "2026-11-19T10:00:00.000Z",
+});
+
+const conv = (messages: UiMessage[]): ConversationState => ({
+  messages,
+  hasMore: true,
+  nextBefore: "older",
+  status: "ready",
+  loadingOlder: false,
+});
+
+describe("<MessageList /> scroll anchoring", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps the reading position when older messages are prepended while scrolled up", () => {
+    let height = 1000;
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => {
+        if (inCommitPhase) commitHeightReads++;
+        return height;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 500,
+    });
+    commitHeightReads = 0;
+
+    const onLoadOlder = vi.fn();
+    const { container, rerender } = render(
+      <MessageList
+        conversation={conv([msg("m2", "Second"), msg("m3", "Third")])}
+        onRetry={() => {}}
+        onLoadOlder={onLoadOlder}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    const scroller = container.querySelector('[aria-label="Conversation"]')!;
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 200 });
+
+    act(() => {
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    expect(onLoadOlder).toHaveBeenCalled();
+
+    // Older page arrives: content grows by 400px above the current position.
+    height = 1400;
+    rerender(
+      <MessageList
+        conversation={conv([msg("m1", "First"), msg("m2", "Second"), msg("m3", "Third")])}
+        onRetry={() => {}}
+        onLoadOlder={onLoadOlder}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(600);
+
+    // 30 streamed token updates on the same conversation must not force a
+    // synchronous layout read during React's commit phase.
+    const before = commitHeightReads;
+    for (let i = 0; i < 30; i++) {
+      rerender(
+        <MessageList
+          conversation={conv([
+            msg("m1", "First"),
+            msg("m2", "Second"),
+            msg("m3", "Third" + "a".repeat(i + 1)),
+          ])}
+          onRetry={() => {}}
+          onLoadOlder={onLoadOlder}
+          canRetry
+          pinSignal={0}
+        />,
+      );
+    }
+    expect(commitHeightReads - before).toBe(0);
+  });
+});

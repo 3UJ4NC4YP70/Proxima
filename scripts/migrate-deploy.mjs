@@ -25,7 +25,7 @@ import { spawnSync } from "node:child_process";
 import { config } from "dotenv";
 import {
   failedMigrationFromOutput,
-  isOrphanedFailedMigration,
+  isTombstoneMigration,
   localMigrationNames,
 } from "./migrate-recovery.mjs";
 
@@ -180,19 +180,19 @@ let result = runPrisma(["migrate", "deploy"]);
 echo(result);
 
 /*
- * P3009: a failed migration row left behind by an ad-hoc/renamed migration
- * blocks every later `prisma migrate deploy`. If the name isn't one of our
- * repository's migrations, mark that orphaned row as applied (its intended
- * schema is covered by the migrations we do ship) and retry once.
+ * P3009: a failed migration row in `_prisma_migrations` blocks every later
+ * `prisma migrate deploy`. Only an explicit tombstone migration (a local
+ * migration folder with no SQL) may be marked applied automatically; any
+ * failed migration containing real SQL still fails loudly for manual review.
  */
 if (result.status !== 0 && !result.error) {
   const failed = failedMigrationFromOutput(`${result.stdout ?? ""}${result.stderr ?? ""}`);
-  if (failed && isOrphanedFailedMigration(failed, localMigrationNames())) {
+  if (failed && isTombstoneMigration(failed, localMigrationNames())) {
     console.log("");
     statusLine(
       yellow("↻ RECOVER"),
       "Database",
-      yellow(`Resolving orphaned failed migration \`${failed}\``),
+      yellow(`Resolving tombstoned failed migration \`${failed}\``),
     );
     const resolved = runPrisma(["migrate", "resolve", "--applied", failed]);
     echo(resolved);

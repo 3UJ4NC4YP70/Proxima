@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   failedMigrationFromOutput,
-  isOrphanedFailedMigration,
+  isTombstoneMigration,
   localMigrationNames,
 } from "../../scripts/migrate-recovery.mjs";
 
@@ -52,15 +52,16 @@ describe("migrate-deploy P3009 recovery", () => {
     expect(failedMigrationFromOutput("")).toBeNull();
   });
 
-  it("only auto-resolves failed migrations that are not in prisma/migrations", () => {
+  it("auto-resolves only explicit no-SQL tombstone migrations", () => {
     const local = localMigrationNames();
-    expect(local.has("20261224160000_signup_terms")).toBe(true);
-    expect(isOrphanedFailedMigration("20261224000000_terms_accepted", local)).toBe(true);
-    expect(isOrphanedFailedMigration("20261224160000_signup_terms", local)).toBe(false);
-    expect(isOrphanedFailedMigration(null, local)).toBe(false);
+    expect(isTombstoneMigration("20261224000000_terms_accepted", local)).toBe(true);
+    expect(isTombstoneMigration("20261224160000_signup_terms", local)).toBe(false);
+    expect(isTombstoneMigration("20261224999999_does_not_exist", local)).toBe(false);
+    expect(isTombstoneMigration(null, local)).toBe(false);
+    expect(isTombstoneMigration("../etc/passwd", local)).toBe(false);
   });
 
-  it("resolves an orphaned failed migration and retries once", () => {
+  it("resolves a tombstoned failed migration and retries once", () => {
     const { dir, log } = withFakePrisma(
       `#!/bin/sh
 echo "$*" >> "$LOG"
@@ -77,7 +78,7 @@ esac
       P3009,
     );
     const out = runDeploy(dir, log);
-    expect(out).toContain("Resolving orphaned failed migration `20261224000000_terms_accepted`");
+    expect(out).toContain("Resolving tombstoned failed migration `20261224000000_terms_accepted`");
     expect(out).toContain("Migrations applied — database is up to date");
     expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
       "prisma migrate deploy",
@@ -86,7 +87,7 @@ esac
     ]);
   });
 
-  it("does not auto-resolve a failed migration owned by this repository", () => {
+  it("does not auto-resolve a failed migration containing real SQL", () => {
     const { dir, log } = withFakePrisma(
       `#!/bin/sh
 echo "$*" >> "$LOG"

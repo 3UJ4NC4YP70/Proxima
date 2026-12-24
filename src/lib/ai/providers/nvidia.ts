@@ -6,7 +6,7 @@
 import "server-only";
 import OpenAI from "openai";
 import { hasUnclosedCodeFence } from "@/lib/chat/client/markdown-blocks";
-import { EFFORT_BUDGETS, modeModelSettings, resolveChatMode } from "../modes";
+import { DEFAULT_THINKING_EFFORT, EFFORT_BUDGETS, modeModelSettings, resolveChatMode } from "../modes";
 import { buildMessages, SYSTEM_PROMPT } from "../prompt";
 import { resolveNvidiaSettings, type NvidiaSettings } from "../settings";
 import { AiProviderError, type AiDelta, type AiImage, type AiProvider, type AiRequest } from "../types";
@@ -28,10 +28,44 @@ import { AiProviderError, type AiDelta, type AiImage, type AiProvider, type AiRe
 
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 
-/** Extra body field NVIDIA uses to switch "thinking" on for Nemotron. */
-type ChatTemplateKwargs = {
-  chat_template_kwargs?: { enable_thinking?: boolean; reasoning_budget?: number };
+/** Extra body fields NVIDIA uses to control reasoning per model. */
+type ReasoningBody = {
+  reasoning_effort?: "none" | "low" | "medium" | "high";
+  reasoning_budget?: number;
+  chat_template_kwargs?: {
+    enable_thinking?: boolean;
+    reasoning_budget?: number;
+  };
 };
+
+export type ReasoningStyle = "effort" | "budget";
+
+/**
+ * Which reasoning control does this NVIDIA model expose?
+ *
+ * Nemotron 3.5 Super VL uses `reasoning_effort` (none / low / medium / high)
+ * natively. `thinking_token_budget` / hard token caps are known to leave its
+ * content empty, so we never send a token budget to it. Nemotron Lightning and
+ * Omni use `enable_thinking` + `reasoning_budget` instead.
+ *
+ * Override with NVIDIA_REASONING_STYLE=effort|budget if NVIDIA publishes a new
+ * model whose control this guess gets wrong.
+ */
+export function reasoningStyle(
+  model: string,
+  env: Record<string, string | undefined> = process.env,
+): ReasoningStyle {
+  const flag = (env.NVIDIA_REASONING_STYLE ?? "").trim().toLowerCase();
+  if (flag === "effort" || flag === "budget") return flag;
+  return /super.*vl/i.test(model) ? "effort" : "budget";
+}
+
+/** Maps Proxima's Low / Medium / High effort to Super VL's native reasoning levels. */
+export const EFFORT_REASONING_LEVELS = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
 
 export type VisionRead = {
   images: AiImage[];
@@ -46,7 +80,7 @@ export type NvidiaOptions = {
   /** OpenRouter uses the same streaming API but different reasoning options. */
   protocol?: "nvidia" | "openrouter";
   visionBaseURL?: string;
-  /** Separate client for the picture reader (tests, or a different account). */
+  /** Separate client for the optional picture reader (tests). */
   visionClient?: OpenAI;
   settings?: Partial<NvidiaSettings>;
   /** Injected in tests so no network call is made. */
@@ -66,10 +100,9 @@ export function nvidiaConfigured(env: Record<string, string | undefined> = proce
  *
  * NVIDIA_VISION=true / false overrides the guess. Otherwise the model name is
  * checked, so switching NVIDIA_MODEL to a vision model turns attachments on
- * without any other change. The default answering model is text-only, so the
- * chat tells people to describe the picture instead of silently ignoring it.
- * "omni" matters too: Nemotron 3 Nano Omni sees images without "vision" or
- * "vl" in its name.
+ * without any other change. The default model (Nemotron 3.5 Super VL) sees
+ * pictures natively. "omni" matters too: Nemotron 3 Nano Omni sees images
+ * without "vision" or "vl" in its name.
  */
 export function supportsVision(
   model: string,
@@ -120,13 +153,12 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     return client;
   };
 
-  // The normal and vision models may use different NVIDIA accounts/keys. Use
-  // options.client when a test injects one; otherwise create a client with the
-  // separate vision key (which falls back to the main key when not set).
+  // The optional picture reader (for text-only main models) shares the one
+  // NVIDIA_API_KEY. Use options.client when a test injects one.
   let visionClient = options.visionClient ?? options.client;
   const getVisionClient = () => {
     visionClient ??= new OpenAI({
-      apiKey: settings.visionApiKey,
+      apiKey: settings.apiKey,
       baseURL: options.visionBaseURL ?? settings.baseURL,
       timeout: 90_000,
       maxRetries: 0,
@@ -156,28 +188,68 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       !isOpenRouter && mode === "coding" ? Math.min(settings.maxTokens, 16_384) : settings.maxTokens;
     const tuning = modeModelSettings(mode, ceiling);
     const pictures = request.images ?? [];
-    const directVision = isOpenRouter ? false : supportsVision(settings.model);
-    const model = settings.model;
+    const effort = request.effort ?? DEFAULT_THINKING_EFFORT;
+    const desiredBudget = request.effort ? EFFORT_BUDGETS[effort] : settings.reasoningBudget;
+
+    // Fast mode uses the compact text model for text-only questions so the
+    // first word arrives quickly. Pictures always go to the native vision model
+    // (Super VL) so every mode can read attachments with the one NVIDIA key.
+    const fastCandidate =
+      !isOpenRouter &&
+      mode === "fast" &&
+      pictures.length === 0 &&
+      settings.fastModel &&
+      settings.fastModel !== settings.model
+        ? settings.fastModel
+        : "";
+    let model = fastCandidate || settings.model;
+    let usedFastModel = Boolean(fastCandidate);
+
+    type ModelParams = {
+      directVision: boolean;
+      useThinking: boolean;
+      style: ReasoningStyle;
+      budget: number;
+    };
+    const modelParams = (candidate: string): ModelParams => {
+      const directVision = isOpenRouter ? false : supportsVision(candidate);
+      // The chat-template thinking flag belongs to Nemotron/Omni. A non-Nemotron
+      // vision model (Llama 3.2 Vision, Pixtral, …) may reject an unknown field.
+      const thinkingCapable = /(nemotron|omni)/i.test(candidate);
+      return {
+        directVision,
+        useThinking:
+          settings.enableThinking && tuning.thinking && (!directVision || thinkingCapable),
+        style: reasoningStyle(candidate),
+        // Never let reasoning consume the whole output budget: that ends the
+        // stream with `finish_reason: "length"` and no visible answer.
+        budget: Math.max(256, Math.min(desiredBudget, Math.floor(tuning.maxTokens * 0.6))),
+      };
+    };
+    let params = modelParams(model);
+
     let message = request.message;
     let promptImages = pictures;
     /*
-     * The default Nemotron model is text-only. Rather than telling someone
-     * "I can't see images", let a vision model read the picture first and pass
-     * its observations to the main model. If the vision model is unavailable,
-     * we keep the honest note instead of failing the whole reply.
+     * When the active model can't see pictures, let a vision model read them
+     * first and pass its observations to the answering model. The default
+     * model sees pictures natively, so this extra step is normally skipped.
+     * If the reader is unavailable, we keep the honest note instead of failing
+     * the whole reply.
      */
+    const readerModel =
+      settings.visionModel || (isOpenRouter && supportsVision(settings.model) ? settings.model : "");
     if (
       pictures.length > 0 &&
-      !directVision &&
-      (!isOpenRouter || settings.visionApiKey || options.visionClient) &&
-      settings.visionModel &&
-      settings.visionModel !== model
+      !params.directVision &&
+      readerModel &&
+      readerModel !== model
     ) {
       try {
         const description = await describeImages(getVisionClient(), {
           images: pictures,
           question: request.message,
-          model: settings.visionModel,
+          model: readerModel,
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
         });
         message = withImageDescription(request.message, description, pictures.length);
@@ -187,19 +259,13 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
         console.warn(`[nvidia] vision reader unavailable: ${(error as Error).message}`);
       }
     }
-    // The chat-template thinking flag belongs to Nemotron. A non-Nemotron
-    // vision model (Llama 3.2 Vision, Pixtral, …) may reject an unknown field,
-    // so only send it when the model understands it. Nemotron Omni supports
-    // reasoning over pictures, so it is allowed even in direct-vision mode.
-    const thinkingCapable = /(nemotron|omni)/i.test(model);
-    const useThinking = settings.enableThinking && tuning.thinking && (!directVision || thinkingCapable);
 
     const baseMessages = buildMessages({
       message,
       history: request.history,
       system: request.system ?? SYSTEM_PROMPT,
       images: promptImages,
-      attachImages: directVision,
+      attachImages: params.directVision,
       historyLimit: tuning.historyLimit,
     });
     let attemptMessages = baseMessages;
@@ -208,46 +274,68 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     let transientRetries = 0;
     const retryWait = options.retryWait ?? waitForRetry;
 
+    const reasoningFields = (thinking: boolean, p: ModelParams): ReasoningBody => {
+      if (!thinking) {
+        // Non-reasoning modes must disable thinking explicitly: omitting the
+        // flag leaves Nemotron's template on its default (thinking). Super VL
+        // also exposes `reasoning_effort: "none"` as its preferred off switch.
+        if (p.style === "effort")
+          return { reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false } };
+        // Non-Nemotron vision models may reject an unknown template kwarg.
+        if (!/(llama|pixtral|mistral|gemma|qwen)/i.test(model))
+          return { chat_template_kwargs: { enable_thinking: false } };
+        return {};
+      }
+      if (p.style === "effort") {
+        // Super VL's native low / medium / high effort. Never send a token
+        // budget to it: NVIDIA warns that budget caps can leave content empty.
+        return {
+          reasoning_effort: EFFORT_REASONING_LEVELS[effort],
+          chat_template_kwargs: { enable_thinking: true },
+        };
+      }
+      // Lightning documents a top-level `reasoning_budget`; Omni and other
+      // Nemotron chat templates read it from chat_template_kwargs.
+      return {
+        ...(/lightning/i.test(model) ? { reasoning_budget: p.budget } : {}),
+        chat_template_kwargs: { enable_thinking: true, reasoning_budget: p.budget },
+      };
+    };
+
+    const buildBody = (messages: ReturnType<typeof buildMessages>, thinking: boolean) => ({
+      model,
+      messages,
+      temperature: tuning.temperature,
+      top_p: tuning.topP,
+      max_tokens: tuning.maxTokens,
+      stream: true,
+      ...(isOpenRouter
+        ? { reasoning: { enabled: thinking } }
+        : reasoningFields(thinking, params)),
+    });
+
     // Keep the first attempt live. Buffer each continuation until it finishes
     // so a repeated prefix can be removed before it reaches the user.
     for (;;) {
       const buffering = continuations > 0;
-      const attemptThinking = useThinking && continuations === 0;
-      const body = {
-        model,
-        messages: attemptMessages,
-        temperature: tuning.temperature,
-        top_p: tuning.topP,
-        max_tokens: tuning.maxTokens,
-        stream: true,
-        // The two APIs use different flags for private reasoning.
-        ...(isOpenRouter
-          ? { reasoning: { enabled: attemptThinking } }
-          : attemptThinking
-            ? ({
-                chat_template_kwargs: {
-                  enable_thinking: true,
-                  // Bounds silent thinking so the answer starts streaming sooner.
-                  // An explicit per-request effort (low/medium/high) wins over
-                  // the configured default budget.
-                  reasoning_budget: request.effort
-                    ? EFFORT_BUDGETS[request.effort]
-                    : settings.reasoningBudget,
-                },
-              } satisfies ChatTemplateKwargs)
-            : // Non-reasoning modes must say so explicitly: omitting the flag
-              // leaves the template on its default (thinking) — that is how a
-              // "Fast" reply still arrived with a step-by-step trace.
-              ({
-                chat_template_kwargs: { enable_thinking: false },
-              } satisfies ChatTemplateKwargs)),
-      };
+      const attemptThinking = params.useThinking && continuations === 0;
+      const body = buildBody(attemptMessages, attemptThinking);
 
       let iterable: AsyncIterable<unknown>;
       try {
         iterable = await createStream(getClient(), body, request.signal);
       } catch (error) {
         if (request.signal.aborted) throw toProviderError(error, request.signal, providerName);
+        // If the optional fast model isn't served by this account/endpoint,
+        // fall back once to the main model rather than failing the reply.
+        const status = (error as { status?: unknown })?.status;
+        if (usedFastModel && (status === 400 || status === 404)) {
+          console.warn(`[nvidia] fast model ${model} unavailable; using ${settings.model}`);
+          model = settings.model;
+          usedFastModel = false;
+          params = modelParams(model);
+          continue;
+        }
         if (!isTransientNvidiaError(error) || transientRetries >= MAX_TRANSIENT_RETRIES) {
           throw toProviderError(error, request.signal, providerName);
         }
@@ -349,7 +437,9 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
 
   return {
     id: isOpenRouter ? "openrouter" : "nvidia",
-    label: `${providerName} (${settings.model})`, // modes are applied per request, not per provider
+    label: `${providerName} (${settings.model}${
+      settings.fastModel && !isOpenRouter ? `, fast: ${settings.fastModel}` : ""
+    })`, // modes are applied per request, not per provider
     stream,
 
     async ping(signal) {
@@ -536,8 +626,7 @@ const VISION_SYSTEM = [
 
 /**
  * Asks a vision model to read the pictures. Kept separate (and injectable) so
- * tests never need a network call. Uses NVIDIA_VISION_API_KEY when set, or the
- * main key when the two models share one account.
+ * tests never need a network call. Uses the one NVIDIA_API_KEY.
  */
 async function describeImagesWithModel(
   client: OpenAI,
@@ -561,8 +650,11 @@ async function describeImagesWithModel(
       // otherwise spend this whole budget thinking and return no content.
       max_tokens: 2048,
       stream: false,
-      ...(/omni/i.test(model)
-        ? ({ chat_template_kwargs: { enable_thinking: false } } satisfies ChatTemplateKwargs)
+      ...(/omni|super.*vl/i.test(model)
+        ? ({
+            reasoning_effort: "none",
+            chat_template_kwargs: { enable_thinking: false },
+          } satisfies ReasoningBody)
         : {}),
     } as never,
     { signal },

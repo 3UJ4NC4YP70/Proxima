@@ -102,7 +102,10 @@ export async function readAttachments(
       continue;
     }
     if (looksBinary(content)) {
-      problems.push({ name: file.name, reason: "isn't a text file (images/PDFs aren't supported yet)" });
+      problems.push({
+        name: file.name,
+        reason: "isn't a text file (attach pictures as images; for PDFs attach a page image)",
+      });
       continue;
     }
     accepted.push({

@@ -6,14 +6,22 @@
 // @vitest-environment node
 import type OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";
+import { EFFORT_BUDGETS } from "../modes";
 import { buildMessages, SYSTEM_PROMPT } from "../prompt";
-import { createNvidiaProvider, supportsVision, type VisionRead } from "./nvidia";
+import { createNvidiaProvider, reasoningStyle, supportsVision, type VisionRead } from "./nvidia";
 import type { AiDelta, AiImage } from "../types";
 
 /** A fake OpenAI client whose stream is the given chunks. */
 function setup(
   chunks: unknown[],
-  overrides: { enableThinking?: boolean; model?: string; visionModel?: string } = {},
+  overrides: {
+    enableThinking?: boolean;
+    model?: string;
+    fastModel?: string;
+    visionModel?: string;
+    reasoningBudget?: number;
+    maxTokens?: number;
+  } = {},
   describeImages?: (client: OpenAI, input: VisionRead) => Promise<string>,
 ) {
   let body: Record<string, unknown> | undefined;
@@ -29,9 +37,11 @@ function setup(
     settings: {
       apiKey: "nvapi-test",
       model: overrides.model ?? "nvidia/test-model",
+      fastModel: overrides.fastModel ?? "",
       visionModel: overrides.visionModel ?? "",
-      maxTokens: 2048,
+      maxTokens: overrides.maxTokens ?? 2048,
       enableThinking: overrides.enableThinking ?? true,
+      reasoningBudget: overrides.reasoningBudget ?? 2048,
       firstTokenTimeoutMs: 1000,
     },
     describeImages,
@@ -72,6 +82,17 @@ describe("supportsVision", () => {
   });
 });
 
+describe("reasoningStyle", () => {
+  it("uses native reasoning_effort for Super VL and token budgets for others", () => {
+    expect(reasoningStyle("nvidia/nemotron-3.5-super-vl-120b-a12b", {})).toBe("effort");
+    expect(reasoningStyle("nvidia/nemotron-3.5-lightning-30b-a3b", {})).toBe("budget");
+    expect(reasoningStyle("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", {})).toBe("budget");
+    expect(reasoningStyle("nvidia/nemotron-3.5-super-vl-120b-a12b", { NVIDIA_REASONING_STYLE: "budget" })).toBe(
+      "budget",
+    );
+  });
+});
+
 describe("NVIDIA provider", () => {
   it("sends the system prompt, history and the newest message", async () => {
     const { provider, body } = setup([chunk({ content: "ok" })]);
@@ -84,7 +105,8 @@ describe("NVIDIA provider", () => {
     expect(sent.temperature).toBe(0.7);
     expect(sent.top_p).toBe(0.95);
     expect(sent.max_tokens).toBe(2048);
-    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 4096 });
+    // Budget is capped at 60% of max_tokens (2048 here) so the answer isn't starved.
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 1228 });
 
     const messages = sent.messages as { role: string; content: string }[];
     expect(messages[0]).toEqual({ role: "system", content: SYSTEM_PROMPT });
@@ -148,19 +170,20 @@ describe("NVIDIA provider", () => {
   });
 
   it("honours a per-request thinking effort as the reasoning budget", async () => {
-    const low = setup([chunk({ content: "ok" })]);
-    await collect(low.provider.stream!({ ...request, effort: "low" }));
-    expect(low.body()!.chat_template_kwargs).toEqual({
-      enable_thinking: true,
-      reasoning_budget: 1024,
-    });
-
-    const high = setup([chunk({ content: "ok" })]);
-    await collect(high.provider.stream!({ ...request, effort: "high" }));
-    expect(high.body()!.chat_template_kwargs).toEqual({
-      enable_thinking: true,
-      reasoning_budget: 16384,
-    });
+    const budgets: number[] = [];
+    for (const effort of ["low", "medium", "high"] as const) {
+      const run = setup([chunk({ content: "ok" })], { maxTokens: 16_384 });
+      await collect(run.provider.stream!({ ...request, effort }));
+      expect(run.body()!.chat_template_kwargs).toEqual({
+        enable_thinking: true,
+        reasoning_budget: EFFORT_BUDGETS[effort],
+      });
+      budgets.push(EFFORT_BUDGETS[effort]);
+    }
+    expect(budgets[0]).toBeLessThan(budgets[1]!);
+    expect(budgets[1]).toBeLessThan(budgets[2]!);
+    // High effort must still leave room for the answer.
+    expect(budgets[2]).toBeLessThan(16_384);
   });
 
   it("fast mode turns private thinking off and shortens the answer", async () => {
@@ -168,10 +191,11 @@ describe("NVIDIA provider", () => {
     await collect(provider.stream!({ ...request, mode: "fast" }));
     const sent = body()!;
     expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
-    expect(sent.temperature).toBe(0.4);
-    expect(sent.max_tokens).toBe(1024);
-    // 12 turns of context instead of 20.
-    expect((sent.messages as unknown[]).length).toBeLessThanOrEqual(1 + 12 + 1);
+    expect(sent.reasoning_budget).toBeUndefined();
+    expect(sent.temperature).toBe(0.3);
+    expect(sent.max_tokens).toBe(768);
+    // 6 turns of context instead of 20.
+    expect((sent.messages as unknown[]).length).toBeLessThanOrEqual(1 + 6 + 1);
   });
 
   it("coding reserves its output budget while analyze mode still uses private thinking", async () => {
@@ -184,7 +208,7 @@ describe("NVIDIA provider", () => {
       const sent = body()!;
       expect(sent.chat_template_kwargs).toEqual(
         expectedThinking
-          ? { enable_thinking: true, reasoning_budget: 4096 }
+          ? { enable_thinking: true, reasoning_budget: 1228 }
           : { enable_thinking: false },
       );
       // Never above NVIDIA_MAX_TOKENS (2048 in these tests).
@@ -550,7 +574,7 @@ describe("NVIDIA provider", () => {
     expect(deltas).toEqual([{ type: "text", text: "ok" }]);
   });
 
-  it("sends image parts directly to a vision model with thinking explicitly off", async () => {
+  it("sends image parts directly to a non-Nemotron vision model without Nemotron-only fields", async () => {
     const images: AiImage[] = [
       { dataUrl: "data:image/png;base64,AAAA", mime: "image/png", width: 800, height: 600 },
     ];
@@ -567,7 +591,7 @@ describe("NVIDIA provider", () => {
 
     expect(describeImages).not.toHaveBeenCalled();
     const sent = body()!;
-    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
+    expect(sent.chat_template_kwargs).toBeUndefined();
     const newest = (sent.messages as { content: unknown }[]).at(-1)!;
     expect(Array.isArray(newest.content)).toBe(true);
     expect((newest.content as { type: string }[]).some((part) => part.type === "image_url")).toBe(true);
@@ -588,7 +612,7 @@ describe("NVIDIA provider", () => {
 
     expect(describeImages).not.toHaveBeenCalled();
     const sent = body()!;
-    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 4096 });
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_budget: 1228 });
     const newest = (sent.messages as { content: unknown }[]).at(-1)!;
     expect(Array.isArray(newest.content)).toBe(true);
     expect((newest.content as { type: string }[]).some((part) => part.type === "image_url")).toBe(true);
@@ -616,8 +640,7 @@ describe("NVIDIA provider", () => {
       visionClient,
       createStream: createStream as never,
       settings: {
-        apiKey: "nvapi-normal",
-        visionApiKey: "nvapi-vision",
+        apiKey: "nvapi-one",
         model: "nvidia/nemotron-3-ultra-550b-a55b",
         visionModel: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         maxTokens: 2048,
@@ -670,6 +693,118 @@ describe("NVIDIA provider", () => {
     expect(sent.stream).toBe(false);
     expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
     expect(visionOptions.signal.aborted).toBe(false);
+  });
+
+  it("maps Low / Medium / High to Super VL's native reasoning_effort without token budgets", async () => {
+    for (const [effort, expected] of [
+      ["low", "low"],
+      ["medium", "medium"],
+      ["high", "high"],
+    ] as const) {
+      const run = setup([chunk({ content: "ok" })], {
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      });
+      await collect(run.provider.stream!({ ...request, effort }));
+      const sent = run.body()!;
+      expect(sent.reasoning_effort).toBe(expected);
+      expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true });
+      expect(sent.reasoning_budget).toBeUndefined();
+      expect(sent.thinking_token_budget).toBeUndefined();
+    }
+  });
+
+  it("turns Super VL reasoning fully off in Fast and Coding modes", async () => {
+    for (const mode of ["fast", "coding"] as const) {
+      const run = setup([chunk({ content: "ok" })], {
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      });
+      await collect(run.provider.stream!({ ...request, mode, effort: "high" }));
+      const sent = run.body()!;
+      expect(sent.reasoning_effort).toBe("none");
+      expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
+      expect(sent.reasoning_budget).toBeUndefined();
+    }
+  });
+
+  it("reads attached images natively on Super VL with no second vision call", async () => {
+    const images: AiImage[] = [
+      { dataUrl: "data:image/jpeg;base64,AAAA", mime: "image/jpeg", width: 800, height: 600 },
+    ];
+    const describeImages = vi.fn();
+    const run = setup(
+      [chunk({ content: "The sign says STOP." })],
+      { model: "nvidia/nemotron-3.5-super-vl-120b-a12b" },
+      describeImages,
+    );
+
+    await collect(run.provider.stream!({ ...request, effort: "medium", images }));
+
+    expect(describeImages).not.toHaveBeenCalled();
+    const sent = run.body()!;
+    expect(sent.reasoning_effort).toBe("medium");
+    const newest = (sent.messages as { content: unknown }[]).at(-1)!;
+    expect(Array.isArray(newest.content)).toBe(true);
+    expect((newest.content as { type: string }[]).some((part) => part.type === "image_url")).toBe(true);
+  });
+
+  it("uses the compact fast model for text-only Fast requests but keeps Super VL for pictures", async () => {
+    const text = setup([chunk({ content: "quick" })], {
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      fastModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    });
+    await collect(text.provider.stream!({ ...request, mode: "fast" }));
+    expect(text.body()!.model).toBe("nvidia/nemotron-3.5-lightning-30b-a3b");
+    expect(text.body()!.chat_template_kwargs).toEqual({ enable_thinking: false });
+
+    const withPicture = setup([chunk({ content: "I see it." })], {
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      fastModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    });
+    await collect(
+      withPicture.provider.stream!({
+        ...request,
+        mode: "fast",
+        images: [{ dataUrl: "data:image/png;base64,AAAA", mime: "image/png", width: 10, height: 10 }],
+      }),
+    );
+    expect(withPicture.body()!.model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(withPicture.body()!.reasoning_effort).toBe("none");
+  });
+
+  it("falls back to the main model if the compact fast model is not served", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    let call = 0;
+    const createStream = vi.fn(async (_client: OpenAI, sent: unknown) => {
+      bodies.push(sent as Record<string, unknown>);
+      if (call++ === 0) {
+        const error = new Error("model not found") as Error & { status: number };
+        error.status = 404;
+        throw error;
+      }
+      return (async function* () {
+        yield chunk({ content: "ok" });
+      })();
+    });
+    const provider = createNvidiaProvider({
+      client: {} as OpenAI,
+      createStream: createStream as never,
+      settings: {
+        apiKey: "nvapi-test",
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        fastModel: "nvidia/missing-fast-model",
+        maxTokens: 16_384,
+        enableThinking: true,
+        firstTokenTimeoutMs: 1000,
+      },
+    });
+
+    expect((await collect(provider.stream!({ ...request, mode: "fast" }))).map((d) => d.text).join("")).toBe(
+      "ok",
+    );
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]!.model).toBe("nvidia/missing-fast-model");
+    expect(bodies[1]!.model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(bodies[1]!.reasoning_effort).toBe("none");
   });
 
   it("fails clearly when no key is configured", async () => {

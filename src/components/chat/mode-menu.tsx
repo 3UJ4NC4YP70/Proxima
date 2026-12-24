@@ -8,6 +8,7 @@
 import { Brain, CaretDown, ChartBar, Check, Code, Eye, Lightning } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  EFFORT_HINTS,
   EFFORT_LABELS,
   MODE_CONFIG,
   MODE_LIST,
@@ -208,7 +209,7 @@ export function ModeMenu({
                   ))}
                 </div>
                 <p className="pt-1.5 text-[11px] leading-snug text-muted">
-                  How long she thinks before answering.
+                  {EFFORT_HINTS[effort]}
                 </p>
               </div>
 

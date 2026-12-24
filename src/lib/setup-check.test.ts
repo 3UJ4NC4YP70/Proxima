@@ -135,25 +135,27 @@ describe("runSetupCheck", () => {
 });
 
 describe("pictureReaderStatus", () => {
-  it("shows both NVIDIA models in the setup report", () => {
+  it("shows the native multimodal model and the single key in the setup report", () => {
     const check = pictureReaderStatus({
       AI_PROVIDER: "nvidia",
       NVIDIA_API_KEY: "nvapi-test",
     });
     expect(check.ok).toBe(true);
-    expect(check.detail).toContain("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning");
-    expect(check.detail).toContain("nvidia/nemotron-3.5-lightning-30b-a3b");
-    expect(check.detail).toContain("thinking off");
+    expect(check.detail).toContain("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(check.detail).toContain("Natively handled");
     expect(check.detail).toContain("NVIDIA_API_KEY");
   });
 
-  it("says when the reader has its own key", () => {
+  it("reports a custom fallback reader on the same key", () => {
     const check = pictureReaderStatus({
       AI_PROVIDER: "nvidia",
-      NVIDIA_API_KEY: "nvapi-normal",
-      NVIDIA_VISION_API_KEY: "nvapi-vision",
+      NVIDIA_API_KEY: "nvapi-one",
+      NVIDIA_VISION_API_KEY: "nvapi-ignored",
+      NVIDIA_VISION_MODEL: "meta/custom-vl",
     });
-    expect(check.detail).toContain("separate vision key");
+    expect(check.detail).toContain("meta/custom-vl");
+    expect(check.detail).toContain("NVIDIA_API_KEY");
+    expect(check.detail).not.toContain("separate vision key");
   });
 
   it("explains when the reader is off, unused, or has no key", () => {
@@ -163,7 +165,7 @@ describe("pictureReaderStatus", () => {
         NVIDIA_API_KEY: "nvapi-test",
         NVIDIA_VISION_MODEL: "off",
       }).detail,
-    ).toContain("Off");
+    ).toContain("Natively handled");
     expect(pictureReaderStatus({ AI_PROVIDER: "mock" }).detail).toContain("Not used");
     expect(pictureReaderStatus({ AI_PROVIDER: "nvidia" }).detail).toContain("NVIDIA_API_KEY");
   });

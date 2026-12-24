@@ -11,8 +11,8 @@
  *   AI_PROVIDER="something"    → unknown name: use the default, with a tip
  *
  * NVIDIA settings (all optional except the key):
- *   NVIDIA_API_KEY, NVIDIA_MODEL, NVIDIA_MAX_TOKENS, NVIDIA_ENABLE_THINKING,
- *   NVIDIA_VISION_MODEL, NVIDIA_VISION_API_KEY
+ *   NVIDIA_API_KEY, NVIDIA_MODEL, NVIDIA_FAST_MODEL, NVIDIA_MAX_TOKENS,
+ *   NVIDIA_ENABLE_THINKING, NVIDIA_VISION_MODEL
  *
  * Nothing in this file touches the network or reads a secret into the browser:
  * it is only ever imported by server code.
@@ -30,10 +30,18 @@ export const DEFAULT_NVIDIA_MODEL = globalConfig.ai.nvidia.model;
  */
 export const DEFAULT_NVIDIA_MAX_TOKENS = globalConfig.ai.nvidia.maxTokens;
 /**
- * Used when someone attaches a picture and the main model is text-only.
- * Set `ai.nvidia.visionModel` in `/config.json` or `NVIDIA_VISION_MODEL` in env to override.
+ * Compact text model used by Fast mode when the main model is multimodal.
+ * Set `ai.nvidia.fastModel` in `/config.json` or `NVIDIA_FAST_MODEL` in env.
  */
-export const DEFAULT_NVIDIA_VISION_MODEL = globalConfig.ai.nvidia.visionModel;
+export const DEFAULT_NVIDIA_FAST_MODEL =
+  typeof globalConfig.ai.nvidia.fastModel === "string" ? globalConfig.ai.nvidia.fastModel : "";
+
+/**
+ * Optional picture reader for a text-only main model. The default main model
+ * sees pictures natively, so this is off unless configured explicitly.
+ * Set `ai.nvidia.visionModel` in `/config.json` or `NVIDIA_VISION_MODEL` in env.
+ */
+export const DEFAULT_NVIDIA_VISION_MODEL = globalConfig.ai.nvidia.visionModel ?? "";
 
 /** The default provider when AI_PROVIDER is not set (sourced from `/config.json`). */
 export const DEFAULT_AI_PROVIDER: NormalizedProviderId =
@@ -84,11 +92,11 @@ export function resolveAiSettings(env: Record<string, string | undefined> = proc
 }
 
 export type NvidiaSettings = {
-  /** Key for the normal answering model. */
+  /** The one NVIDIA key used by every NVIDIA model (text, fast, vision). */
   apiKey: string;
-  /** Key for the picture reader; NVIDIA_VISION_API_KEY, or NVIDIA_API_KEY when empty. */
-  visionApiKey: string;
   model: string;
+  /** Faster text-only model for Fast mode. "" = use the main model. */
+  fastModel: string;
   /** Vision model used to describe pictures for a text-only main model. "" = off. */
   visionModel: string;
   maxTokens: number;
@@ -108,14 +116,16 @@ export function resolveNvidiaSettings(env: Record<string, string | undefined> = 
   const defaultThinking = globalConfig.ai.nvidia.enableThinking ? "true" : "false";
   const thinking = (env.NVIDIA_ENABLE_THINKING ?? defaultThinking).trim().toLowerCase();
   const vision = (env.NVIDIA_VISION_MODEL ?? "").trim();
+  const fast = (env.NVIDIA_FAST_MODEL ?? "").trim();
   const apiKey = (env.NVIDIA_API_KEY ?? "").trim();
-  // The two models can belong to different NVIDIA accounts. When no separate
-  // vision key is set, the reader reuses the main key (the old behaviour).
-  const visionApiKey = (env.NVIDIA_VISION_API_KEY ?? "").trim() || apiKey;
+  const model = (env.NVIDIA_MODEL ?? "").trim() || DEFAULT_NVIDIA_MODEL;
   return {
     apiKey,
-    visionApiKey,
-    model: (env.NVIDIA_MODEL ?? "").trim() || DEFAULT_NVIDIA_MODEL,
+    model,
+    fastModel:
+      /^(off|none|false|0)$/i.test(fast) || fast === model
+        ? ""
+        : fast || (DEFAULT_NVIDIA_FAST_MODEL === model ? "" : DEFAULT_NVIDIA_FAST_MODEL),
     visionModel: /^(off|none|false|0)$/i.test(vision) ? "" : vision || DEFAULT_NVIDIA_VISION_MODEL,
     maxTokens: number(env.NVIDIA_MAX_TOKENS, DEFAULT_NVIDIA_MAX_TOKENS),
     // On by default (configurable in /config.json): the model reasons silently before it answers.

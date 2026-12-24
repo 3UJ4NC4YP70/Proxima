@@ -66,7 +66,14 @@ export interface AiProvider {
   ping?(signal: AbortSignal): Promise<number>;
 }
 
-export type AiErrorCode = "timeout" | "unavailable" | "upstream" | "bad_response" | "aborted";
+export type AiErrorCode =
+  | "timeout"
+  | "unavailable"
+  | "upstream"
+  | "bad_response"
+  | "aborted"
+  /** NVIDIA's hosted image/video safety screening is down (HTTP 503). */
+  | "vision_unavailable";
 
 /** Thrown by providers. `code` decides the friendly message the user sees. */
 export class AiProviderError extends Error {

@@ -92,6 +92,8 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   timeout: "The engine took too long to answer. Please try again.",
   unavailable: "Couldn't reach the engine. It may be waking up — try again in a few seconds.",
   upstream: "The engine had a problem answering. Please try again.",
+  vision_unavailable:
+    "NVIDIA's image safety screening is temporarily down, so I can't read pictures right now. Text chat still works — please try the picture again later.",
   bad_response: "The engine sent an unexpected answer. Please try again.",
   aborted: "The request was cancelled.",
 };

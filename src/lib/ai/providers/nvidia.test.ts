@@ -807,6 +807,34 @@ describe("NVIDIA provider", () => {
     expect(bodies[1]!.reasoning_effort).toBe("none");
   });
 
+  it("does not retry NVIDIA's hosted safety-screening outage and explains it clearly", async () => {
+    const createStream = vi.fn(async () => {
+      throw Object.assign(new Error("503"), {
+        status: 503,
+        error: { message: "content safety screening is temporarily unavailable" },
+      });
+    });
+    const provider = createNvidiaProvider({
+      client: {} as OpenAI,
+      createStream: createStream as never,
+      retryWait: async () => {},
+      settings: {
+        apiKey: "nvapi-test",
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        visionModel: "",
+        maxTokens: 2048,
+        enableThinking: false,
+        firstTokenTimeoutMs: 1000,
+      },
+    });
+
+    await expect(collect(provider.stream!(request))).rejects.toMatchObject({
+      code: "vision_unavailable",
+      status: 503,
+    });
+    expect(createStream).toHaveBeenCalledTimes(1);
+  });
+
   it("fails clearly when no key is configured", async () => {
     const provider = createNvidiaProvider({
       settings: { apiKey: "" },

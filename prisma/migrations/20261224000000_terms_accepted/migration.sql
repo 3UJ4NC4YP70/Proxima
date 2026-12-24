@@ -1,0 +1,6 @@
+-- || Created and Approved ||
+--           BY
+-- ||  Sujan Shrestha.         ||
+-- Tombstone for a stale failed migration record in the production database
+-- (P3009). Its intended schema change (termsAcceptedAt / termsVersion on User)
+-- is applied by 20261224160000_signup_terms. Intentionally no SQL here.

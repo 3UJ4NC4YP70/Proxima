@@ -5,7 +5,7 @@
 */
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
-import { THEME_COLORS } from "@/lib/theme";
+import { THEME_COLORS } from "@/lib/theme/storage";
 
 /**
  * /manifest.webmanifest: lets phones install PROXIMA like an app

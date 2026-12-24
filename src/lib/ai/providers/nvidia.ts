@@ -515,7 +515,23 @@ function removeRepeatedPrefix(previous: string, continuation: string): string {
   return matched >= MIN_OVERLAP_TO_DROP ? continuation.slice(matched) : continuation;
 }
 
+/**
+ * NVIDIA's hosted safety-screening outage (since Dec 19, 2026): every
+ * image/video request returns 503 "content safety screening is temporarily
+ * unavailable" while text-only requests succeed. Retrying cannot fix it.
+ */
+function isSafetyScreeningOutage(error: unknown): boolean {
+  const shaped = error as { status?: unknown; error?: { message?: unknown } } | null;
+  const upstream = shaped?.error?.message;
+  return (
+    shaped?.status === 503 &&
+    typeof upstream === "string" &&
+    /content safety screening is temporarily unavailable/i.test(upstream)
+  );
+}
+
 function isTransientNvidiaError(error: unknown): boolean {
+  if (isSafetyScreeningOutage(error)) return false;
   const shaped = error as { status?: unknown; name?: unknown; code?: unknown } | null;
   const status = shaped?.status;
   if (typeof status === "number")
@@ -582,6 +598,13 @@ function toProviderError(error: unknown, signal: AbortSignal, providerName: stri
       : new AiProviderError("Request was cancelled", "aborted");
   }
   if (error instanceof AiProviderError) return error;
+  if (isSafetyScreeningOutage(error)) {
+    return new AiProviderError(
+      "NVIDIA's content safety screening for images is temporarily unavailable",
+      "vision_unavailable",
+      503,
+    );
+  }
   const status = (error as { status?: number })?.status;
   // Keep the upstream reason (bounded, never a full dump): this message is
   // what the server log prints, and on Vercel that log is the only way to

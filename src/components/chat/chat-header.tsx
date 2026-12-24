@@ -40,7 +40,7 @@ import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import type { VoiceMenuProps } from "@/components/chat/voice-menu";
 import { cn } from "@/lib/cn";
 import { ThemeAudioToggle } from "@/components/theme/theme-audio-toggle";
-import { useTheme } from "@/components/theme/theme-provider";
+import { useOptionalTheme } from "@/components/theme/theme-provider";
 import { useMuffleThemeAudio } from "@/lib/theme/use-theme-audio";
 import { site } from "@/lib/site";
 
@@ -131,7 +131,7 @@ export const ChatHeader = memo(function ChatHeader({
   /** Voice & sound settings wired directly into the smoothly morphing Sound sub-menu. */
   voiceMenuProps?: VoiceMenuProps;
 }) {
-  const { theme } = useTheme();
+  const theme = useOptionalTheme()?.theme;
   const [vibes] = useComposerVibes();
   const [controlsOpen, setControlsOpen] = useState(false);
   const [panelView, setPanelView] = useState<PanelView>("main");
@@ -483,7 +483,7 @@ export const ChatHeader = memo(function ChatHeader({
                                       <span
                                         aria-hidden
                                         className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-solid"
-                                        style={{ backgroundColor: theme.tokens.accent }}
+                                        style={{ backgroundColor: theme?.tokens.accent }}
                                       />
                                     </span>
                                       <span className="min-w-0">
@@ -491,7 +491,7 @@ export const ChatHeader = memo(function ChatHeader({
                                           Themes
                                         </span>
                                         <span className="block truncate text-[11px] text-muted">
-                                          {theme.name}
+                                          {theme?.name}
                                         </span>
                                       </span>
                                   </span>
@@ -637,7 +637,7 @@ export const ChatHeader = memo(function ChatHeader({
                                 <span
                                   aria-hidden
                                   className="size-2 rounded-full"
-                                  style={{ backgroundColor: theme.tokens.accent }}
+                                  style={{ backgroundColor: theme?.tokens.accent }}
                                 />
                                 Themes
                               </span>

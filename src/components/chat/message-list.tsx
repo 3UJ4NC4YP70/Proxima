@@ -112,6 +112,9 @@ export function MessageList({
   }, [pinSignal, scrollToBottom]);
 
   // Older messages were added at the top: keep what you're reading in place.
+  // Only the prepend commit needs the synchronous layout read/adjustment;
+  // recording the height in a passive effect avoids forcing layout on every
+  // streamed token while keeping the exact pre-prepend height available.
   const firstKey = messages[0]?.clientKey ?? messages[0]?.id;
   const previous = useRef<{ firstKey?: string; height: number }>({ height: 0 });
   useLayoutEffect(() => {
@@ -121,7 +124,10 @@ export function MessageList({
     if (prev.firstKey && firstKey !== prev.firstKey && !atBottom.current) {
       el.scrollTop += el.scrollHeight - prev.height;
     }
-    previous.current = { firstKey, height: el.scrollHeight };
+  }, [firstKey]);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) previous.current = { firstKey, height: el.scrollHeight };
   });
 
   const onScroll = useCallback(() => {

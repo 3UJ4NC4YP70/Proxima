@@ -75,7 +75,17 @@ const listeners = new Set<() => void>();
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const MOBILE_DEVICE_QUERY = "(max-width: 767px), (pointer: coarse)";
 
-const notify = () => listeners.forEach((listener) => listener());
+// `useSyncExternalStore` calls getSnapshot on every render and after every
+// event, including pointer/scroll-driven React updates. Rebuilding the entire
+// theme object (and its custom palette list) each time produced a new stateKey
+// and wasted work; we only recompute when storage or a media query actually
+// changes, and return the identical object on ordinary renders.
+let cachedState: ThemeState | null = null;
+
+const notify = () => {
+  cachedState = null;
+  listeners.forEach((listener) => listener());
+};
 const systemPrefersDark = () => window.matchMedia(DARK_QUERY).matches;
 const currentDevice = (): ThemeDevice =>
   window.matchMedia(MOBILE_DEVICE_QUERY).matches ? "mobile" : "desktop";
@@ -89,24 +99,9 @@ function computeState(): ThemeState {
   return { preference, resolved, device, paletteId: theme.id, theme, customThemes };
 }
 
-const stateKey = (s: ThemeState) =>
-  [
-    s.preference,
-    s.resolved,
-    s.device,
-    s.paletteId,
-    ...s.customThemes.map(
-      (t) => `${t.id}:${t.name}:${t.mode}:${t.tokens.bg}:${t.tokens.fg}:${t.tokens.accent}`,
-    ),
-  ].join("|");
-
-let cache: { key: string; state: ThemeState } | null = null;
-
 function getSnapshot(): ThemeState {
-  const next = computeState();
-  const key = stateKey(next);
-  if (!cache || cache.key !== key) cache = { key, state: next };
-  return cache.state;
+  if (!cachedState) cachedState = computeState();
+  return cachedState;
 }
 
 // On the server we can't know the theme; the inline script fixes the DOM
@@ -201,6 +196,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const resolved = resolveThemePreference(settings.preference, systemPrefersDark());
     const theme = resolveTheme(settings.paletteId, resolved, customThemes, currentDevice());
     writeStoredPaletteId(theme.id);
+    cachedState = null;
     notify();
   }, []);
 

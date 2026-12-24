@@ -15,37 +15,36 @@
  * the palette's "twin" when one exists (Midnight ⇄ Ocean).
  */
 import {
-  BUILT_IN_THEME_MODES,
-  BUILT_IN_THEME_SCENES,
-  DEFAULT_THEME_FOR_MODE,
-  THEME_PALETTES,
   THEME_TOKEN_KEYS,
   THEME_TOKEN_VARS,
+  type ThemeMode,
+  type ThemePalette,
+} from "./theme/catalog";
+import {
   cssPropertiesFor,
   normalizeCustomThemes,
   resolveTheme,
   themeMetaColor,
-  type ThemeMode,
-  type ThemePalette,
 } from "./theme/palettes";
-
 export * from "./theme/palettes";
-export type { ThemeMode, ThemePalette };
+import {
+  THEME_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
+  CUSTOM_THEMES_STORAGE_KEY,
+  DEFAULT_THEME,
+} from "./theme/storage";
+export {
+  THEME_COLORS,
+  THEME_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
+  CUSTOM_THEMES_STORAGE_KEY,
+  DEFAULT_THEME,
+} from "./theme/storage";
+export { THEME_STYLE_ID, themeStyleSheet, themeInitScript } from "./theme/prepaint";
+
 
 export type ThemePreference = "dark" | "light" | "system";
 export type ResolvedTheme = ThemeMode;
-
-export const THEME_STORAGE_KEY = "proxima-theme";
-export const PALETTE_STORAGE_KEY = "proxima-palette";
-export const CUSTOM_THEMES_STORAGE_KEY = "proxima-custom-themes";
-
-export const DEFAULT_THEME: ThemePreference = "dark";
-
-/** Status-bar colours for the original themes (used before any theme is applied). */
-export const THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: "#0b0d12",
-  light: "#f8fafc",
-};
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === "dark" || value === "light" || value === "system";
@@ -138,39 +137,3 @@ export function readThemeFromStorage(systemPrefersDark: boolean) {
   return { preference, resolved, customThemes, theme };
 }
 
-/* ── Pre-paint script ─────────────────────────────────────────────── */
-
-/** id → twin id, so the tiny script can swap Midnight ⇄ Ocean without app code. */
-const TWINS: Record<string, string> = Object.fromEntries(
-  THEME_PALETTES.filter((theme) => theme.twin).map((theme) => [theme.id, theme.twin!]),
-);
-
-/**
- * Runs in <head> BEFORE the page paints. It adds class "js" (lets CSS hide
- * scroll-reveal content only when JavaScript works), then applies the saved
- * mode + palette, so there is no flash of the wrong colours.
- *
- * Keep it small and dependency-free: it ships inside every page.
- */
-export const themeInitScript = `(function(){var d=document.documentElement;d.classList.add("js");try{
-var m=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
-if(m!=="dark"&&m!=="light"&&m!=="system")m=${JSON.stringify(DEFAULT_THEME)};
-var dark=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
-var mode=dark?"dark":"light";
-var modes=${JSON.stringify(BUILT_IN_THEME_MODES)},scenes=${JSON.stringify(BUILT_IN_THEME_SCENES)},twins=${JSON.stringify(TWINS)},
-defaults=${JSON.stringify(DEFAULT_THEME_FOR_MODE)},vars=${JSON.stringify(THEME_TOKEN_VARS)};
-var pid=localStorage.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)})||"",custom=[];
-try{custom=JSON.parse(localStorage.getItem(${JSON.stringify(CUSTOM_THEMES_STORAGE_KEY)})||"[]")||[]}catch(e){custom=[]}
-function find(id){if(!id)return null;for(var i=0;i<custom.length;i++){var c=custom[i];if(c&&c.id===id&&(c.mode==="dark"||c.mode==="light")&&c.tokens)return c}
-if(modes[id])return{id:id,mode:modes[id]};return null}
-var t=find(pid);
-if(!t||t.mode!==mode){var twin=t&&twinCheck(t);t=twin&&twin.mode===mode?twin:{id:defaults[mode],mode:mode}}
-function twinCheck(x){return twins[x.id]?find(twins[x.id]):null}
-d.classList.toggle("dark",mode==="dark");d.style.colorScheme=mode;d.setAttribute("data-theme",t.id);
-if(scenes[t.id])d.setAttribute("data-scene",scenes[t.id]);else d.removeAttribute("data-scene");
-for(var k in vars)d.style.removeProperty(vars[k]);
-var color=null;
-if(t.tokens&&t.mode===mode){for(var k2 in vars){var v=t.tokens[k2];if(typeof v==="string")d.style.setProperty(vars[k2],v)}color=typeof t.tokens.bg==="string"?t.tokens.bg:null}
-if(!color){var s=getComputedStyle(d).getPropertyValue("--bg");color=s&&s.trim()?s.trim():(mode==="dark"?"#0b0d12":"#f8fafc")}
-var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",color);
-}catch(e){document.documentElement.classList.add("dark")}})();`;

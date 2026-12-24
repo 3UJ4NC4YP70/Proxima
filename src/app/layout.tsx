@@ -10,7 +10,7 @@ import { PerfGuards } from "@/components/system/perf-guards";
 import { ThemeBackdrop } from "@/components/theme/theme-backdrop";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { site } from "@/lib/site";
-import { THEME_COLORS, THEME_STYLE_ID, themeInitScript, themeStyleSheet } from "@/lib/theme";
+import { THEME_COLORS, THEME_STYLE_ID, themeInitScript, themeStyleSheet } from "@/lib/theme/prepaint";
 import { fontInitScript } from "@/lib/theme/fonts-init";
 import { jetbrainsMono, montserrat } from "./fonts";
 import "./globals.css";

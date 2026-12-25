@@ -23,6 +23,8 @@ export const KNOWN_IMAGE_PROVIDERS = [
   "auto",
   "cosmos",
   "pollinations",
+  "pollinations-classic",
+  "openrouter",
   "nvidia",
   "openai",
   "mock",
@@ -91,6 +93,14 @@ export const pollinationsEditModel = (env: Record<string, string | undefined> = 
 
 export const openaiImageConfigured = (env: Record<string, string | undefined> = process.env) =>
   Boolean((env.OPENAI_API_KEY ?? "").trim());
+
+/** OpenRouter Images API can generate and edit with the existing chat key. */
+export const openRouterImageKey = (env: Record<string, string | undefined> = process.env) =>
+  (env.OPENROUTER_API_KEY ?? "").trim();
+export const openRouterImageConfigured = (env: Record<string, string | undefined> = process.env) =>
+  Boolean(openRouterImageKey(env));
+export const openRouterImageModel = (env: Record<string, string | undefined> = process.env) =>
+  (env.OPENROUTER_IMAGE_MODEL ?? "").trim() || "google/gemini-nano-banana-3";
 
 /**
  * Key for FLUX.1 dev (creating). Kept separate from `NVIDIA_API_KEY`: the

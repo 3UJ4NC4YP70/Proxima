@@ -78,7 +78,11 @@ function cacheKey(): string {
 export function buildImageProviders(id: ConcreteImageProviderId): ImageProvider[] {
   switch (id) {
     case "cosmos":
-      return [create.cosmos(), ...(openaiImageConfigured() ? [create.openai()] : [])];
+      return [
+        create.cosmos(),
+        ...(pollinationsImageConfigured() ? [create.pollinations()] : []),
+        ...(openaiImageConfigured() ? [create.openai()] : []),
+      ];
     case "pollinations":
       return [create.pollinations()];
     case "openai":
@@ -121,12 +125,18 @@ export function resetImageProviderCache(): void {
   cached = undefined;
 }
 
-/** Cosmos3 Nano is the engine used for video generation and image-to-video edits. */
-export function getCosmosVideoProvider(): CosmosImageProvider | null {
+/**
+ * Video engines in priority order: Cosmos3 Nano when configured, then
+ * Pollinations (seedance / veo / wan) so the Video tab still works before
+ * NVIDIA's Cosmos3 Nano endpoint is provisioned on the account.
+ */
+export function getVideoProviders(): CosmosImageProvider[] {
   const settings = resolveImageSettings();
-  if (settings.id !== "auto" && settings.id !== "cosmos") return null;
-  if (!cosmosConfigured()) return null;
-  return createCosmosImageProvider();
+  if (settings.id !== "auto" && settings.id !== "cosmos") return [];
+  const providers: CosmosImageProvider[] = [];
+  if (cosmosConfigured()) providers.push(createCosmosImageProvider());
+  if (pollinationsImageConfigured()) providers.push(createPollinationsImageProvider());
+  return providers;
 }
 
 export { IMAGE_LIMITS, IMAGE_SIZES, IMAGE_STYLES, buildImagePrompt } from "./limits";
@@ -138,4 +148,4 @@ export function imageEngineInfo(provider: ImageProvider) {
   return { id: provider.id, label: provider.label, note: imageWatermarkNote() };
 }
 export type { GeneratedImage, ImageProvider } from "./types";
-export type { CosmosImageProvider, CosmosVideoRequest } from "./providers/cosmos";
+export type { CosmosImageProvider, CosmosVideoRequest, VideoCapableImageProvider } from "./providers/cosmos";

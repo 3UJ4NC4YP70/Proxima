@@ -6,7 +6,7 @@
 import { json, readJson, withApi, apiErrors } from "@/lib/api/http";
 import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
-import { getCosmosVideoProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
+import { getVideoProviders, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { imageApiError } from "@/lib/image/errors";
 import { loadOwnedImage, saveImage } from "@/lib/image/store";
@@ -32,10 +32,10 @@ export const POST = withApi(async (request: Request) => {
     "You're creating videos quickly — please wait a moment (limit: 6 per minute).",
   );
 
-  const provider = getCosmosVideoProvider();
-  if (!provider) {
+  const providers = getVideoProviders();
+  if (providers.length === 0) {
     throw imageApiError(
-      new ImageProviderError("Cosmos3 Nano is not configured", "unsupported"),
+      new ImageProviderError("No video engine is configured", "unsupported"),
     );
   }
 
@@ -57,18 +57,28 @@ export const POST = withApi(async (request: Request) => {
   const signal = AbortSignal.any([request.signal, timeout]);
 
   let result;
-  try {
-    result = await provider.generateVideo({
-      prompt: input.prompt,
-      resolution: input.resolution,
-      numFrames: input.numFrames,
-      fps: input.fps,
-      inputReference,
-      signal,
-    });
-  } catch (error) {
-    throw imageApiError(error);
+  let chosenProvider = providers[0]!;
+  let lastError: unknown;
+  for (const provider of providers) {
+    try {
+      result = await provider.generateVideo({
+        prompt: input.prompt,
+        resolution: input.resolution,
+        numFrames: input.numFrames,
+        fps: input.fps,
+        inputReference,
+        signal,
+      });
+      chosenProvider = provider;
+      lastError = undefined;
+      break;
+    } catch (error) {
+      if (error instanceof ImageProviderError && error.code === "aborted") throw error;
+      lastError = error;
+      console.warn(`[images] ${provider.id} could not generate video`);
+    }
   }
+  if (!result) throw imageApiError(lastError);
 
   const video = await saveImage({
     userId,
@@ -81,5 +91,5 @@ export const POST = withApi(async (request: Request) => {
     parentId,
   });
 
-  return json({ image: video, engine: imageEngineInfo(provider), offline: false });
+  return json({ image: video, engine: imageEngineInfo(chosenProvider), offline: false });
 });

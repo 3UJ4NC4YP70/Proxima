@@ -45,13 +45,18 @@ export type CosmosVideoRequest = {
   signal: AbortSignal;
 };
 
-export interface CosmosImageProvider extends ImageProvider {
+export interface VideoCapableImageProvider extends ImageProvider {
   generateVideo(request: CosmosVideoRequest): Promise<GeneratedImage>;
 }
 
-export function isCosmosImageProvider(provider: ImageProvider): provider is CosmosImageProvider {
-  return typeof (provider as CosmosImageProvider).generateVideo === "function";
+export function isVideoCapableImageProvider(
+  provider: ImageProvider,
+): provider is VideoCapableImageProvider {
+  return typeof (provider as VideoCapableImageProvider).generateVideo === "function";
 }
+
+/** Backwards-compatible alias for the first video-capable provider. */
+export type CosmosImageProvider = VideoCapableImageProvider;
 
 export type CosmosOptions = {
   apiKey?: string;
@@ -104,7 +109,7 @@ function isMp4(bytes: Uint8Array): boolean {
   );
 }
 
-export function createCosmosImageProvider(options: CosmosOptions = {}): CosmosImageProvider {
+export function createCosmosImageProvider(options: CosmosOptions = {}): VideoCapableImageProvider {
   const key = (options.apiKey ?? cosmosApiKey()).trim();
   const url = options.url ?? cosmosUrl();
   const doFetch = options.fetchImpl ?? fetch;

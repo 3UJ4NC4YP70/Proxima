@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageApiError } from "./errors";
 import { buildImagePrompt, findImageStyle, IMAGE_LIMITS } from "./limits";
 import { createFallbackImageProvider } from "./providers/chain";
 import { createMockImageProvider, mockEditSvg, mockImageSvg, wrapPrompt } from "./providers/mock";
@@ -288,6 +289,34 @@ describe("fallback chain", () => {
     await expect(
       chain.generate({ prompt: "x", width: 2, height: 2, signal: signal() }),
     ).rejects.toBeInstanceOf(ImageProviderError);
+  });
+
+  it("includes sanitized per-engine outcomes in the failure", async () => {
+    const down404: ImageProvider = {
+      id: "cosmos",
+      label: "Cosmos",
+      supportsEdit: false,
+      generate: vi.fn().mockRejectedValue(new ImageProviderError("no endpoint", "upstream", 404)),
+    };
+    const down401: ImageProvider = {
+      id: "pollinations",
+      label: "Pollinations",
+      supportsEdit: false,
+      generate: vi.fn().mockRejectedValue(new ImageProviderError("unauthorized", "upstream", 401)),
+    };
+    const chain = createFallbackImageProvider([down404, down401]);
+    await expect(
+      chain.generate({ prompt: "x", width: 2, height: 2, signal: signal() }),
+    ).rejects.toMatchObject({
+      code: "upstream",
+      status: 401,
+      failures: "cosmos: HTTP 404; pollinations: HTTP 401",
+    });
+    expect(imageApiError(await chain
+      .generate({ prompt: "x", width: 2, height: 2, signal: signal() })
+      .catch((e) => e))).toMatchObject({
+      message: expect.stringContaining("cosmos: HTTP 404; pollinations: HTTP 401"),
+    });
   });
 
   it("never retries after the person presses stop", async () => {

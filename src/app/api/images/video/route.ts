@@ -59,6 +59,7 @@ export const POST = withApi(async (request: Request) => {
   let result;
   let chosenProvider = providers[0]!;
   let lastError: unknown;
+  const failures: string[] = [];
   for (const provider of providers) {
     try {
       result = await provider.generateVideo({
@@ -75,10 +76,24 @@ export const POST = withApi(async (request: Request) => {
     } catch (error) {
       if (error instanceof ImageProviderError && error.code === "aborted") throw error;
       lastError = error;
-      console.warn(`[images] ${provider.id} could not generate video`);
+      const status =
+        error instanceof ImageProviderError
+          ? error.status
+            ? `HTTP ${error.status}`
+            : error.code
+          : "failed";
+      failures.push(`${provider.id}: ${status}`);
+      console.warn(`[images] ${provider.id} could not generate video (${status})`);
     }
   }
-  if (!result) throw imageApiError(lastError);
+  if (!result) {
+    if (lastError instanceof ImageProviderError) {
+      throw imageApiError(
+        new ImageProviderError(lastError.message, lastError.code, lastError.status, failures.join("; ")),
+      );
+    }
+    throw imageApiError(lastError);
+  }
 
   const video = await saveImage({
     userId,

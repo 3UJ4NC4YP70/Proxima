@@ -70,6 +70,8 @@ export class ImageProviderError extends Error {
     message: string,
     public readonly code: ImageErrorCode,
     public readonly status?: number,
+    /** Sanitized per-engine outcomes, e.g. "cosmos: HTTP 404; pollinations: HTTP 401". */
+    public readonly failures?: string,
   ) {
     super(message);
     this.name = "ImageProviderError";

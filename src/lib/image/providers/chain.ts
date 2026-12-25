@@ -34,6 +34,7 @@ export function createFallbackImageProvider(providers: ImageProvider[]): ImagePr
       throw new ImageProviderError("No configured engine can do that", "unsupported");
     }
     let lastError: ImageProviderError | null = null;
+    const failures: string[] = [];
     for (const provider of candidates) {
       try {
         return await run(provider);
@@ -44,10 +45,17 @@ export function createFallbackImageProvider(providers: ImageProvider[]): ImagePr
           error instanceof ImageProviderError ? error : new ImageProviderError(String(error), "unavailable");
         // Log the failure type only — never the prompt or the key.
         console.warn(`[images] ${provider.id} could not ${step} (${reason.code})`);
+        failures.push(`${provider.id}: ${reason.status ? `HTTP ${reason.status}` : reason.code}`);
         lastError = reason;
       }
     }
-    throw lastError ?? new ImageProviderError("No image engine could do that", "unavailable");
+    if (!lastError) throw new ImageProviderError("No image engine could do that", "unavailable");
+    throw new ImageProviderError(
+      lastError.message,
+      lastError.code,
+      lastError.status,
+      failures.join("; "),
+    );
   };
 
   return {

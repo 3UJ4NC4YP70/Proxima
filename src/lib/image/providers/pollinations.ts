@@ -8,21 +8,27 @@ import { decodeBase64, sniffImageMime } from "../data-url";
 import { IMAGE_LIMITS } from "../limits";
 import { pollinationsImageKey, pollinationsImageModel, pollinationsEditModel } from "../settings";
 import { readImageSize } from "../size";
-import { ImageProviderError, type GeneratedImage, type ImageProvider } from "../types";
+import { ImageProviderError, type GeneratedImage } from "../types";
+import type { CosmosVideoRequest, VideoCapableImageProvider } from "./cosmos";
 
 /** Pollinations' OpenAI-compatible generation and multipart image editing API. */
 export type PollinationsImageOptions = {
   apiKey?: string;
   model?: string;
   editModel?: string;
+  /** Video model used when Cosmos3 Nano is unavailable. */
+  videoModel?: string;
   /** Inject a fetch implementation in tests; the production endpoint is fixed. */
   fetchImpl?: typeof fetch;
 };
 
-export function createPollinationsImageProvider(options: PollinationsImageOptions = {}): ImageProvider {
+export function createPollinationsImageProvider(
+  options: PollinationsImageOptions = {},
+): VideoCapableImageProvider {
   const apiKey = options.apiKey ?? pollinationsImageKey();
   const model = options.model ?? pollinationsImageModel();
   const editModel = options.editModel ?? pollinationsEditModel();
+  const videoModel = options.videoModel ?? ((process.env.POLLINATIONS_VIDEO_MODEL ?? "").trim() || "seedance");
   const doFetch = options.fetchImpl ?? fetch;
 
   async function invoke(
@@ -129,6 +135,64 @@ export function createPollinationsImageProvider(options: PollinationsImageOption
       form.set("n", "1");
       form.set("response_format", "b64_json");
       return invoke("edits", form, request.signal);
+    },
+
+    /** Video fallback via Pollinations' seedance / veo / wan models. */
+    async generateVideo(request: CosmosVideoRequest): Promise<GeneratedImage> {
+      if (!apiKey) throw new ImageProviderError("POLLINATIONS_API_KEY is not set", "unavailable");
+      const vertical = request.resolution?.includes("9_16") ?? false;
+      const duration = Math.max(
+        2,
+        Math.min(10, Math.round((request.numFrames ?? 48) / (request.fps ?? 24)) || 4),
+      );
+      const url = new URL(`/image/${encodeURIComponent(request.prompt)}`, "https://gen.pollinations.ai");
+      url.searchParams.set("model", videoModel);
+      url.searchParams.set("duration", String(duration));
+      url.searchParams.set("aspectRatio", vertical ? "9:16" : "16:9");
+      // Only public HTTPS references fit safely in a GET query; data URLs are
+      // too large and are handled by the Cosmos3 Nano image2video path.
+      if (request.inputReference?.startsWith("https://")) {
+        url.searchParams.set("image", request.inputReference);
+      }
+      try {
+        const response = await doFetch(url, {
+          headers: { Authorization: `Bearer ${apiKey}`, Accept: "video/mp4" },
+          signal: request.signal,
+          cache: "no-store",
+          redirect: "error",
+        });
+        if (!response.ok)
+          throw new ImageProviderError(
+            `Pollinations responded with HTTP ${response.status}`,
+            "upstream",
+            response.status,
+          );
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (
+          bytes.length < 12 ||
+          bytes.length > 25 * 1024 * 1024 ||
+          bytes[4] !== 0x66 ||
+          bytes[5] !== 0x74 ||
+          bytes[6] !== 0x79 ||
+          bytes[7] !== 0x70
+        ) {
+          throw new ImageProviderError("Pollinations returned an invalid video", "bad_response");
+        }
+        return {
+          bytes,
+          mime: "video/mp4",
+          ...(vertical ? { width: 480, height: 832 } : { width: 832, height: 480 }),
+        };
+      } catch (error) {
+        if (request.signal.aborted) {
+          const reason = request.signal.reason as { name?: string } | undefined;
+          throw reason?.name === "TimeoutError"
+            ? new ImageProviderError("Pollinations video timed out", "timeout")
+            : new ImageProviderError("Request was cancelled", "aborted");
+        }
+        if (error instanceof ImageProviderError) throw error;
+        throw new ImageProviderError("Pollinations video request failed", "unavailable");
+      }
     },
   };
 }

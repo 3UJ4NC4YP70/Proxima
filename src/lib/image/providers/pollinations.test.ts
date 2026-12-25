@@ -76,6 +76,24 @@ describe("Pollinations images", () => {
     await expect(provider.generate(request)).rejects.toMatchObject({ code: "bad_response" });
   });
 
+  it("generates an MP4 video with the configured video model", async () => {
+    const mp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(mp4, { status: 200 }));
+    const provider = createPollinationsImageProvider({ apiKey: "sk_test", fetchImpl });
+    const result = await provider.generateVideo({
+      prompt: "a paper boat drifting",
+      numFrames: 48,
+      fps: 24,
+      signal: new AbortController().signal,
+    });
+    const [url, init] = fetchImpl.mock.calls[0] as [URL, RequestInit];
+    expect(url.pathname).toContain("a%20paper%20boat%20drifting");
+    expect(url.searchParams.get("model")).toBe("seedance");
+    expect(url.searchParams.get("duration")).toBe("2");
+    expect(init.headers).toMatchObject({ Authorization: "Bearer sk_test" });
+    expect(result.mime).toBe("video/mp4");
+  });
+
   it("reports timeouts and cancellation without retrying", async () => {
     const controller = new AbortController();
     controller.abort(new DOMException("deadline", "TimeoutError"));

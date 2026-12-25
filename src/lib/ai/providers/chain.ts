@@ -64,7 +64,11 @@ export function createFallbackProvider({
           if (delta.type === "text") emitted = true;
           yield delta;
         }
-        return;
+        if (emitted || request.signal.aborted) return;
+        // A primary that ends with zero text (e.g. an empty upstream response)
+        // must fall back just like one that threw before answering.
+        onFallback?.(`${primary.id} returned an empty answer`);
+        console.warn(`[ai] ${primary.id} returned an empty answer; switching to ${fallback.id}`);
       } catch (error) {
         if (request.signal.aborted) throw error;
         if (emitted) throw error;

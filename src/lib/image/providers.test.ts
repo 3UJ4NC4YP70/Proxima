@@ -315,7 +315,7 @@ describe("fallback chain", () => {
     expect(imageApiError(await chain
       .generate({ prompt: "x", width: 2, height: 2, signal: signal() })
       .catch((e) => e))).toMatchObject({
-      message: expect.stringContaining("cosmos: HTTP 404; pollinations: HTTP 401"),
+      message: expect.stringContaining("enable Public API Endpoints for nvidia/cosmos3-nano"),
     });
   });
 

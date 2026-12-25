@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#EDEAE2">
-<meta name="description" content="Plant a tree, share the link, and let your friends fill it with gifts. The messages inside open on December 25.">
-<title>Abeto — a tree your friends fill with gifts</title>
+<meta name="description" content="Plant a wish tree, share the link, and let your friends fill it with gifts. The messages inside open on December 25.">
+<meta property="og:title" content="Wish Tree — a tree your friends fill with gifts">
+<meta property="og:description" content="Plant a wish tree, share the link, and let your friends fill it with gifts. The messages inside open on December 25.">
+<meta name="twitter:card" content="summary">
+<meta name="apple-mobile-web-app-title" content="Wish Tree">
+<title>Wish Tree — a tree your friends fill with gifts</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,15 +23,20 @@
     --sans:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  ::selection{background:rgba(34,65,46,.16)}
+  button:focus-visible,a:focus-visible{outline:2px solid rgba(34,65,46,.55);outline-offset:2px}
   html{scroll-behavior:smooth}
-  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;min-height:100vh}
   .hidden{display:none!important}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
   input,textarea{font-family:inherit;color:inherit}
 
   /* ---------- header ---------- */
-  header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;pointer-events:none}
-  header .logo{font-family:var(--serif);font-style:italic;font-size:28px;letter-spacing:-.01em;color:var(--ink);pointer-events:auto;text-decoration:none}
+  header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 14px calc(20px + env(safe-area-inset-left));pointer-events:none}
+  .brandrow{display:flex;align-items:baseline;gap:10px;pointer-events:auto}
+  header .logo{font-family:var(--serif);font-style:italic;font-size:26px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
+  .byline{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);white-space:nowrap}
+  @media (max-width:379px){.byline{display:none}}
   .hbtns{display:flex;align-items:center;gap:10px;pointer-events:auto}
   .hbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(248,244,234,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;color:var(--ink);transition:transform .15s ease,background .15s ease}
   .hbtn:hover{transform:scale(1.07);background:#F8F4EA}
@@ -36,6 +45,7 @@
 
   /* ---------- stage ---------- */
   #stage{position:relative;height:clamp(460px,72vh,820px);overflow:hidden}
+  @supports (height:72dvh){#stage{height:clamp(460px,72dvh,820px)}}
   #stage canvas{position:absolute;inset:0;display:block;cursor:grab}
   #stage canvas:active{cursor:grabbing}
   #stage .fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(to bottom,rgba(237,234,226,0),rgba(237,234,226,.9) 78%,#EDEAE2);pointer-events:none}
@@ -62,7 +72,7 @@
   #btnCustomize svg{width:15px;height:15px}
 
   /* ---------- info panel ---------- */
-  #panel{max-width:560px;margin:0 auto;padding:10px 22px 60px}
+  #panel{max-width:620px;margin:0 auto;padding:10px 22px 60px}
   .tree-title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(40px,7vw,56px);letter-spacing:-.01em;line-height:1.05}
   .made{margin-top:6px;font-size:14px;color:var(--ink-soft)}
   .rule{border:none;border-top:1px solid var(--line);margin:22px 0 16px}
@@ -76,7 +86,7 @@
   .missing-title{font-family:var(--serif);font-style:italic;font-size:clamp(36px,6vw,48px)}
   .missing-body{margin-top:12px;font-size:15px;line-height:1.55;color:var(--ink-soft);max-width:420px}
 
-  footer{padding:0 20px 34px;text-align:center;font-size:12.5px;color:var(--ink-faint)}
+  footer{padding:0 20px calc(34px + env(safe-area-inset-bottom));text-align:center;font-size:12px;line-height:1.6;color:var(--ink-faint)}
   footer a{color:inherit}
 
   /* ---------- modals ---------- */
@@ -133,6 +143,20 @@
   .pv-lid i.b1{left:calc(50% - 15px);transform:rotate(-18deg)}
   .pv-lid i.b2{left:calc(50% - 1px);transform:rotate(18deg)}
 
+  /* ideas + gifts list */
+  .ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .idea-lead{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint)}
+  .idea-chip{padding:8px 14px;border-radius:999px;background:#EFE9DA;font-size:13px;line-height:1.35;color:var(--ink-soft);border:1px solid transparent;transition:transform .15s ease,border-color .15s,color .15s;text-align:left}
+  .idea-chip:hover{transform:translateY(-1px);border-color:var(--line);color:var(--ink)}
+  .listrows{margin-top:6px}
+  .grow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 6px;border-bottom:1px solid var(--line);text-align:left;transition:background .15s}
+  .grow:hover{background:rgba(34,65,46,.05)}
+  .grow:first-child{border-top:1px solid var(--line)}
+  .gdot{flex:0 0 14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)}
+  .gfrom{flex:1;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gchip{flex:none;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:#EFE9DA;color:var(--ink-soft)}
+  .gchip.open{background:#DFE9DD;color:var(--ink)}
+
   /* open-gift modal */
   #m-open .modal-card{text-align:center;overflow:visible}
   .og-stage{position:relative;height:150px;margin-top:8px}
@@ -167,8 +191,17 @@
     #hero{padding-top:calc(58px + 4vh)}
     #hero h1{font-size:clamp(42px,11.5vw,60px)}
     #stage{height:clamp(420px,62vh,700px)}
-    .modal-card{padding:22px 20px 20px}
+    @supports (height:62dvh){#stage{height:clamp(420px,62dvh,700px)}}
+    #heroForm{flex-direction:column;align-items:stretch;width:100%;max-width:380px}
+    #nameInput{flex-basis:auto;width:100%;font-size:16px}
+    #heroForm .btn-dark{width:100%}
+    .modal{align-items:flex-end;padding:0}
+    .modal-card{width:100%;max-width:none;border-radius:26px 26px 0 0;max-height:92dvh;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:sheet .34s cubic-bezier(.2,.9,.3,1)}
+    .m-close{top:14px;right:14px}
+    .tinput,.tarea{font-size:16px}
+    .links{gap:22px;flex-wrap:wrap}
   }
+  @keyframes sheet{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001s!important;transition-duration:.001s!important}
   }
@@ -177,7 +210,7 @@
 <body>
 
 <header>
-  <a class="logo" href="#" id="logoLink">Abeto</a>
+  <div class="brandrow"><a class="logo" href="#" id="logoLink">Wish Tree</a><span class="byline">by Regisha</span></div>
   <div class="hbtns">
     <button class="hbtn" id="btnHelp" aria-label="Help">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.9c-.8.4-1 1-1 1.9"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg>
@@ -225,6 +258,7 @@
       </button>
       <div class="links">
         <button class="linky" id="btnLeaveGift2"></button>
+        <button class="linky hidden" id="btnView"></button>
         <button class="linky hidden" id="btnCode"></button>
         <button class="linky" id="btnMake"></button>
       </div>
@@ -255,6 +289,7 @@
       <label class="flabel" for="giftMsg" id="lGiftMsg"></label>
       <textarea class="tarea" id="giftMsg" maxlength="240"></textarea>
       <div class="count" id="msgCount">0/240</div>
+      <div class="ideas" id="ideaRow"><span class="idea-lead" id="ideaLead"></span></div>
     </div>
     <div class="field">
       <span class="flabel" id="lGiftWrap"></span>
@@ -294,6 +329,7 @@
     <div class="field">
       <div class="togglerow"><span class="tname" id="lLights"></span><button class="switch" id="swLights" role="switch" aria-checked="true"></button></div>
       <div class="togglerow"><span class="tname" id="lBaubles"></span><button class="switch" id="swBaubles" role="switch" aria-checked="true"></button></div>
+      <div class="togglerow"><span class="tname" id="lSnow"></span><button class="switch" id="swSnow" role="switch" aria-checked="true"></button></div>
     </div>
     <div class="btn-row">
       <button class="btn-dark btn-full" id="btnSaveCustom"></button>
@@ -332,6 +368,17 @@
   </div>
 </div>
 
+<!-- Gifts list -->
+<div class="modal" id="m-list">
+  <div class="modal-card">
+    <button class="m-close" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <h3 class="m-title" id="mListTitle"></h3>
+    <p class="m-sub" id="mListSub"></p>
+    <div class="listrows" id="listRows"></div>
+    <p class="mininote hidden" id="listEmpty"></p>
+  </div>
+</div>
+
 <!-- Open a gift -->
 <div class="modal" id="m-open">
   <div class="modal-card" id="ogCard">
@@ -353,7 +400,7 @@
 
 <div id="toast" role="status"></div>
 
-<noscript><p style="padding:100px 30px;text-align:center;font-size:16px">Abeto needs JavaScript to grow. 🌲</p></noscript>
+<noscript><p style="padding:100px 30px;text-align:center;font-size:16px">Wish Tree needs JavaScript to grow. 🌲</p></noscript>
 
 <script type="module">
 /**
@@ -2188,8 +2235,9 @@ return RoundedBoxGeometry;
 
 
 /* =====================================================================
-   Abeto — single-file remake. App code below; three.js r170 is inlined
-   above (MIT license, https://threejs.org) so this file works offline.
+   Wish Tree — created by Regisha. Inspired by abeto.app by Francis Castillo.
+   Single-file app: three.js r170 is inlined above (MIT license,
+   https://threejs.org) so this file works offline.
    ===================================================================== */
 (() => {
 'use strict';
@@ -2220,7 +2268,7 @@ const STR = {
     'hero.sub': 'Plant a tree, share the link, and let your friends fill it with gifts. The messages inside open on December 25.',
     'hero.namePh': 'Your name',
     'hero.cta': 'Plant my tree',
-    'hero.note': 'A single-file remake of abeto.app — your tree and its gifts live in this browser.',
+    'hero.note': 'A tiny wish tree that lives in this browser — share the link so friends can add gifts.',
     'hint.drag': 'drag to look around',
     'madeOn': 'Made on {d}',
     'stats.gifts': '{n} gifts under the tree',
@@ -2233,6 +2281,7 @@ const STR = {
     'btn.leave': 'Leave a gift',
     'btn.customize': 'Customize tree',
     'link.code': 'My access code',
+    'link.view': 'View gifts',
     'link.make': 'Make your own tree',
     'toast.planted': 'Your tree is planted!',
     'toast.gift': 'Gift placed under the tree',
@@ -2258,27 +2307,34 @@ const STR = {
     'm.code.title': 'My access code',
     'm.code.label': 'Your code',
     'm.code.copy': 'Copy link',
-    'm.code.note': 'Anyone with this link can leave a gift on your tree. This remake stores everything in your browser, so the link works on this device.',
+    'm.code.note': 'Anyone with this link can leave a gift on your tree. Wish Tree stores everything in your browser, so the link works on this device.',
     'm.help.title': 'How it works',
     'm.help.1': 'Plant a tree with your name — you get a code and a link.',
     'm.help.2': 'Friends open your link, write a message and wrap a gift. It drops under your tree.',
     'm.help.3': 'On December 25 the gifts open and the messages appear.',
-    'm.help.credit': 'A single-file homage to abeto.app by Francis Castillo. Built with three.js — everything stays in your browser.',
+    'm.help.credit': 'Wish Tree was created by Regisha. Inspired by abeto.app by Francis Castillo. Built with three.js — everything stays in your browser.',
     'og.sealed': 'Sealed until December 25',
     'og.from': 'from {n}',
     'og.toyou': 'A gift for you',
+    'm.custom.snow': 'Snow',
+    'm.gift.ideas': 'Need an idea?',
+    'm.list.title': 'Gifts under the tree',
+    'm.list.sub': 'Tap one to open it.',
+    'm.list.sealed': 'Sealed',
+    'm.list.open': 'Open',
+    'm.list.empty': 'Nothing yet — be the first to leave a gift!',
     'missing.title': 'This tree isn’t here',
     'missing.body': 'Trees live in the browser of whoever planted them — this link was made on another device. You can still plant one of your own.',
     'missing.cta': 'Plant your own tree',
-    'share.text': 'Leave a gift on my tree!',
-    'footer': 'single-file homage to abeto.app · made with three.js · nothing leaves your browser'
+    'share.text': 'Leave a gift on my Wish Tree!',
+    'footer': 'Wish Tree · <b>created by Regisha</b> · made with three.js · nothing leaves your browser'
   },
   es: {
     'hero.title': '¿UN ÁRBOL POR OTRO?',
     'hero.sub': 'Planta un árbol, comparte el enlace y deja que tus amigos lo llenen de regalos. Los mensajes se abren el 25 de diciembre.',
     'hero.namePh': 'Tu nombre',
     'hero.cta': 'Plantar mi árbol',
-    'hero.note': 'Una copia en un solo archivo de abeto.app — tu árbol y sus regalos viven en este navegador.',
+    'hero.note': 'Un pequeño árbol de deseos que vive en este navegador — comparte el enlace para que tus amigos añadan regalos.',
     'hint.drag': 'arrastra para mirar',
     'madeOn': 'Creado el {d}',
     'stats.gifts': '{n} regalos bajo el árbol',
@@ -2291,6 +2347,7 @@ const STR = {
     'btn.leave': 'Dejar un regalo',
     'btn.customize': 'Personalizar árbol',
     'link.code': 'Mi código de acceso',
+    'link.view': 'Ver regalos',
     'link.make': 'Crea tu propio árbol',
     'toast.planted': '¡Tu árbol está plantado!',
     'toast.gift': 'Regalo colocado bajo el árbol',
@@ -2316,20 +2373,27 @@ const STR = {
     'm.code.title': 'Mi código de acceso',
     'm.code.label': 'Tu código',
     'm.code.copy': 'Copiar enlace',
-    'm.code.note': 'Cualquiera con este enlace puede dejar un regalo en tu árbol. Esta copia guarda todo en tu navegador, así que el enlace funciona en este dispositivo.',
+    'm.code.note': 'Cualquiera con este enlace puede dejar un regalo en tu árbol. Wish Tree guarda todo en tu navegador, así que el enlace funciona en este dispositivo.',
     'm.help.title': 'Cómo funciona',
     'm.help.1': 'Planta un árbol con tu nombre — recibes un código y un enlace.',
     'm.help.2': 'Tus amigos abren tu enlace, escriben un mensaje y envuelven un regalo. Cae bajo tu árbol.',
     'm.help.3': 'El 25 de diciembre los regalos se abren y aparecen los mensajes.',
-    'm.help.credit': 'Un homenaje en un solo archivo a abeto.app, de Francis Castillo. Hecho con three.js — todo se queda en tu navegador.',
+    'm.help.credit': 'Wish Tree fue creado por Regisha. Inspirado en abeto.app, de Francis Castillo. Hecho con three.js — todo se queda en tu navegador.',
     'og.sealed': 'Sellado hasta el 25 de diciembre',
     'og.from': 'de {n}',
     'og.toyou': 'Un regalo para ti',
+    'm.custom.snow': 'Nieve',
+    'm.gift.ideas': '¿Necesitas una idea?',
+    'm.list.title': 'Regalos bajo el árbol',
+    'm.list.sub': 'Toca uno para abrirlo.',
+    'm.list.sealed': 'Sellado',
+    'm.list.open': 'Abrir',
+    'm.list.empty': 'Aún no hay nada — ¡sé el primero en dejar un regalo!',
     'missing.title': 'Este árbol no está aquí',
     'missing.body': 'Los árboles viven en el navegador de quien los plantó — este enlace se creó en otro dispositivo. Aún puedes plantar el tuyo.',
     'missing.cta': 'Planta tu propio árbol',
-    'share.text': '¡Deja un regalo en mi árbol!',
-    'footer': 'homenaje en un archivo a abeto.app · hecho con three.js · nada sale de tu navegador'
+    'share.text': '¡Deja un regalo en mi Wish Tree!',
+    'footer': 'Wish Tree · <b>creado por Regisha</b> · hecho con three.js · nada sale de tu navegador'
   }
 };
 const t = (k, vars) => {
@@ -2339,15 +2403,17 @@ const t = (k, vars) => {
 };
 
 /* ---------- storage ---------- */
-const LS = 'abeto-local-v1';
+const LS = 'wish-tree-v1', LS_OLD = 'abeto-local-v1';
 let S = (() => {
   try {
     const d = JSON.parse(localStorage.getItem(LS) || 'null');
     if (d && d.trees) return d;
+    const old = JSON.parse(localStorage.getItem(LS_OLD) || 'null');
+    if (old && old.trees) return old; // migrate trees planted under the old name
   } catch (e) {}
   return { trees: {}, myCode: null, muted: false, lang: 'en', name: '' };
 })();
-const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); localStorage.removeItem(LS_OLD); } catch (e) {} };
 const myTree = () => (S.myCode ? S.trees[S.myCode] || null : null);
 
 const ALPHA = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -2378,8 +2444,9 @@ function fmtDur(ms) {
    THREE — scene
 ===================================================================== */
 const stage = $('#stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth || 1e9, (window.screen && screen.width) || 1e9) < 560;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
 renderer.setSize(stage.clientWidth, stage.clientHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2403,6 +2470,7 @@ controls.maxDistance = 13;
 controls.minPolarAngle = 0.55;
 controls.maxPolarAngle = 1.46;
 controls.rotateSpeed = 0.55;
+controls.autoRotateSpeed = 0.55;
 controls.update();
 
 /* soft studio reflections for the glazed-ceramic look */
@@ -2415,7 +2483,7 @@ scene.add(new THREE.HemisphereLight(0xfff8ec, 0xcfc8b8, 1.0));
 const key = new THREE.DirectionalLight(0xfff2e0, 2.3);
 key.position.set(5, 9, 4);
 key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
+key.shadow.mapSize.set(IS_MOBILE ? 512 : 1024, IS_MOBILE ? 512 : 1024);
 key.shadow.camera.left = -7; key.shadow.camera.right = 7;
 key.shadow.camera.top = 7; key.shadow.camera.bottom = -7;
 key.shadow.camera.near = 1; key.shadow.camera.far = 25;
@@ -2478,7 +2546,7 @@ world.add(blob);
 /* drifting dust */
 const dustGeo = new THREE.BufferGeometry();
 {
-  const n = 110, pos = new Float32Array(n * 3);
+  const n = IS_MOBILE ? 55 : 110, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, r = 1.2 + Math.random() * 4.6;
     pos[i * 3] = Math.cos(a) * r;
@@ -2489,6 +2557,31 @@ const dustGeo = new THREE.BufferGeometry();
 }
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.03, transparent: true, opacity: 0.5, sizeAttenuation: true }));
 world.add(dust);
+
+/* ---------- snowfall (toggleable) ---------- */
+const snowG = new THREE.Group();
+world.add(snowG);
+let snow = null;
+function buildSnow(on) {
+  disposeGroup(snowG);
+  snow = null;
+  if (!on) return;
+  const n = IS_MOBILE ? 70 : 150;
+  const pos = new Float32Array(n * 3);
+  const base = new Float32Array(n * 2);
+  const meta = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, r = Math.random() * 6.2;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    pos[i * 3] = x; pos[i * 3 + 1] = Math.random() * 5.6; pos[i * 3 + 2] = z;
+    base[i * 2] = x; base[i * 2 + 1] = z;
+    meta.push({ v: 0.22 + Math.random() * 0.4, ph: Math.random() * 6.283, sw: 0.18 + Math.random() * 0.3 });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  snowG.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.055, transparent: true, opacity: 0.85, depthWrite: false, sizeAttenuation: true })));
+  snow = { geo, base, meta };
+}
 
 /* ---------- tree ---------- */
 const TIERS = [[1.55, 0.30], [1.33, 0.72], [1.11, 1.12], [0.89, 1.50], [0.67, 1.86], [0.47, 2.20], [0.30, 2.50]];
@@ -2692,7 +2785,7 @@ function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.
 const ray = new THREE.Raycaster();
 const ptr = new THREE.Vector2();
 let downAt = null, hoverObj = null, pendingMove = null;
-renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; controls.autoRotate = false; });
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt) return;
   const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
@@ -2722,13 +2815,31 @@ setTimeout(() => $('#hintDrag').classList.add('gone'), 5000);
 
 /* ---------- render loop ---------- */
 const clock = new THREE.Clock();
+let running = true;
+document.addEventListener('visibilitychange', () => {
+  running = !document.hidden;
+  if (running) clock.getDelta();
+});
 function tick() {
   requestAnimationFrame(tick);
+  if (!running) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
   starG.rotation.y += dt * 0.45;
   for (const b of bulbs) b.material.emissiveIntensity = 0.85 + 0.45 * Math.sin(time * 2.3 + b.userData.ph);
   dust.rotation.y += dt * 0.02;
+  if (snow) {
+    const attr = snow.geo.attributes.position, arr = attr.array;
+    for (let i = 0; i < snow.meta.length; i++) {
+      const m = snow.meta[i];
+      let y = arr[i * 3 + 1] - m.v * dt;
+      if (y < 0) y = 5.6;
+      arr[i * 3 + 1] = y;
+      arr[i * 3] = snow.base[i * 2] + Math.sin(time * 0.7 + m.ph) * m.sw;
+      arr[i * 3 + 2] = snow.base[i * 2 + 1] + Math.cos(time * 0.6 + m.ph) * m.sw;
+    }
+    attr.needsUpdate = true;
+  }
   for (const f of giftObjs) {
     if (f.float) {
       if (!f.mesh.userData.spawning) {
@@ -2863,6 +2974,25 @@ const DEMO_GIFTS = [
   { id: 'demo-6', from: 'Ari',    msg: 'You made this year softer. Thank you.', box: '#7fa88b', ribbon: '#f1ece1' }
 ];
 
+const IDEAS = {
+  en: [
+    'Wishing you cozy days and a brilliant new year.',
+    'You make ordinary days feel like holidays.',
+    'May your December be slow, warm and sweet.',
+    'Grateful for you — today and all year long.',
+    'Here’s to even more laughs next year!',
+    'Sending you a hug in gift form.'
+  ],
+  es: [
+    'Te deseo días tranquilos y un año nuevo brillante.',
+    'Haces que los días normales parezcan fiestas.',
+    'Que tu diciembre sea lento, cálido y dulce.',
+    'Gracias por estar — hoy y todo el año.',
+    '¡Por muchas más risas el año que viene!',
+    'Te mando un abrazo en forma de regalo.'
+  ]
+};
+
 /* ---------- generic modal helpers ---------- */
 const openModal  = id => $('#m-' + id).classList.add('open');
 const closeModal = id => $('#m-' + id).classList.remove('open');
@@ -2912,7 +3042,7 @@ async function shareTree() {
   if (!current) return;
   const url = treeUrl(current.code);
   if (navigator.share) {
-    try { await navigator.share({ title: 'Abeto', text: t('share.text'), url }); return; }
+    try { await navigator.share({ title: 'Wish Tree', text: t('share.text'), url }); return; }
     catch (err) { if (err && err.name === 'AbortError') return; }
   }
   await copyText(url);
@@ -2956,6 +3086,7 @@ function openGiftForm() {
   buildSwatches($('#boxSwatches'), BOX_COLORS, selBox, c => { selBox = c; updatePreview(); });
   buildSwatches($('#ribbonSwatches'), RIBBON_COLORS, selRibbon, c => { selRibbon = c; updatePreview(); });
   updatePreview();
+  buildIdeas();
   openModal('gift');
   setTimeout(() => $('#giftFrom').focus(), 80);
 }
@@ -2980,19 +3111,74 @@ function placeGift() {
   updateStats();
 }
 
+/* ---------- message ideas ---------- */
+function buildIdeas() {
+  const row = $('#ideaRow');
+  $$('.idea-chip', row).forEach(c => c.remove());
+  $('#ideaLead').textContent = t('m.gift.ideas');
+  const pool = (IDEAS[S.lang] || IDEAS.en).slice();
+  for (let k = 0; k < 3 && pool.length; k++) {
+    const i = Math.floor(Math.random() * pool.length);
+    const txt = pool.splice(i, 1)[0];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'idea-chip';
+    b.textContent = txt;
+    b.addEventListener('click', () => {
+      $('#giftMsg').value = txt;
+      $('#msgCount').textContent = txt.length + '/240';
+      $('#giftMsg').focus();
+    });
+    row.appendChild(b);
+  }
+}
+
+/* ---------- gifts list ---------- */
+function openList() {
+  if (!current) return;
+  const rows = $('#listRows');
+  rows.innerHTML = '';
+  const gifts = (current.gifts || []).slice().reverse();
+  const oi = openInfo(new Date());
+  $('#mListSub').textContent = t('m.list.sub');
+  $('#listEmpty').textContent = t('m.list.empty');
+  $('#listEmpty').classList.toggle('hidden', gifts.length > 0);
+  rows.classList.toggle('hidden', gifts.length === 0);
+  gifts.forEach(g => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'grow';
+    const dot = document.createElement('span');
+    dot.className = 'gdot';
+    dot.style.background = g.box;
+    const nm = document.createElement('span');
+    nm.className = 'gfrom';
+    nm.textContent = g.from;
+    const ch = document.createElement('span');
+    ch.className = 'gchip' + (oi.open ? ' open' : '');
+    ch.textContent = oi.open ? t('m.list.open') : t('m.list.sealed');
+    b.append(dot, nm, ch);
+    b.addEventListener('click', () => { closeModal('list'); openGiftModal(g); });
+    rows.appendChild(b);
+  });
+  openModal('list');
+}
+
 /* ---------- customize ---------- */
-let custColor = 'fir', custLights = true, custBaubles = true;
+let custColor = 'fir', custLights = true, custBaubles = true, custSnow = true;
 function openCustomForm() {
   if (!current || !isOwner) return;
   $('#treeName').value = current.owner;
   custColor = current.color in TREE_COLORS ? current.color : 'fir';
   custLights = !!current.lights;
   custBaubles = !!current.baubles;
+  custSnow = current.snow !== false;
   buildSwatches($('#treeSwatches'), TREE_COLOR_LIST.map(k => '#' + TREE_COLORS[k].toString(16).padStart(6, '0')), '#' + TREE_COLORS[custColor].toString(16).padStart(6, '0'), hex => {
     custColor = TREE_COLOR_LIST.find(k => '#' + TREE_COLORS[k].toString(16).padStart(6, '0') === hex) || 'fir';
   });
   $('#swLights').classList.toggle('on', custLights);
   $('#swBaubles').classList.toggle('on', custBaubles);
+  $('#swSnow').classList.toggle('on', custSnow);
   openModal('custom');
 }
 function saveCustom() {
@@ -3002,6 +3188,7 @@ function saveCustom() {
   current.color = custColor;
   current.lights = custLights;
   current.baubles = custBaubles;
+  current.snow = custSnow;
   save();
   applyTree(current);
   renderUI();
@@ -3092,12 +3279,14 @@ function applyTree(tree) {
   buildTree(TREE_COLORS[tree.color] || TREE_COLORS.fir);
   buildLights(tree.lights !== false);
   buildBaubles(tree.baubles !== false);
+  buildSnow(tree.snow !== false);
   layoutGifts(tree.gifts || [], false);
 }
 function applyDemoScene() {
   buildTree(TREE_COLORS.fir);
   buildLights(true);
   buildBaubles(true);
+  buildSnow(true);
   layoutGifts(DEMO_GIFTS, true);
 }
 
@@ -3132,6 +3321,12 @@ function applyTexts() {
   $('#lTreeColor').textContent = t('m.custom.color');
   $('#lLights').textContent = t('m.custom.lights');
   $('#lBaubles').textContent = t('m.custom.baubles');
+  $('#lSnow').textContent = t('m.custom.snow');
+  $('#btnView').textContent = t('link.view');
+  $('#mListTitle').textContent = t('m.list.title');
+  $('#mListSub').textContent = t('m.list.sub');
+  $('#listEmpty').textContent = t('m.list.empty');
+  $('#ideaLead').textContent = t('m.gift.ideas');
   $('#btnSaveCustom').textContent = t('m.custom.save');
   $('#mCodeTitle').textContent = t('m.code.title');
   $('#lCodeLabel').textContent = t('m.code.label');
@@ -3146,16 +3341,18 @@ function applyTexts() {
   $('#ogToYouText').textContent = t('og.toyou');
   $('#missingTitle').textContent = t('missing.title');
   $('#missingBody').textContent = t('missing.body');
-  $('#footer').textContent = t('footer');
+  $('#footer').innerHTML = t('footer');
 }
 
 let urlCodeNow = urlCode;
 function renderUI() {
+  controls.autoRotate = mode === 'landing';
   $('#hero').classList.toggle('hidden', mode !== 'landing');
   $('#panel').classList.toggle('hidden', mode === 'landing');
   $('#treeInfo').classList.toggle('hidden', mode !== 'tree');
   $('#missingBox').classList.toggle('hidden', mode !== 'missing');
   $('#btnCustomize').classList.toggle('hidden', !(mode === 'tree' && isOwner && current));
+  $('#btnView').classList.toggle('hidden', mode !== 'tree');
 
   if (mode === 'tree' && current) {
     $('#treeTitle').textContent = current.owner + "'s tree";
@@ -3176,6 +3373,7 @@ function renderUI() {
 $('#heroForm').addEventListener('submit', e => { e.preventDefault(); plantTree($('#nameInput').value); });
 $('#btnShare').addEventListener('click', shareTree);
 $('#btnLeaveGift2').addEventListener('click', openGiftForm);
+$('#btnView').addEventListener('click', openList);
 $('#btnCustomize').addEventListener('click', openCustomForm);
 $('#btnCode').addEventListener('click', () => {
   if (!current) return;
@@ -3190,6 +3388,7 @@ $('#giftMsg').addEventListener('input', e => { $('#msgCount').textContent = e.ta
 $('#btnSaveCustom').addEventListener('click', saveCustom);
 $('#swLights').addEventListener('click', () => { custLights = !custLights; $('#swLights').classList.toggle('on', custLights); });
 $('#swBaubles').addEventListener('click', () => { custBaubles = !custBaubles; $('#swBaubles').classList.toggle('on', custBaubles); });
+$('#swSnow').addEventListener('click', () => { custSnow = !custSnow; $('#swSnow').classList.toggle('on', custSnow); });
 $('#btnCopyLink').addEventListener('click', async () => { await copyText($('#codeLink').textContent); toast(t('toast.copied')); });
 $('#btnHelp').addEventListener('click', () => openModal('help'));
 $('#btnLang').addEventListener('click', () => {

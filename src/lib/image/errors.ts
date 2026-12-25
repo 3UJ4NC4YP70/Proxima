@@ -26,9 +26,11 @@ export function imageApiError(error: unknown): unknown {
       return new ApiError(
         502,
         "image_upstream",
-        error.status === 401 || error.status === 402 || error.status === 403 || error.status === 429
-          ? "The image service refused the request (key, credits or rate limit). Check the configured image provider key, credits and permissions, or try again in a minute."
-          : "The image engine had a problem. Please try again.",
+        error.status === 404
+          ? "Cosmos3 Nano is not enabled for this NVIDIA account yet (HTTP 404). Enable Public API Endpoints for nvidia/cosmos3-nano in NVIDIA Build, then try again."
+          : error.status === 401 || error.status === 402 || error.status === 403 || error.status === 429
+            ? "The image service refused the request (key, credits or rate limit). Check the configured image provider key, credits and permissions, or try again in a minute."
+            : "The image engine had a problem. Please try again.",
       );
     case "unsupported_source":
       return new ApiError(422, "image_edit_input", "Please use a PNG, JPEG or WebP image for this edit.");
@@ -36,7 +38,7 @@ export function imageApiError(error: unknown): unknown {
       return new ApiError(
         422,
         "image_edit_input",
-        "NVIDIA rejected this edit. Its hosted Kontext preview documents support for sample images only; use OpenAI or a self-hosted Kontext endpoint for your own images. See docs/IMAGES.md.",
+        "The image engine rejected this prompt or media (safety screening or an unsupported input). Try a different prompt or image, or configure Pollinations / OpenAI — see docs/IMAGES.md.",
       );
     case "unsupported":
       return new ApiError(

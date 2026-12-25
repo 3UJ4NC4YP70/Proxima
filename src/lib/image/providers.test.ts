@@ -356,6 +356,8 @@ describe("automatic image configuration", () => {
     vi.stubEnv("IMAGE_GENERATION", "gen");
     vi.stubEnv("IMAGE_EDITING", "");
     vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("COSMOS_API_KEY", "");
+    vi.stubEnv("NVIDIA_API_KEY", "");
     resetImageProviderCache();
     expect(getImageProvider().id).toBe("pollinations>nvidia");
     expect(getImageProvider().supportsEdit).toBe(true);

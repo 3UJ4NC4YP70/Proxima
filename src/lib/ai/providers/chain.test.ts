@@ -96,6 +96,32 @@ describe("createFallbackProvider", () => {
     warn.mockRestore();
   });
 
+  it("falls back when the primary ends without producing any text", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onFallback = vi.fn();
+    const primary: AiProvider = {
+      id: "nvidia",
+      label: "nvidia",
+      async *stream() {
+        yield { type: "reasoning", text: "hmm" };
+      },
+    };
+    const chain = createFallbackProvider({
+      primary,
+      fallback: provider("fallback", "complete-ok"),
+      onFallback,
+    });
+    const deltas = await collect(chain.stream!(request));
+    expect(
+      deltas
+        .filter((d) => d.type === "text")
+        .map((d) => d.text)
+        .join(""),
+    ).toBe("whole reply");
+    expect(onFallback).toHaveBeenCalledWith("nvidia returned an empty answer");
+    warn.mockRestore();
+  });
+
   it("never mixes two answers after text has been shown", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const chain = createFallbackProvider({

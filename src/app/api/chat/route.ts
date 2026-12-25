@@ -510,26 +510,32 @@ export const POST = withApi(async (request: Request) => {
           (resumeCodingProgress || (answerMode === "coding" && codeBuildIntent && !resumedAssistant)),
       );
       /**
-       * Coding Agent: when a real cloud sandbox is configured, `/agent` and
-       * Agent-toggle requests (plus explicit `/cmd ...`) run their commands in
-       * the user's persistent Linux workspace instead of the virtual prompt.
-       * This gives PROXIMA real bash, git, npm, python3, file edits, and tests.
+       * Coding Agent: for signed-in users with a cloud sandbox configured,
+       * every `<proxima_cmd>` (and `/cmd ...`) runs in the user's persistent
+       * Linux workspace instead of the virtual `proxima-sh` simulator. That
+       * gives PROXIMA real bash, git, npm, python3, file edits, and tests.
+       * Explicit agent/shell requests additionally get coding-agent guidance
+       * and a longer autonomous command loop.
        */
-      const useRealShell = Boolean(
+      const realShellAvailable = Boolean(
         globalConfig.features.codingAgentEnabled &&
           hasCloudSandboxEnv() &&
           userId &&
           !temporary &&
-          (explicitAgentIntent || directSlashCommand),
+          !fileByFile,
       );
-      if (useRealShell) {
+      const realShellTask = Boolean(
+        realShellAvailable &&
+          (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
+      );
+      if (realShellTask) {
         sse.send("status", {
           state: "thinking",
           message: "Coding Agent · real Linux workspace ready",
         });
       }
       const runAgentLoop = Boolean(
-        !useRealShell &&
+        !realShellTask &&
           !directSlashCommand &&
           !fileByFile &&
           (resumeAgentCheckpoint || (explicitAgentIntent && !resumedAssistant)),
@@ -547,7 +553,7 @@ export const POST = withApi(async (request: Request) => {
           receivedAny = true;
           sse.send("status", { state: "thinking", message: `$ ${directSlashCommand}` });
           let runs;
-          if (useRealShell && userId) {
+          if (realShellAvailable && userId) {
             try {
               runs = [await executeRealShellCommand(request, directSlashCommand, userId, signal)];
             } catch (error) {
@@ -788,9 +794,9 @@ export const POST = withApi(async (request: Request) => {
           // mode detour HTML/CSS/JS requests through `cat << 'EOF'` heredocs.
           const allowCommandExecution =
             globalConfig.features.commandPromptEnabled &&
-            (useRealShell || answerMode !== "coding" || hasCommandPromptIntent(input.message));
+            (realShellTask || answerMode !== "coding" || hasCommandPromptIntent(input.message));
           const MAX_COMMAND_ROUNDS = allowCommandExecution
-            ? useRealShell
+            ? realShellTask
               ? Math.max(6, Math.min(12, globalConfig.features.maxCommandRounds + 6))
               : Math.max(1, Math.min(8, globalConfig.features.maxCommandRounds))
             : 1;
@@ -804,7 +810,7 @@ export const POST = withApi(async (request: Request) => {
           let currentPrompt = `${prompt}${resumeInstruction}`;
           let currentImages = providerPictures;
 
-          const codingAgentInstructions = useRealShell
+          const codingAgentInstructions = realShellTask
             ? [
                 "You are PROXIMA's Coding Agent with a REAL persistent Linux workspace at `/workspace` (bash, git, npm, node, python3, curl, pip, full filesystem).",
                 "Work like a hands-on engineer: inspect the repo (`pwd`, `ls -la`, `git status`, `cat`, `grep`), make real edits (`python3 - <<'PY'`, `cat > file`), install dependencies, run builds/tests, read failures, and fix them.",
@@ -933,7 +939,7 @@ export const POST = withApi(async (request: Request) => {
               },
             };
             let runs;
-            if (useRealShell && userId) {
+            if (realShellAvailable && userId) {
               try {
                 runs = [];
                 for (const command of commands) {

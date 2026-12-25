@@ -9,13 +9,13 @@ import { DeferredLiveDemo } from "@/components/landing/deferred-live-demo";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
-import { SectionHeading } from "@/components/landing/magnetic";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Skills } from "@/components/landing/skills";
 import { site } from "@/lib/site";
+import "./home.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -41,7 +41,7 @@ const jsonLd = {
 export default function Home() {
   return (
     <MotionProvider>
-      <div className="relative overflow-x-clip pr-safe pl-safe">
+      <div className="px-home relative overflow-x-clip pr-safe pl-safe">
         <script
           type="application/ld+json"
           // Safe: our own constant data; "<" is escaped so it can't close the tag.
@@ -57,17 +57,22 @@ export default function Home() {
           <section
             id="demo"
             aria-labelledby="demo-title"
-            className="flex min-h-[100svh] flex-col justify-center px-4 py-24 sm:px-8 sm:py-32"
+            className="px-section flex min-h-[100svh] flex-col justify-center px-4 sm:px-8"
           >
-            <SectionHeading
-              id="demo-title"
-              eyebrow="Live demo"
-              title="Try it right now."
-              text="A real conversation with the live engine — no account needed, nothing saved."
-            />
-            <div data-reveal className="mt-12">
-              {/* The demo's code and JavaScript wait until it is near the screen. */}
-              <DeferredLiveDemo />
+            <div data-reveal className="mx-auto max-w-4xl text-center">
+              <p className="px-eyebrow justify-center">Live demo</p>
+              <h2 id="demo-title" className="px-title">
+                Try it <em>right now.</em>
+              </h2>
+              <p className="px-lead mx-auto text-center">
+                A real conversation with the live engine — no account needed, nothing saved.
+              </p>
+            </div>
+            <div data-reveal className="px-demo-shell mx-auto mt-10 w-full max-w-4xl">
+              <div className="px-demo-inner">
+                {/* The demo's code and JavaScript wait until it is near the screen. */}
+                <DeferredLiveDemo />
+              </div>
             </div>
           </section>
           <Faq />

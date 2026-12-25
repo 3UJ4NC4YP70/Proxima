@@ -6,7 +6,6 @@
 import { Bug, CodeBlock, Database, GitBranch, Microphone, Paperclip } from "@phosphor-icons/react/ssr";
 import { Stagger, StaggerItem } from "@/components/motion/primitives";
 import { site } from "@/lib/site";
-import { SectionHeading } from "./magnetic";
 
 const CAPABILITIES = [
   {
@@ -49,23 +48,28 @@ const CAPABILITIES = [
 
 export function Skills() {
   return (
-    <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
-      <SectionHeading
-        id="skills-title"
-        eyebrow="Capabilities"
-        title="Six things, done well."
-        text="The six jobs Proxima does every day — done properly, with nothing padded in."
-      />
-      <Stagger className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {CAPABILITIES.map(({ icon: Icon, title, text, tag }) => (
+    <section id="skills" aria-labelledby="skills-title" className="px-section px-5 sm:px-8">
+      <div data-reveal className="mx-auto max-w-6xl">
+        <p className="px-eyebrow">Capabilities</p>
+        <h2 id="skills-title" className="px-title">
+          Six things, <em>done well.</em>
+        </h2>
+        <p className="px-lead">
+          The six jobs {site.shortName} does every day — done properly, with nothing padded in.
+        </p>
+      </div>
+
+      <Stagger className="mx-auto px-bento max-w-6xl">
+        {CAPABILITIES.map(({ icon: Icon, title, text, tag }, i) => (
           <StaggerItem key={title}>
-            <article className="group spotlight flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
-              <div className="flex size-12 items-center justify-center rounded-2xl border border-line bg-bg transition-transform duration-500 ease-premium group-hover:scale-105">
+            <article className="px-card group h-full">
+              <span className="px-card-index">0{i + 1}</span>
+              <div className="px-card-icon">
                 <Icon weight="bold" className="size-6" aria-hidden />
               </div>
-              <h3 className="mt-6 text-xl font-black tracking-tight">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
-              <p className="mt-5 font-mono text-[11px] font-semibold text-subtle">{tag}</p>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <p className="px-card-tag">{tag}</p>
             </article>
           </StaggerItem>
         ))}

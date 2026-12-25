@@ -4,6 +4,8 @@
   ||  Sujan Shrestha.         ||
 */
 import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { ApiError, apiErrors, json, readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
@@ -11,6 +13,7 @@ import { sandboxConfigurationResponse } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError } from "@/lib/cloud/sandbox/errors";
 import { WorkspacePathError } from "@/lib/cloud/sandbox/path";
 import { executeUserCommand, getCloudSandboxProvider } from "@/lib/cloud/sandbox/service";
+import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { workspaceCommandSchema } from "@/lib/cloud/sandbox/validation";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
@@ -18,12 +21,89 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+const MAX_CHAT_COMMAND_CHARS = 2_000;
+const MAX_CHAT_OUTPUT_CHARS = 12_000;
+const CHAT_COMMAND_TIMEOUT_MS = 90_000;
+
+const internalChatCommandSchema = z.object({
+  command: z.string().min(1).max(MAX_CHAT_COMMAND_CHARS),
+  userId: z.string().min(1),
+});
+
+function chatCommandToken(userId: string): string {
+  return createHmac("sha256", process.env.AUTH_SECRET ?? "proxima")
+    .update(`proxima:chat-command:${userId}`)
+    .digest("hex");
+}
+
+function hasValidChatCommandToken(userId: string, provided: string | null): boolean {
+  if (!provided) return false;
+  const expected = chatCommandToken(userId);
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function clip(text: string): string {
+  if (text.length <= MAX_CHAT_OUTPUT_CHARS) return text;
+  const omitted = text.length - MAX_CHAT_OUTPUT_CHARS;
+  return `${text.slice(0, MAX_CHAT_OUTPUT_CHARS)}\n… (${omitted} more characters truncated)`;
+}
+
 /** Authenticated, owner-isolated command execution in a real Linux sandbox. */
 export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
   await enforceRateLimit(`sandbox:user:${userId}`, RATE_LIMITS.sandbox);
-  const input = workspaceCommandSchema.parse(await readJson(request));
+  const body = await readJson(request);
+
+  // Internal bridge used by /api/chat for PROXIMA's real-shell coding agent.
+  // Requires both the caller's signed-in session and an HMAC over that user id,
+  // while external callers remain restricted to the strict workspaceCommandSchema.
+  if (request.headers.has("x-proxima-chat-command")) {
+    if (!hasValidChatCommandToken(userId, request.headers.get("x-proxima-chat-command"))) {
+      throw apiErrors.forbidden("Cross-site requests are not allowed.");
+    }
+    const { command, userId: expectedUserId } = internalChatCommandSchema.parse(body);
+    if (userId !== expectedUserId) throw apiErrors.forbidden("Cross-site requests are not allowed.");
+    const started = Date.now();
+    try {
+      const result = await executeUserCommand(
+        userId,
+        {
+          cmd: "bash",
+          args: ["-lc", command],
+          cwd: WORKSPACE_ROOT,
+          timeoutMs: CHAT_COMMAND_TIMEOUT_MS,
+          signal: request.signal,
+        },
+        request.signal,
+      );
+      return json({
+        provider: getCloudSandboxProvider().id,
+        result: {
+          command,
+          cwd: WORKSPACE_ROOT,
+          stdout: clip(result.stdout),
+          stderr: clip(result.stderr),
+          exitCode: result.exitCode,
+          durationMs: Math.max(1, result.durationMs || Date.now() - started),
+        },
+      });
+    } catch (error) {
+      if (error instanceof SandboxOperationError) {
+        console.error("[cloud-sandbox] chat command failed:", error);
+        throw new ApiError(
+          502,
+          "sandbox_execution_failed",
+          "The cloud workspace could not complete that command. Please try again.",
+        );
+      }
+      throw sandboxConfigurationResponse(error);
+    }
+  }
+
+  const input = workspaceCommandSchema.parse(body);
 
   try {
     const result = await executeUserCommand(userId, input, request.signal);

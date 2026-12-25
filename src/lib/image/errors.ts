@@ -22,16 +22,18 @@ export function imageApiError(error: unknown): unknown {
         "image_unavailable",
         "Couldn't reach the image engine. Check the server's image settings (docs/IMAGES.md).",
       );
-    case "upstream":
+    case "upstream": {
+      const detail = error.failures ? ` (${error.failures})` : "";
       return new ApiError(
         502,
         "image_upstream",
-        error.status === 404
+        (error.status === 404
           ? "Cosmos3 Nano is not enabled for this NVIDIA account yet (HTTP 404). Enable Public API Endpoints for nvidia/cosmos3-nano in NVIDIA Build, then try again."
           : error.status === 401 || error.status === 402 || error.status === 403 || error.status === 429
             ? "The image service refused the request (key, credits or rate limit). Check the configured image provider key, credits and permissions, or try again in a minute."
-            : "The image engine had a problem. Please try again.",
+            : "The image engine had a problem. Please try again.") + detail,
       );
+    }
     case "unsupported_source":
       return new ApiError(422, "image_edit_input", "Please use a PNG, JPEG or WebP image for this edit.");
     case "edit_input":

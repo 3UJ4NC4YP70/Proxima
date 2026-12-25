@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { FaqAccordionItem, Reveal } from "./home-motion";
+import { Plus } from "@phosphor-icons/react/ssr";
 import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
 
@@ -14,7 +14,7 @@ export const FAQS = [
   },
   {
     q: "Do I need an account?",
-    a: "To keep your chats, attach files and use voice input, sign in with Google. It takes one tap — no new password to remember.",
+    a: "Not to try it — the live demo above works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
   },
   {
     q: "Are my chats private?",
@@ -42,6 +42,7 @@ export const FAQS = [
   },
 ];
 
+/** Accessible accordion using native <details> — works even without JavaScript. */
 export function Faq() {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -54,22 +55,42 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="px-band px-top-rule">
-      <div className="px-wrap px-faq-layout">
-        <Reveal className="px-faq-intro">
-          <p className="px-label">
-            <b>06</b>
-            <span>FAQ</span>
+    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
+        <div data-reveal className="max-w-md">
+          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            FAQ
           </p>
-          <h2 id="faq-title" className="px-display mt-5">
+          <h2
+            id="faq-title"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+          >
             Questions, answered.
           </h2>
-          <p className="px-body mt-4">The practical stuff, in plain language.</p>
-        </Reveal>
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+            The practical stuff, in plain language.
+          </p>
+        </div>
 
-        <div className="px-faq-list">
-          {FAQS.map((f) => (
-            <FaqAccordionItem key={f.q} question={f.q} answer={f.a} />
+        <div className="flex flex-col gap-3">
+          {FAQS.map((f, i) => (
+            <details
+              key={f.q}
+              name="faq"
+              data-reveal
+              style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
+              className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
+            >
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold transition-colors duration-300 hover:bg-surface-hover sm:px-6 sm:py-5 sm:text-base">
+                {f.q}
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
+                  <Plus weight="bold" className="faq-icon size-4" aria-hidden />
+                </span>
+              </summary>
+              <p className="faq-body px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">
+                {f.a}
+              </p>
+            </details>
           ))}
         </div>
       </div>

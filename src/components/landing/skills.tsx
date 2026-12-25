@@ -42,31 +42,35 @@ const CAPABILITIES = [
 export function Skills() {
   return (
     <section id="skills" aria-labelledby="skills-title" className="px-section px-rule-top px-5 sm:px-8">
-      <div data-reveal className="px-wrap">
-        <p className="px-index">
-          <strong>02</strong>
-          <span>Capabilities</span>
-        </p>
-        <h2 id="skills-title" className="px-title">
-          Six things, <em>done well.</em>
-        </h2>
-        <p className="px-lead">
-          The six jobs {site.shortName} does every day — done properly, with nothing padded in.
-        </p>
-      </div>
+      <div className="px-cap-layout px-wrap">
+        <div data-reveal className="px-cap-intro">
+          <p className="px-index">
+            <strong>02</strong>
+            <span>Capabilities</span>
+          </p>
+          <h2 id="skills-title" className="px-title">
+            Six things, <em>done well.</em>
+          </h2>
+          <p className="px-lead">
+            The six jobs {site.shortName} does every day — done properly, with nothing padded in.
+          </p>
+        </div>
 
-      <Stagger className="px-wrap px-cap-list">
-        {CAPABILITIES.map(({ title, text, tag }, i) => (
-          <StaggerItem key={title}>
-            <article className="px-cap-row">
-              <span className="px-cap-num">0{i + 1}</span>
-              <h3 className="px-cap-name">{title}</h3>
-              <p className="px-cap-desc">{text}</p>
-              <p className="px-cap-tag">{tag}</p>
-            </article>
-          </StaggerItem>
-        ))}
-      </Stagger>
+        <Stagger className="px-cap-list">
+          {CAPABILITIES.map(({ title, text, tag }, i) => (
+            <StaggerItem key={title}>
+              <article className="px-cap-row glass-card hover:border-[var(--glass-border-strong)]">
+                <span className="px-cap-num">0{i + 1}</span>
+                <h3 className="px-cap-name">{title}</h3>
+                <div>
+                  <p className="px-cap-desc">{text}</p>
+                  <p className="mt-1.5 font-mono text-[11px] tracking-[0.05em] text-subtle">{tag}</p>
+                </div>
+              </article>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
     </section>
   );
 }

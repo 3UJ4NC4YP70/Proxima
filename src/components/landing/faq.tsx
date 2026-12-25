@@ -14,7 +14,7 @@ export const FAQS = [
   },
   {
     q: "Do I need an account?",
-    a: "Not to try it — the live demo above works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
+    a: "To keep your chats, attach files and use voice input, sign in with Google. It takes one tap — no new password to remember.",
   },
   {
     q: "Are my chats private?",
@@ -56,10 +56,10 @@ export function Faq() {
 
   return (
     <section id="faq" aria-labelledby="faq-title" className="px-section px-rule-top px-5 sm:px-8">
-      <div className="px-wrap grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
-        <div data-reveal className="lg:sticky lg:top-28">
+      <div className="px-faq-layout px-wrap">
+        <div data-reveal className="px-faq-intro">
           <p className="px-index">
-            <strong>05</strong>
+            <strong>04</strong>
             <span>FAQ</span>
           </p>
           <h2 id="faq-title" className="px-title">
@@ -75,9 +75,9 @@ export function Faq() {
               name="faq"
               data-reveal
               style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
-              className="px-faq-item group"
+              className="px-faq-item glass-card"
             >
-              <summary className="tap flex cursor-pointer items-center justify-between gap-4 py-5 text-left">
+              <summary className="tap flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left">
                 <h3>{f.q}</h3>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line">
                   <Plus weight="bold" className="px-faq-plus size-3.5" aria-hidden />

@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { ArrowRight } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";
 import { Magnetic } from "./magnetic";
 
@@ -24,81 +24,72 @@ function RevealWords({ text, start }: { text: string; start: number }) {
   ));
 }
 
-/** A quiet printed transcript — an illustration of a session, not a fake terminal. */
-function SessionSpecimen() {
-  return (
-    <aside className="px-specimen" aria-label="Example session">
-      <div className="px-specimen-head">
-        <span>A session, in brief</span>
-        <span>Illustrative</span>
-      </div>
-
-      <div className="px-specimen-q">
-        <span className="px-speaker">You</span>
-        <p>Fix the failing test in the image provider chain.</p>
-      </div>
-
-      <div className="px-specimen-a">
-        <span className="px-speaker">{site.shortName}</span>
-        <p>Reads the failing file, runs the suite, patches the fallback, and checks it again.</p>
-        <div className="px-diff" aria-hidden="true">
-          <div className="del">- if (provider.error) return fallback();</div>
-          <div className="add">+ if (provider.error &amp;&amp; !aborted) return next();</div>
-          <div>  vitest run src/lib/image → 55 passed</div>
-        </div>
-      </div>
-
-      <p className="px-specimen-foot">Real shell · real files · replies streamed live</p>
-    </aside>
-  );
-}
+const FACTS = [
+  { label: "Real shell", text: "Runs commands in a persistent workspace." },
+  { label: "Real files", text: "Reads, writes and fixes your actual code." },
+  { label: "Streamed live", text: "Output arrives as the agent works." },
+];
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="px-hero px-wrap">
-      <div className="px-hero-grid">
-        <div className="animate-fade-up">
-          <p className="px-index">
-            <strong>01</strong>
-            <span>
-              {site.shortName} · {site.version}
+      <div className="mx-auto max-w-4xl text-center">
+        <p className="px-index justify-center">
+          <strong>01</strong>
+          <span>
+            {site.shortName} · {site.version}
+          </span>
+        </p>
+
+        <h1 id="hero-title" className="px-hero-title">
+          {LINES.map((line, i) => (
+            <span key={line} className="px-hero-line">
+              {i === 1 ? (
+                <em>
+                  <RevealWords text={line} start={LINE_STARTS[i]!} />
+                </em>
+              ) : (
+                <RevealWords text={line} start={LINE_STARTS[i]!} />
+              )}
             </span>
-          </p>
+          ))}
+        </h1>
 
-          <h1 id="hero-title" className="px-hero-title">
-            {LINES.map((line, i) => (
-              <span key={line} className="px-hero-line">
-                {i === 1 ? <em><RevealWords text={line} start={LINE_STARTS[i]!} /></em> : <RevealWords text={line} start={LINE_STARTS[i]!} />}
-              </span>
-            ))}
-          </h1>
+        <p className="px-hero-copy mx-auto text-center">
+          A private assistant for code, files and long questions. It runs commands in a real
+          workspace, edits real files, and shows its work as it goes.
+        </p>
 
-          <p className="px-hero-copy">
-            A private assistant for code, files and long questions. It runs commands in a real
-            workspace, edits real files, and shows its work as it goes.
-          </p>
+        <div className="px-hero-actions justify-center">
+          <Magnetic>
+            <ButtonLink href="/app" className="px-4 py-3">
+              Open {site.shortName} <ArrowRight weight="bold" aria-hidden />
+            </ButtonLink>
+          </Magnetic>
+          <Magnetic>
+            <ButtonLink href="#skills" variant="secondary" className="px-4 py-3">
+              See what it does
+            </ButtonLink>
+          </Magnetic>
+        </div>
 
-          <div className="px-hero-actions">
-            <Magnetic>
-              <Link href="/app" className="px-btn-primary">
-                Open {site.shortName} <ArrowRight weight="bold" aria-hidden />
-              </Link>
-            </Magnetic>
-            <Magnetic>
-              <Link href="#demo" className="px-btn-secondary">
-                Try the live demo
-              </Link>
-            </Magnetic>
+        <p className="px-byline">
+          Designed &amp; built by <span>{site.developer}</span>
+        </p>
+      </div>
+
+      <div className="glass-panel mx-auto mt-10 grid max-w-4xl gap-0 rounded-2xl sm:grid-cols-3">
+        {FACTS.map((fact, i) => (
+          <div
+            key={fact.label}
+            className={i > 0 ? "border-t border-line px-5 py-4 sm:border-t-0 sm:border-l sm:px-6" : "px-5 py-4 sm:px-6"}
+          >
+            <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-accent uppercase">
+              {fact.label}
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">{fact.text}</p>
           </div>
-
-          <p className="px-byline">
-            Designed &amp; built by <span>{site.developer}</span>
-          </p>
-        </div>
-
-        <div data-reveal className="animate-fade-up" style={{ animationDelay: "250ms" }}>
-          <SessionSpecimen />
-        </div>
+        ))}
       </div>
     </section>
   );

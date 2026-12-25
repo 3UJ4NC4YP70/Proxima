@@ -41,7 +41,7 @@ export function HowItWorks() {
               key={title}
               data-reveal
               style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
-              className="px-step"
+              className="px-step glass-card hover:border-[var(--glass-border-strong)]"
             >
               <div className="px-step-num" aria-hidden="true">
                 0{i + 1}

@@ -5,7 +5,6 @@
 */
 import type { Metadata } from "next";
 import { Faq } from "@/components/landing/faq";
-import { DeferredLiveDemo } from "@/components/landing/deferred-live-demo";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
@@ -35,8 +34,7 @@ const jsonLd = {
 /**
  * The PROXIMA landing page.
  * Static (built once, served instantly). Only the theme button and the motion
- * effects ship JavaScript up front; the live demo's chunk loads when you
- * approach it.
+ * effects ship JavaScript up front.
  */
 export default function Home() {
   return (
@@ -52,30 +50,6 @@ export default function Home() {
           <Hero />
           <Skills />
           <HowItWorks />
-          {/* One centred block: no carousel, no sideways slider — the demo sits
-              in the middle of the viewport when you reach it. */}
-          <section
-            id="demo"
-            aria-labelledby="demo-title"
-            className="px-section px-rule-top flex min-h-[100svh] flex-col justify-center px-5 sm:px-8"
-          >
-            <div data-reveal className="px-wrap">
-              <p className="px-index">
-                <strong>04</strong>
-                <span>Live demo</span>
-              </p>
-              <h2 id="demo-title" className="px-title">
-                Try it <em>right now.</em>
-              </h2>
-              <p className="px-lead">
-                A real conversation with the live engine — no account needed, nothing saved.
-              </p>
-              <div className="px-demo-shell mt-10">
-                {/* The demo's code and JavaScript wait until it is near the screen. */}
-                <DeferredLiveDemo />
-              </div>
-            </div>
-          </section>
           <Faq />
         </main>
         <SiteFooter />

@@ -11,6 +11,7 @@ import {
   DownloadSimple,
   ImageSquare,
   PencilSimple,
+  Play,
   Sparkle,
   Trash,
   UploadSimple,
@@ -25,7 +26,7 @@ import { cn } from "@/lib/cn";
 import { IMAGE_LIMITS, IMAGE_SIZES, IMAGE_STYLES, findImageSize } from "@/lib/image/limits";
 import type { ImageDTO } from "@/lib/image/types";
 
-type Mode = "create" | "edit";
+type Mode = "create" | "edit" | "video";
 type Notify = (message: string, kind?: "info" | "success" | "error") => void;
 
 const EXAMPLES = [
@@ -112,7 +113,12 @@ export function StudioWorkspace({
       const { images, engine: info } = await api.listImages();
       setRecent(images);
       if (info?.note) setEngineNote(info.note);
-      setSource((current) => current ?? images.find((image) => image.source !== "upload") ?? null);
+      setSource(
+        (current) =>
+          current ??
+          images.find((image) => image.source !== "upload" && !image.mime.startsWith("video/")) ??
+          null,
+      );
     } catch {
       /* the studio still works without the gallery */
     }
@@ -127,7 +133,9 @@ export function StudioWorkspace({
         if (cancelled) return;
         setRecent(images);
         if (info?.note) setEngineNote(info.note);
-        setSource(images.find((image) => image.source !== "upload") ?? null);
+        setSource(
+          images.find((image) => image.source !== "upload" && !image.mime.startsWith("video/")) ?? null,
+        );
       } catch {
         /* the studio still works without the gallery */
       }
@@ -142,7 +150,7 @@ export function StudioWorkspace({
       [image, ...current.filter((item) => item.id !== image.id)].slice(0, IMAGE_LIMITS.galleryMax),
     );
 
-  const run = async (kind: "create" | "edit") => {
+  const run = async (kind: Mode) => {
     if (prompt.trim().length < 3) {
       setError("Describe what you want in a few words.");
       return;
@@ -155,20 +163,25 @@ export function StudioWorkspace({
     setError(null);
     try {
       const response =
-        kind === "create"
-          ? await api.generateImage({
-              prompt: prompt.trim(),
-              width: size.width,
-              height: size.height,
-              style: style ?? undefined,
-            })
-          : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
+        kind === "video"
+          ? await api.generateVideo({ prompt: prompt.trim() })
+          : kind === "create"
+            ? await api.generateImage({
+                prompt: prompt.trim(),
+                width: size.width,
+                height: size.height,
+                style: style ?? undefined,
+              })
+            : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
 
       setResult(response.image);
       addRecent(response.image);
       setEngine({ label: response.engine.label, offline: response.offline, note: response.engine.note });
       setEngineNote(response.engine.note ?? null);
-      notify(kind === "create" ? "Picture created." : "Picture edited.", "success");
+      notify(
+        kind === "video" ? "Video ready." : kind === "create" ? "Picture created." : "Picture edited.",
+        "success",
+      );
     } catch (caught) {
       const message =
         caught instanceof ClientApiError
@@ -216,8 +229,8 @@ export function StudioWorkspace({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Create / Edit */}
-      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
+      {/* Create / Edit / Video */}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
         {(
           [
             { id: "create", label: "Create", icon: <Sparkle weight="fill" className="size-4" aria-hidden /> },
@@ -225,6 +238,11 @@ export function StudioWorkspace({
               id: "edit",
               label: "Edit a picture",
               icon: <PencilSimple weight="bold" className="size-4" aria-hidden />,
+            },
+            {
+              id: "video",
+              label: "Video",
+              icon: <Play weight="fill" className="size-4" aria-hidden />,
             },
           ] as const
         ).map((tab) => (
@@ -288,7 +306,11 @@ export function StudioWorkspace({
           htmlFor={promptId}
           className="text-[11px] font-semibold text-subtle"
         >
-          {mode === "create" ? "Describe the picture" : "Describe the change"}
+          {mode === "create"
+            ? "Describe the picture"
+            : mode === "video"
+              ? "Describe the video"
+              : "Describe the change"}
         </label>
         <textarea
           id={promptId}
@@ -299,12 +321,14 @@ export function StudioWorkspace({
           placeholder={
             mode === "create"
               ? "A lighthouse at dusk, long exposure, warm light…"
-              : "Make the sky stormy and add rain…"
+              : mode === "video"
+                ? "A paper boat drifting across a moonlit sea, slow camera pan…"
+                : "Make the sky stormy and add rain…"
           }
           className="w-full resize-none rounded-2xl border border-line-strong bg-surface-solid px-4 py-3 text-sm leading-relaxed font-medium placeholder:text-subtle focus:border-fg focus:outline-none"
         />
         <div className="flex flex-wrap gap-1.5">
-          {(mode === "create" ? EXAMPLES : EDIT_EXAMPLES).map((example) => (
+          {(mode === "edit" ? EDIT_EXAMPLES : EXAMPLES).map((example) => (
             <button
               key={example}
               type="button"
@@ -403,9 +427,15 @@ export function StudioWorkspace({
           ) : (
             <Sparkle weight="fill" className="size-4" aria-hidden />
           )}
-          {busy ? "Working…" : mode === "create" ? "Generate picture" : "Apply change"}
+          {busy
+            ? "Working…"
+            : mode === "create"
+              ? "Generate picture"
+              : mode === "video"
+                ? "Generate video"
+                : "Apply change"}
         </Button>
-        {result && onUseInChat && (
+        {result && onUseInChat && !result.mime.startsWith("video/") && (
           <Button
             variant="secondary"
             size="lg"
@@ -421,9 +451,11 @@ export function StudioWorkspace({
 
       <p aria-live="polite" className="min-h-5 text-xs font-semibold text-subtle">
         {busy
-          ? mode === "create"
-            ? "Painting… this can take up to a minute."
-            : "Editing… this can take up to a minute."
+          ? mode === "video"
+            ? "Rendering video… this can take a few minutes."
+            : mode === "create"
+              ? "Painting… this can take up to a minute."
+              : "Editing… this can take up to a minute."
           : ""}
       </p>
 
@@ -438,14 +470,24 @@ export function StudioWorkspace({
 
       {result && (
         <figure className="overflow-hidden rounded-2xl border border-line bg-surface-hover/40">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={result.url}
-            alt={result.prompt ?? "Generated picture"}
-            width={result.width}
-            height={result.height}
-            className="max-h-[46vh] w-full object-contain"
-          />
+          {result.mime.startsWith("video/") ? (
+            <video
+              src={result.url}
+              controls
+              playsInline
+              preload="metadata"
+              className="max-h-[46vh] w-full object-contain"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={result.url}
+              alt={result.prompt ?? "Generated picture"}
+              width={result.width}
+              height={result.height}
+              className="max-h-[46vh] w-full object-contain"
+            />
+          )}
           <figcaption className="flex flex-wrap items-center gap-1 border-t border-line p-2">
             <p className="mr-auto min-w-0 flex-1 truncate px-1 text-xs font-semibold text-muted">
               {result.prompt ?? "Picture"}
@@ -501,24 +543,42 @@ export function StudioWorkspace({
                 <button
                   type="button"
                   onClick={() => {
+                    if (image.mime.startsWith("video/")) {
+                      setResult(image);
+                      return;
+                    }
                     setSource(image);
                     setMode("edit");
                     setResult(null);
                     setPrompt("");
                   }}
                   className="block w-full overflow-hidden rounded-xl border border-line transition-[border-color,transform] duration-200 hover:border-line-strong active:scale-[0.98]"
-                  aria-label={`Edit ${image.prompt ?? "picture"}`}
+                  aria-label={
+                    image.mime.startsWith("video/")
+                      ? `View ${image.prompt ?? "video"}`
+                      : `Edit ${image.prompt ?? "picture"}`
+                  }
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={image.url}
-                    alt={image.prompt?.slice(0, 60) ?? "Saved picture"}
-                    width={image.width}
-                    height={image.height}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-square w-full object-cover"
-                  />
+                  {image.mime.startsWith("video/") ? (
+                    <video
+                      src={`${image.url}#t=0.1`}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="aspect-square w-full object-cover"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={image.url}
+                      alt={image.prompt?.slice(0, 60) ?? "Saved picture"}
+                      width={image.width}
+                      height={image.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-square w-full object-cover"
+                    />
+                  )}
                 </button>
                 <button
                   type="button"

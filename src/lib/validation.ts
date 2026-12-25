@@ -310,4 +310,16 @@ export const imageEditSchema = z.object({
   strength: z.number().min(0.1).max(0.9).optional(),
 });
 
+/** Cosmos3 Nano video generation (text-to-video or image-to-video). */
+export const imageVideoSchema = z.object({
+  prompt: imagePrompt,
+  resolution: z.enum(["256", "480", "720", "256_16_9", "256_1_1", "256_9_16", "256_4_3", "256_3_4",
+    "480_16_9", "480_1_1", "480_9_16", "480_4_3", "480_3_4",
+    "720_16_9", "720_1_1", "720_9_16", "720_4_3", "720_3_4"]).optional(),
+  numFrames: z.number().int().min(5).max(397).optional(),
+  fps: z.number().int().min(1).max(60).optional(),
+  /** Optional owned image id to animate and edit into a video. */
+  sourceImageId: z.cuid().optional(),
+});
+
 export const exportFormatSchema = z.enum(["json", "md"]).catch("json");

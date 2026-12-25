@@ -19,7 +19,14 @@ import { cleanEnvValue } from "@/lib/env-clean";
  * Keys are only read inside the provider that needs them; they are never
  * returned from this module, logged, or sent to the browser.
  */
-export const KNOWN_IMAGE_PROVIDERS = ["auto", "pollinations", "nvidia", "openai", "mock"] as const;
+export const KNOWN_IMAGE_PROVIDERS = [
+  "auto",
+  "cosmos",
+  "pollinations",
+  "nvidia",
+  "openai",
+  "mock",
+] as const;
 export type ImageProviderId = (typeof KNOWN_IMAGE_PROVIDERS)[number];
 export type ConcreteImageProviderId = Exclude<ImageProviderId, "auto">;
 
@@ -31,6 +38,9 @@ export const DEFAULT_NVIDIA_IMAGE_MODEL = "black-forest-labs/flux.1-dev";
 /** Changing an existing picture; takes the source as a data URL. */
 export const DEFAULT_NVIDIA_IMAGE_EDIT_MODEL = "black-forest-labs/flux.1-kontext-dev";
 export const DEFAULT_NVIDIA_IMAGE_URL = "https://ai.api.nvidia.com/v1/genai";
+
+/** NVIDIA Cosmos3 Nano — images, videos and image-conditioned video editing. */
+export const DEFAULT_COSMOS_URL = "https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano";
 
 export type ImageSettings = {
   /** What IMAGE_PROVIDER said, after forgiving common mistakes. */
@@ -48,7 +58,8 @@ export function resolveImageSettings(env: Record<string, string | undefined> = p
         (env.AI_PROVIDER ?? "").trim().toLowerCase() === "mock" &&
         !pollinationsImageConfigured(env) &&
         !nvidiaImageConfigured(env) &&
-        !nvidiaEditConfigured(env)
+        !nvidiaEditConfigured(env) &&
+        !cosmosConfigured(env)
           ? "mock"
           : DEFAULT_IMAGE_PROVIDER,
     };
@@ -120,6 +131,21 @@ export const nvidiaImageEditModel = (env: Record<string, string | undefined> = p
 
 export const nvidiaImageBaseUrl = (env: Record<string, string | undefined> = process.env) =>
   ((env.NVIDIA_IMAGE_URL ?? "").trim() || DEFAULT_NVIDIA_IMAGE_URL).replace(/\/$/, "");
+
+/** Cosmos3 Nano key: dedicated COSMOS_API_KEY, then IMAGE_GENERATION, then NVIDIA_API_KEY. */
+export const cosmosApiKey = (env: Record<string, string | undefined> = process.env) =>
+  (
+    cleanEnvValue(env.COSMOS_API_KEY, "COSMOS_API_KEY") ??
+    cleanEnvValue(env.IMAGE_GENERATION, "IMAGE_GENERATION") ??
+    cleanEnvValue(env.NVIDIA_API_KEY, "NVIDIA_API_KEY") ??
+    ""
+  ).trim();
+
+export const cosmosConfigured = (env: Record<string, string | undefined> = process.env) =>
+  Boolean(cosmosApiKey(env));
+
+export const cosmosUrl = (env: Record<string, string | undefined> = process.env) =>
+  (env.COSMOS_URL ?? "").trim() || DEFAULT_COSMOS_URL;
 
 /**
  * A note the studio shows under a picture, when there is something honest to

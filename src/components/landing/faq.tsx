@@ -55,10 +55,13 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="px-section px-5 sm:px-8">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
+    <section id="faq" aria-labelledby="faq-title" className="px-section px-rule-top px-5 sm:px-8">
+      <div className="px-wrap grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
         <div data-reveal className="lg:sticky lg:top-28">
-          <p className="px-eyebrow">FAQ</p>
+          <p className="px-index">
+            <strong>05</strong>
+            <span>FAQ</span>
+          </p>
           <h2 id="faq-title" className="px-title">
             Questions, <em>answered.</em>
           </h2>
@@ -74,15 +77,13 @@ export function Faq() {
               style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
               className="px-faq-item group"
             >
-              <summary className="flex tap cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold transition-colors duration-300 sm:px-6 sm:py-5 sm:text-base">
-                {f.q}
+              <summary className="tap flex cursor-pointer items-center justify-between gap-4 py-5 text-left">
+                <h3>{f.q}</h3>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line">
-                  <Plus weight="bold" className="px-faq-plus size-4" aria-hidden />
+                  <Plus weight="bold" className="px-faq-plus size-3.5" aria-hidden />
                 </span>
               </summary>
-              <p className="px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">
-                {f.a}
-              </p>
+              <p className="px-faq-answer">{f.a}</p>
             </details>
           ))}
         </div>

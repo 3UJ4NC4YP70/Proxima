@@ -57,19 +57,20 @@ export default function Home() {
           <section
             id="demo"
             aria-labelledby="demo-title"
-            className="px-section flex min-h-[100svh] flex-col justify-center px-4 sm:px-8"
+            className="px-section px-rule-top flex min-h-[100svh] flex-col justify-center px-5 sm:px-8"
           >
-            <div data-reveal className="mx-auto max-w-4xl text-center">
-              <p className="px-eyebrow justify-center">Live demo</p>
+            <div data-reveal className="px-wrap">
+              <p className="px-index">
+                <strong>04</strong>
+                <span>Live demo</span>
+              </p>
               <h2 id="demo-title" className="px-title">
                 Try it <em>right now.</em>
               </h2>
-              <p className="px-lead mx-auto text-center">
+              <p className="px-lead">
                 A real conversation with the live engine — no account needed, nothing saved.
               </p>
-            </div>
-            <div data-reveal className="px-demo-shell mx-auto mt-10 w-full max-w-4xl">
-              <div className="px-demo-inner">
+              <div className="px-demo-shell mt-10">
                 {/* The demo's code and JavaScript wait until it is near the screen. */}
                 <DeferredLiveDemo />
               </div>

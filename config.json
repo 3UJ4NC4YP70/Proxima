@@ -77,7 +77,6 @@
   },
   "features": {
     "commandPromptEnabled": true,
-    "codingAgentEnabled": true,
     "maxCommandRounds": 4,
     "sandboxEnabled": true,
     "launchSplashEnabled": true

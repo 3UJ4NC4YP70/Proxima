@@ -29,9 +29,11 @@ export function imageApiError(error: unknown): unknown {
         "image_upstream",
         (error.status === 404
           ? "Cosmos3 Nano is not enabled for this NVIDIA account yet (HTTP 404). Enable Public API Endpoints for nvidia/cosmos3-nano in NVIDIA Build, then try again."
-          : error.status === 401 || error.status === 402 || error.status === 403 || error.status === 429
-            ? "The image service refused the request (key, credits or rate limit). Check the configured image provider key, credits and permissions, or try again in a minute."
-            : "The image engine had a problem. Please try again.") + detail,
+          : error.status === 402
+            ? "The fallback image service is out of credits or in its free-tier wait window (HTTP 402). Add a budget at enter.pollinations.ai or wait about 45 seconds and retry."
+            : error.status === 401 || error.status === 403 || error.status === 429
+              ? "The image service refused the request (key or rate limit). Check the configured image provider key and permissions, or try again in a minute."
+              : "The image engine had a problem. Please try again.") + detail,
       );
     }
     case "unsupported_source":

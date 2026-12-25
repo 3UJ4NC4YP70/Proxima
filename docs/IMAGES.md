@@ -30,7 +30,10 @@ Set `IMAGE_PROVIDER` on the server (or in `.env.local`):
 | Value            | Engine                             | Create | Edit | Key needed                          |
 | ---------------- | ---------------------------------- | :----: | :--: | ----------------------------------- |
 | `auto` (default) | configured providers, with fallbacks | ✅ | ✅ | — |
+| `cosmos`         | NVIDIA Cosmos3 Nano (image, video, image-to-video edit), with fallbacks | ✅ | ✅ | `COSMOS_API_KEY` / `IMAGE_GENERATION` / `NVIDIA_API_KEY` |
 | `pollinations`   | Pollinations image API             |   ✅   |  ✅  | `POLLINATIONS_API_KEY`              |
+| `pollinations-classic` | Pollinations Classic keyless image (768×768, 1/45s, watermarked) | ✅ | — | — |
+| `openrouter`     | OpenRouter Images API              |   ✅   |  ✅  | `OPENROUTER_API_KEY`                |
 | `nvidia`         | NVIDIA FLUX.1 dev + FLUX.1 Kontext |   ✅   |  ✅  | `IMAGE_GENERATION`, `IMAGE_EDITING` |
 | `openai`         | OpenAI Images (`gpt-image-1`)      |   ✅   |  ✅  | `OPENAI_API_KEY`                    |
 | `mock`           | Offline preview (SVG card)         |   ✅   |  ✅  | —                                   |
@@ -56,7 +59,7 @@ does not edit an image. Leave `IMAGE_EDITING` empty to reuse
 `IMAGE_GENERATION` when both models are on one account. Override either model
 with `IMAGE_GENERATION_MODEL` / `IMAGE_EDITING_MODEL`.
 
-With `auto`, configured real engines are tried in order: **Pollinations → NVIDIA → OpenAI**.
+With `auto`, configured real engines are tried in order: **Pollinations → Cosmos3 Nano → OpenRouter Images → NVIDIA → OpenAI** (or keyless Pollinations Classic when no keys are configured). With `cosmos`, Cosmos3 Nano is tried first, then Pollinations, OpenRouter Images, and keyless Pollinations Classic. Cosmos3 Nano needs Public API Endpoints enabled for `nvidia/cosmos3-nano` in NVIDIA Build; the Playground can work with the same key while the hosted API still returns HTTP 404. The studio error lists sanitized per-engine HTTP statuses when every engine fails.
 The offline preview is used only if no real engine is configured (or you explicitly
 select `mock`). Errors are shown when configured engines fail, so a bad key is
 not silently replaced by a fake picture. NVIDIA’s hosted FLUX.1 dev API documents

@@ -352,7 +352,7 @@ describe("Pollinations image API integration", () => {
     );
     expect(result.status).toBe(502);
     const body = await result.json();
-    expect(body.error.message).toMatch(/key, credits and permissions/);
+    expect(body.error.message).toMatch(/key and permissions|key, credits and permissions/);
     expect(JSON.stringify(body)).not.toContain("sk_test");
     expect(JSON.stringify(body)).not.toContain("private details");
   });

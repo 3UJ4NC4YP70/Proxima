@@ -9,6 +9,8 @@ import { createCosmosImageProvider, type CosmosImageProvider } from "./providers
 import { createMockImageProvider } from "./providers/mock";
 import { createNvidiaImageProvider } from "./providers/nvidia";
 import { createOpenAiImageProvider } from "./providers/openai";
+import { createOpenRouterImageProvider } from "./providers/openrouter";
+import { createPollinationsClassicProvider } from "./providers/pollinations-classic";
 import { createPollinationsImageProvider } from "./providers/pollinations";
 import {
   cosmosConfigured,
@@ -20,6 +22,8 @@ import {
   nvidiaImageModel,
   openaiImageConfigured,
   openaiImageModel,
+  openRouterImageConfigured,
+  openRouterImageModel,
   pollinationsImageConfigured,
   pollinationsImageModel,
   pollinationsEditModel,
@@ -34,8 +38,8 @@ import type { ImageProvider } from "./types";
  * IMAGE_PROVIDER picks the first engine; the list below adds automatic
  * fallbacks for real services; the preview is used only when none is configured:
  *
- *   auto         Pollinations → Cosmos3 Nano → NVIDIA FLUX → OpenAI when configured, or offline
- *   cosmos       NVIDIA Cosmos3 Nano (image, video, image-to-video edit)
+ *   auto         Pollinations → Cosmos3 Nano → OpenRouter Images → Classic free → NVIDIA FLUX → OpenAI, or offline
+ *   cosmos       Cosmos3 Nano → Pollinations → OpenRouter Images → Classic free (keyless, rate limited)
  *   pollinations Pollinations only (create + edit)
  *   openai       OpenAI only (create + edit)
  *   nvidia       NVIDIA FLUX create + Kontext edit, then OpenAI if configured
@@ -47,7 +51,9 @@ import type { ImageProvider } from "./types";
 const create: Record<ConcreteImageProviderId, () => ImageProvider> = {
   cosmos: () => createCosmosImageProvider(),
   openai: () => createOpenAiImageProvider(),
+  "openrouter": () => createOpenRouterImageProvider(),
   pollinations: () => createPollinationsImageProvider(),
+  "pollinations-classic": () => createPollinationsClassicProvider(),
   nvidia: () => createNvidiaImageProvider(),
   mock: () => createMockImageProvider(),
 };
@@ -62,6 +68,8 @@ function cacheKey(): string {
     pollinationsImageModel(),
     pollinationsEditModel(),
     openaiImageConfigured() ? "openai:yes" : "openai:no",
+    openRouterImageConfigured() ? "openrouter:yes" : "openrouter:no",
+    openRouterImageModel(),
     nvidiaImageConfigured() ? "nvidia:yes" : "nvidia:no",
     nvidiaEditConfigured() ? "nvidia-edit:yes" : "nvidia-edit:no",
     openaiImageModel(),
@@ -81,10 +89,16 @@ export function buildImageProviders(id: ConcreteImageProviderId): ImageProvider[
       return [
         create.cosmos(),
         ...(pollinationsImageConfigured() ? [create.pollinations()] : []),
+        ...(openRouterImageConfigured() ? [create.openrouter()] : []),
+        create["pollinations-classic"](),
         ...(openaiImageConfigured() ? [create.openai()] : []),
       ];
     case "pollinations":
       return [create.pollinations()];
+    case "pollinations-classic":
+      return [create["pollinations-classic"]()];
+    case "openrouter":
+      return [create.openrouter()];
     case "openai":
       return [create.openai()];
     case "nvidia":
@@ -107,10 +121,15 @@ export function getImageProvider(): ImageProvider {
     providers = [];
     if (pollinationsImageConfigured()) providers.push(create.pollinations());
     if (cosmosConfigured()) providers.push(create.cosmos());
+    if (openRouterImageConfigured()) providers.push(create.openrouter());
     if (nvidiaImageConfigured() || nvidiaEditConfigured()) providers.push(create.nvidia());
     if (openaiImageConfigured()) providers.push(create.openai());
+    // Keyless Classic is the real fallback when no key is configured at all.
+    if (providers.length === 0) providers.push(create["pollinations-classic"]());
     // Only use the preview when no real service is configured.
-    if (providers.length === 0) providers.push(create.mock());
+    if (providers.length === 1 && providers[0]?.id === "pollinations-classic") {
+      providers.push(create.mock());
+    }
   } else {
     providers = buildImageProviders(settings.id);
   }

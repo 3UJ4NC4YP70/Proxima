@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { Plus } from "@phosphor-icons/react/ssr";
+import { FaqAccordionItem, Reveal } from "./home-motion";
 import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
 
@@ -42,7 +42,6 @@ export const FAQS = [
   },
 ];
 
-/** Accessible accordion using native <details> — works even without JavaScript. */
 export function Faq() {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -55,36 +54,22 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="px-section px-rule-top px-5 sm:px-8">
-      <div className="px-faq-layout px-wrap">
-        <div data-reveal className="px-faq-intro">
-          <p className="px-index">
-            <strong>04</strong>
+    <section id="faq" aria-labelledby="faq-title" className="px-band px-top-rule">
+      <div className="px-wrap px-faq-layout">
+        <Reveal className="px-faq-intro">
+          <p className="px-label">
+            <b>06</b>
             <span>FAQ</span>
           </p>
-          <h2 id="faq-title" className="px-title">
-            Questions, <em>answered.</em>
+          <h2 id="faq-title" className="px-display mt-5">
+            Questions, answered.
           </h2>
-          <p className="px-lead">The practical stuff, in plain language.</p>
-        </div>
+          <p className="px-body mt-4">The practical stuff, in plain language.</p>
+        </Reveal>
 
         <div className="px-faq-list">
-          {FAQS.map((f, i) => (
-            <details
-              key={f.q}
-              name="faq"
-              data-reveal
-              style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
-              className="px-faq-item glass-card"
-            >
-              <summary className="tap flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left">
-                <h3>{f.q}</h3>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line">
-                  <Plus weight="bold" className="px-faq-plus size-3.5" aria-hidden />
-                </span>
-              </summary>
-              <p className="px-faq-answer">{f.a}</p>
-            </details>
+          {FAQS.map((f) => (
+            <FaqAccordionItem key={f.q} question={f.q} answer={f.a} />
           ))}
         </div>
       </div>

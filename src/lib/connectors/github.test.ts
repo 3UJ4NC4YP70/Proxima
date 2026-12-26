@@ -24,6 +24,7 @@ import {
   completeGithubConnection,
   getGithubConnectorConfig,
   listGithubRepositoriesForUser,
+  resolveGithubRepositorySelection,
 } from "./github";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -112,6 +113,29 @@ describe("GitHub connector service", () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(String(url)).toContain("https://api.github.com/user/repos?");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer github-access-token" });
+  });
+
+  it("resolves only repositories granted to the connected user", async () => {
+    state.findUnique.mockResolvedValue({
+      userId: "user-1",
+      githubUserId: "123",
+      githubLogin: "octocat",
+      accessTokenEncrypted: encryptGithubSecret("github-access-token"),
+      refreshTokenEncrypted: null,
+      scope: "repo",
+      expiresAt: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([repository]))),
+    );
+
+    await expect(resolveGithubRepositorySelection("user-1", "OCTOCAT/PROXIMA")).resolves.toMatchObject({
+      fullName: "octocat/proxima",
+    });
+    await expect(resolveGithubRepositorySelection("user-1", "octocat/not-granted")).rejects.toMatchObject({
+      code: "github_repository_not_accessible",
+    });
   });
 
   it("requires a connection before listing repositories", async () => {

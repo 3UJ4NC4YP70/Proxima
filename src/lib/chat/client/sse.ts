@@ -39,7 +39,7 @@ export type ChatStreamEvent =
   /** Approval pause: an agent step needs explicit user confirmation before executing a tool. */
   | {
       event: "agent-approval";
-      data: { conversationId: string | null; stepId: string; title: string; toolName: string };
+      data: { conversationId: string | null; stepId: string; title: string; toolName: string; detail?: string };
     }
   /** Only sent when the user turned on Settings → Show reasoning. */
   | { event: "reasoning"; data: { text: string } }

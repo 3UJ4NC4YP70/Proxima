@@ -296,6 +296,11 @@ function AssistantMessage({
                   {message.pendingApproval.toolName}
                 </span>
               </p>
+              {message.pendingApproval.detail && (
+                <code className="mt-2 block break-words rounded-lg bg-surface-hover px-2 py-1 text-xs text-fg">
+                  {message.pendingApproval.detail}
+                </code>
+              )}
             </div>
             {onApproveStep && (
               <button

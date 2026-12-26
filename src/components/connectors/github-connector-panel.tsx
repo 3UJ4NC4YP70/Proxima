@@ -5,12 +5,12 @@
   ||  Sujan Shrestha.         ||
 */
 
-import { GithubLogo, LinkSimple } from "@phosphor-icons/react";
+import { GithubLogo } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/chat/client/api";
-import type { GithubConnectorStatus, GithubRepository } from "@/lib/connectors/types";
+import type { GithubConnectorStatus } from "@/lib/connectors/types";
 
 const DEFAULT_RETURN_TO = "/settings#settings-connectors";
 
@@ -26,7 +26,7 @@ function apiErrorMessage(error: unknown): string {
     case "github_reconnect_required":
       return "Your GitHub connection expired or was revoked. Please reconnect GitHub.";
     case "github_not_connected":
-      return "Connect GitHub before listing repositories.";
+      return "Connect GitHub before accessing repositories.";
     case "github_connector_not_configured":
       return "GitHub repository access is not configured yet.";
     default:
@@ -52,7 +52,7 @@ export function githubConnectorErrorMessage(code: string): string {
   }
 }
 
-/** Shared Settings/chat UI for connecting, listing, reconnecting, and disconnecting GitHub. */
+/** Settings only needs the connection state; repository selection lives in Agent mode. */
 export function GithubConnectorPanel({
   initialStatus,
   returnTo = DEFAULT_RETURN_TO,
@@ -62,9 +62,7 @@ export function GithubConnectorPanel({
   returnTo?: string;
 }) {
   const [status, setStatus] = useState<GithubConnectorStatus | null>(initialStatus ?? null);
-  const [repositories, setRepositories] = useState<GithubRepository[]>([]);
   const [loading, setLoading] = useState(!initialStatus);
-  const [repositoriesLoading, setRepositoriesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
   const [reloadSignal, setReloadSignal] = useState(0);
@@ -85,24 +83,6 @@ export function GithubConnectorPanel({
         const nextStatus = initialStatus ?? (await api.githubConnector()).connector;
         if (cancelled) return;
         setStatus(nextStatus);
-        if (!nextStatus.connected) {
-          setRepositories([]);
-          setRepositoriesLoading(false);
-          return;
-        }
-
-        setRepositoriesLoading(true);
-        try {
-          const result = await api.listGithubRepositories();
-          if (!cancelled) setRepositories(result.repositories);
-        } catch (loadError) {
-          if (!cancelled) {
-            setRepositories([]);
-            setError(apiErrorMessage(loadError));
-          }
-        } finally {
-          if (!cancelled) setRepositoriesLoading(false);
-        }
       } catch (loadError) {
         if (!cancelled) {
           setStatus(initialStatus ?? { configured: true, connected: false, login: null });
@@ -128,7 +108,6 @@ export function GithubConnectorPanel({
       setStatus((current) =>
         current ? { ...current, connected: false, login: null } : current,
       );
-      setRepositories([]);
     } catch (disconnectError) {
       setError(apiErrorMessage(disconnectError));
     } finally {
@@ -153,111 +132,52 @@ export function GithubConnectorPanel({
         </p>
       )}
 
-      {!status.connected ? (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-hover">
-              <GithubLogo weight="fill" className="size-5" aria-hidden />
-            </span>
-            <div>
-              <h3 className="font-extrabold">Connect GitHub</h3>
-              <p className="mt-1 text-sm text-muted">
-                Connect your GitHub account to access your repositories.
-              </p>
-            </div>
-          </div>
-          {status.configured ? (
-            <a href={connectHref} className={buttonClasses(undefined, "shrink-0")}>
-              <GithubLogo weight="fill" className="size-4" aria-hidden />
-              Connect GitHub
-            </a>
-          ) : (
-            <p className="text-sm font-semibold text-muted">GitHub connector isn&apos;t configured yet.</p>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-2xl border border-line bg-surface-hover">
-                <GithubLogo weight="fill" className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="font-extrabold">GitHub connected</p>
-                <p className="text-sm text-muted">@{status.login ?? "github-user"}</p>
-              </div>
-            </div>
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-              Repository access on
-            </span>
-          </div>
-
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-hover">
+            <GithubLogo weight="fill" className="size-5" aria-hidden />
+          </span>
           <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold">Your repositories</h3>
-              {!repositoriesLoading && !error && (
-                <button
-                  type="button"
-                  onClick={() => setReloadSignal((value) => value + 1)}
-                  className="tap text-xs font-bold text-muted hover:text-fg"
-                >
-                  Refresh
-                </button>
-              )}
-            </div>
-            {repositoriesLoading ? (
-              <div className="flex items-center gap-2 rounded-2xl border border-line p-4 text-sm text-muted" role="status">
-                <Spinner label="Loading GitHub repositories" />
-                Loading repositories…
-              </div>
-            ) : repositories.length > 0 ? (
-              <ul className="max-h-72 space-y-2 overflow-y-auto pr-1" aria-label="GitHub repositories">
-                {repositories.map((repository) => (
-                  <li key={repository.id} className="rounded-2xl border border-line bg-surface-hover/50 p-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={repository.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-bold text-fg underline decoration-line underline-offset-4 hover:decoration-current"
-                      >
-                        <LinkSimple weight="bold" className="size-4 shrink-0" aria-hidden />
-                        {repository.fullName}
-                      </a>
-                      {repository.private && (
-                        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase text-muted">
-                          Private
-                        </span>
-                      )}
-                    </div>
-                    {repository.description && (
-                      <p className="mt-1 line-clamp-2 text-xs font-medium text-muted">{repository.description}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-line p-4 text-sm text-muted">
-                No repositories found for this GitHub account.
-              </p>
-            )}
+            <p className="font-extrabold">
+              {status.connected ? "GitHub connected" : "GitHub not connected"}
+            </p>
+            <p className="text-sm text-muted">
+              {status.connected
+                ? `@${status.login ?? "github-user"}`
+                : "Connect GitHub to use repository tools in Agent mode."}
+            </p>
           </div>
+        </div>
+        <span
+          className={`rounded-full border px-3 py-1 text-xs font-bold ${
+            status.connected
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-line bg-surface-hover text-muted"
+          }`}
+        >
+          {status.connected ? "On" : "Off"}
+        </span>
+      </div>
 
-          <div className="flex flex-wrap gap-2">
-            <a href={connectHref} className={buttonClasses({ variant: "secondary" })}>
-              Reconnect GitHub
-            </a>
-            {error && !error.includes("expired") && (
-              <Button variant="ghost" onClick={() => setReloadSignal((value) => value + 1)}>
-                Try again
-              </Button>
-            )}
-            <Button variant="danger" onClick={disconnect} disabled={disconnecting}>
-              {disconnecting ? "Disconnecting…" : "Disconnect"}
-            </Button>
-          </div>
-        </>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {status.connected ? (
+          <Button variant="danger" onClick={disconnect} disabled={disconnecting}>
+            {disconnecting ? "Disconnecting…" : "Disconnect"}
+          </Button>
+        ) : status.configured ? (
+          <a href={connectHref} className={buttonClasses(undefined, "shrink-0")}>
+            <GithubLogo weight="fill" className="size-4" aria-hidden />
+            Connect GitHub
+          </a>
+        ) : (
+          <p className="text-sm font-semibold text-muted">GitHub connector isn&apos;t configured yet.</p>
+        )}
+        {error && (
+          <Button variant="ghost" onClick={() => setReloadSignal((value) => value + 1)}>
+            Try again
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

@@ -272,6 +272,23 @@ async function storedConnection(userId: string): Promise<StoredGithubConnection 
   return db.githubConnection.findUnique({ where: { userId }, select: connectionSelect });
 }
 
+/**
+ * Keep GitHub credentials inside a server-only operation. Workspace and Git
+ * tools use this callback instead of returning a token to a route or client.
+ */
+export async function withGithubAccessToken<T>(
+  userId: string,
+  operation: (accessToken: string) => Promise<T>,
+): Promise<T> {
+  const config = requireGithubConnectorConfig();
+  const connection = await storedConnection(userId);
+  if (!connection) {
+    throw new ApiError(409, "github_not_connected", "Connect GitHub before accessing repositories.");
+  }
+  const accessToken = await validGithubAccessToken(connection, config);
+  return operation(accessToken);
+}
+
 export async function getGithubConnectorStatus(userId: string): Promise<GithubConnectorStatus> {
   const config = getGithubConnectorConfig();
   const connection = await db.githubConnection.findUnique({
@@ -284,6 +301,12 @@ export async function getGithubConnectorStatus(userId: string): Promise<GithubCo
     login: connection?.githubLogin ?? null,
   };
 }
+
+const githubRepositoryNameSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/);
 
 function toGithubRepository(repository: z.infer<typeof githubRepositorySchema>): GithubRepository {
   const url = new URL(repository.html_url);
@@ -324,6 +347,25 @@ export async function listGithubRepositoriesForUser(userId: string): Promise<Git
     if (parsed.data.length < REPOSITORIES_PER_PAGE) break;
   }
   return repositories.slice(0, MAX_REPOSITORY_PAGES * REPOSITORIES_PER_PAGE);
+}
+
+/** Resolve a selection through the same owner-scoped listing, never an arbitrary client URL. */
+export async function resolveGithubRepositorySelection(
+  userId: string,
+  fullName: string,
+): Promise<GithubRepository> {
+  const name = githubRepositoryNameSchema.parse(fullName);
+  const repository = (await listGithubRepositoriesForUser(userId)).find(
+    (item) => item.fullName.toLowerCase() === name.toLowerCase(),
+  );
+  if (!repository) {
+    throw new ApiError(
+      403,
+      "github_repository_not_accessible",
+      "Select a repository that Proxima has permission to access, then try again.",
+    );
+  }
+  return repository;
 }
 
 /** Complete the connector callback and atomically upsert the user's connection. */

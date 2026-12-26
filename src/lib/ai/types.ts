@@ -71,6 +71,7 @@ export type AiErrorCode =
   | "unavailable"
   | "upstream"
   | "bad_response"
+  | "repository_failed"
   | "aborted"
   /** NVIDIA's hosted image/video safety screening is down (HTTP 503). */
   | "vision_unavailable";

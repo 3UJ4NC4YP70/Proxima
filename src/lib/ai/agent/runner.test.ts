@@ -82,4 +82,38 @@ describe("PROXIMA Agent Runner (Server Integration)", () => {
     const final = await synthesizeAgentAnswer(provider, baseReq, checkpoint);
     expect(final).toContain("60");
   });
+
+  it("rejects malformed or unknown actions instead of marking a step complete", async () => {
+    const registry = createDefaultToolRegistry();
+    const checkpoint = createAgentCheckpoint("Inspect repository", ["Inspect repository"]);
+    const step = checkpoint.steps[0]!;
+    const req: AiRequest = {
+      message: "Inspect repository",
+      sessionId: "s1",
+      signal: new AbortController().signal,
+      mode: "thinking",
+    };
+
+    await expect(
+      resolveAgentAction(makeScriptedProvider(["not json"]), req, step, checkpoint, registry),
+    ).rejects.toMatchObject({ code: "bad_response" });
+    await expect(
+      resolveAgentAction(
+        makeScriptedProvider(['{"tool":"not_a_tool","args":{}}']),
+        req,
+        step,
+        checkpoint,
+        registry,
+      ),
+    ).rejects.toMatchObject({ code: "bad_response" });
+    await expect(
+      resolveAgentAction(
+        makeScriptedProvider(['{"tool":null,"args":{}}']),
+        req,
+        step,
+        checkpoint,
+        registry,
+      ),
+    ).resolves.toBeNull();
+  });
 });

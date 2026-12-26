@@ -38,6 +38,8 @@ import {
 } from "@/lib/ai/agent/runner";
 import { Prisma } from "@/generated/prisma/client";
 import type { AiErrorCode, AiHistoryMessage } from "@/lib/ai/types";
+import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
+import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin, hashedClientId } from "@/lib/api/security";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
@@ -152,6 +154,18 @@ async function executeRealShellCommand(
   return body.result;
 }
 
+function formatRepositoryApprovalCommand(command: string, args: unknown): string {
+  const redact = (value: string) =>
+    value
+      .replace(/https?:\/\/[^\s/:@]+:[^\s/@]+@/gi, "https://[redacted]@")
+      .replace(/([?&](?:access_token|token|password|secret)=)[^&\s]*/gi, "$1[redacted]")
+      .replace(/((?:authorization|token|password|secret|bearer|basic)\s*[:=]\s*).+$/gi, "$1[redacted]")
+      .replace(/\b(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
+      .slice(0, 256);
+  const values = Array.isArray(args) ? args.filter((arg): arg is string => typeof arg === "string") : [];
+  return [command, ...values.map(redact)].join(" ").slice(0, 500);
+}
+
 const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   timeout: "The engine took too long to answer. Please try again.",
   unavailable: "Couldn't reach the engine. It may be waking up — try again in a few seconds.",
@@ -159,6 +173,8 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   vision_unavailable:
     "NVIDIA's image safety screening is temporarily down, so I can't read pictures right now. Text chat still works — please try the picture again later.",
   bad_response: "The engine sent an unexpected answer. Please try again.",
+  repository_failed:
+    "The repository workspace could not complete that operation. Your checkpoint is saved; check the repository connection or try again.",
   aborted: "The request was cancelled.",
 };
 
@@ -166,12 +182,14 @@ export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await getApiUserId();
   const input = chatRequestSchema.parse(await readJson(request, 512 * 1024));
+  let selectedGithubRepository: GithubRepository | null = null;
   const attachments = input.attachments ?? [];
   const imageIds = (input.images ?? []).map((image) => image.id);
   const showReasoning = input.showReasoning === true;
   /** Fast / Thinking / Coding / Analyze — see src/lib/ai/modes.ts. */
   const mode = resolveChatMode(input.mode);
-  const explicitAgentIntent = isAgentTaskRequest(input.message, input.agentMode);
+  const explicitAgentIntent =
+    isAgentTaskRequest(input.message, input.agentMode) || Boolean(input.githubRepository);
   const multiFileIntent =
     !explicitAgentIntent &&
     isMultiFileCodingRequest(
@@ -193,6 +211,9 @@ export const POST = withApi(async (request: Request) => {
 
   // ── Guest demo rules ──
   if (!userId) {
+    if (input.githubRepository) {
+      throw new ApiError(401, "sign_in_required", "Sign in and connect GitHub to select a repository.");
+    }
     if (attachments.length) throw new ApiError(401, "sign_in_required", "Sign in to attach files.");
     if (imageIds.length) throw new ApiError(401, "sign_in_required", "Sign in to attach pictures.");
     if (input.conversationId) throw apiErrors.unauthorized();
@@ -200,6 +221,22 @@ export const POST = withApi(async (request: Request) => {
       throw apiErrors.badRequest(
         `Demo messages are limited to ${LIMITS.demoMessageMax} characters. Sign in for more.`,
       );
+    }
+  }
+
+  if (input.githubRepository && input.agentMode !== true) {
+    throw apiErrors.badRequest("Turn on Agent mode before selecting a GitHub repository.");
+  }
+  if (temporary && input.githubRepository) {
+    throw apiErrors.badRequest("Repository workspaces require a saved, signed-in chat.");
+  }
+  if (input.githubRepository && userId) {
+    selectedGithubRepository = await resolveGithubRepositorySelection(
+      userId,
+      input.githubRepository.fullName,
+    );
+    if (parseSlashCommand(input.message)) {
+      throw apiErrors.badRequest("Use Agent mode with a selected repository instead of a shell command.");
     }
   }
 
@@ -332,6 +369,42 @@ export const POST = withApi(async (request: Request) => {
     }
   }
 
+  // A checkpoint owns its repository scope. Re-resolve it against current GitHub
+  // grants on every continuation; a browser cannot switch repositories mid-run.
+  if (resumeAgentCheckpoint?.repository) {
+    const checkpointName = resumeAgentCheckpoint.repository.fullName;
+    if (
+      input.githubRepository &&
+      input.githubRepository.fullName.toLowerCase() !== checkpointName.toLowerCase()
+    ) {
+      throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run is bound to a different repository.");
+    }
+    selectedGithubRepository = await resolveGithubRepositorySelection(userId!, checkpointName);
+  } else if (resumeAgentCheckpoint && input.githubRepository) {
+    throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run has no repository selection.");
+  }
+  if (resumeAgentCheckpoint?.repository) {
+    // Checkpoints created before repository workspaces used the shorter default.
+    // Keep their continuation compatible without weakening the new step budget.
+    resumeAgentCheckpoint = {
+      ...resumeAgentCheckpoint,
+      budget: {
+        ...resumeAgentCheckpoint.budget,
+        stepTimeoutMs: Math.max(resumeAgentCheckpoint.budget.stepTimeoutMs, 120_000),
+      },
+    };
+  }
+  if (
+    input.approvedStepId &&
+    (!input.agentContinue ||
+      !resumeAgentCheckpoint ||
+      resumeAgentCheckpoint.phase !== "paused" ||
+      resumeAgentCheckpoint.pendingApprovalStepId !== input.approvedStepId)
+  ) {
+    throw new ApiError(409, "stale_approval", "Approval is only valid for the currently paused agent step.");
+  }
+  const repositoryMode = Boolean(selectedGithubRepository && userId && !temporary);
+
   // ── Context: the last 20 messages of this conversation ──
   // Signed in: read from the database (the browser can't rewrite its own history).
   // Guest: use the turns the demo sent (nothing is stored on the server).
@@ -411,7 +484,9 @@ export const POST = withApi(async (request: Request) => {
   const sessionId = conversationId ?? `demo-${input.demoSessionId ?? crypto.randomUUID()}`;
 
   const clientGone = new AbortController();
-  const timeout = AbortSignal.timeout(answerMode === "coding" ? AI_CODING_TIMEOUT_MS() : AI_TIMEOUT_MS());
+  const timeout = AbortSignal.timeout(
+    selectedGithubRepository || answerMode === "coding" ? AI_CODING_TIMEOUT_MS() : AI_TIMEOUT_MS(),
+  );
   const signal = AbortSignal.any([clientGone.signal, timeout]);
   const interruptedError = () =>
     timeout.aborted
@@ -506,6 +581,7 @@ export const POST = withApi(async (request: Request) => {
       const fileByFile = Boolean(
         !directSlashCommand &&
           !resumeAgentCheckpoint &&
+          !repositoryMode &&
           !explicitAgentIntent &&
           (resumeCodingProgress || (answerMode === "coding" && codeBuildIntent && !resumedAssistant)),
       );
@@ -525,7 +601,8 @@ export const POST = withApi(async (request: Request) => {
           !fileByFile,
       );
       const realShellTask = Boolean(
-        realShellAvailable &&
+        !repositoryMode &&
+          realShellAvailable &&
           (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
       );
       if (realShellTask) {
@@ -538,7 +615,7 @@ export const POST = withApi(async (request: Request) => {
         !realShellTask &&
           !directSlashCommand &&
           !fileByFile &&
-          (resumeAgentCheckpoint || (explicitAgentIntent && !resumedAssistant)),
+          (resumeAgentCheckpoint || repositoryMode || (explicitAgentIntent && !resumedAssistant)),
       );
       let executedAnyCommands = false;
       const finalAnswer = () =>
@@ -672,23 +749,43 @@ export const POST = withApi(async (request: Request) => {
             );
           }
         } else if (runAgentLoop) {
-          const registry = createDefaultToolRegistry();
+          // Repository tasks make several structured planning/tool calls. Use
+          // the full model for those calls instead of the compact Fast model;
+          // ordinary Fast chat keeps its existing low-latency path.
+          const agentProvider = selectedGithubRepository ? getAiProvider("thinking") : provider;
+          const registry =
+            repositoryMode && selectedGithubRepository && userId
+              ? (await import("@/lib/ai/agent/github-repository-client")).createRemoteGithubRepositoryToolRegistry(
+                  selectedGithubRepository,
+                  request,
+                )
+              : createDefaultToolRegistry();
+          const agentSystem = selectedGithubRepository
+            ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. For inspection requests, call repository_status or repository_read before describing contents. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
+            : system;
           const agentRequest = {
             message: prompt,
             sessionId,
             signal,
             history,
             showReasoning: false,
-            mode: answerMode,
+            mode: selectedGithubRepository ? "thinking" : answerMode,
             images: providerPictures,
-            system,
+            system: agentSystem,
           };
 
           if (!agentCheckpoint) {
             receivedAny = true;
             sse.send("status", { state: "thinking", message: "Planning task steps…" });
-            const steps = await planAgentSteps(provider, agentRequest, registry);
-            agentCheckpoint = createAgentCheckpoint(stripAgentPrefix(input.message), steps);
+            const steps = await planAgentSteps(agentProvider, agentRequest, registry);
+            agentCheckpoint = createAgentCheckpoint(
+              stripAgentPrefix(input.message),
+              steps,
+              selectedGithubRepository ? { stepTimeoutMs: 120_000 } : {},
+              selectedGithubRepository
+                ? { fullName: selectedGithubRepository.fullName }
+                : undefined,
+            );
             await saveIncomplete(raw, agentCheckpoint as unknown as Prisma.InputJsonValue);
           }
 
@@ -718,7 +815,7 @@ export const POST = withApi(async (request: Request) => {
               registry,
               ctx: { userId: userId ?? "guest", signal },
               resolveAction: (step, cp) =>
-                resolveAgentAction(provider, agentRequest, step, cp, registry),
+                resolveAgentAction(agentProvider, agentRequest, step, cp, registry),
               approvedStepId: input.approvedStepId,
             });
 
@@ -728,11 +825,22 @@ export const POST = withApi(async (request: Request) => {
               );
               await saveIncomplete(raw, nextCheckpoint as unknown as Prisma.InputJsonValue);
               agentCheckpoint = nextCheckpoint;
+              const approvalCall = pausedStep?.toolCall;
+              let approvalDetail: string | undefined;
+              if (approvalCall?.toolName === "repository_command") {
+                const command = approvalCall.args.command;
+                if (typeof command === "string") {
+                  approvalDetail = formatRepositoryApprovalCommand(command, approvalCall.args.args);
+                }
+              } else if (approvalCall?.toolName === "repository_delete" && typeof approvalCall.args.path === "string") {
+                approvalDetail = `Delete ${approvalCall.args.path}`;
+              }
               sse.send("agent-approval", {
                 conversationId,
                 stepId: nextCheckpoint.pendingApprovalStepId,
                 title: pausedStep?.title ?? "Confirm action",
-                toolName: pausedStep?.toolCall?.toolName ?? "unknown",
+                toolName: approvalCall?.toolName ?? "unknown",
+                detail: approvalDetail,
               });
               return;
             }
@@ -769,14 +877,18 @@ export const POST = withApi(async (request: Request) => {
           }
 
           if (agentCheckpoint.phase === "failed") {
+            const failedStep = agentCheckpoint.steps.find((step) => step.status === "failed");
+            const repositoryToolFailed = Boolean(
+              selectedGithubRepository && failedStep?.toolCall?.toolName.startsWith("repository_"),
+            );
             throw new AiProviderError(
               agentCheckpoint.verificationNote ?? "The agent could not complete all steps.",
-              "bad_response",
+              repositoryToolFailed ? "repository_failed" : "bad_response",
             );
           }
 
           sse.send("status", { state: "thinking", message: "Verifying & summarizing final answer…" });
-          const summary = await synthesizeAgentAnswer(provider, agentRequest, agentCheckpoint);
+          const summary = await synthesizeAgentAnswer(agentProvider, agentRequest, agentCheckpoint);
           const finalSegment = raw ? `\n${summary}` : summary;
           raw += finalSegment;
           sentText = raw;

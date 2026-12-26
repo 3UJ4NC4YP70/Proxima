@@ -5,7 +5,7 @@
 */
 import "server-only";
 import { generateReply } from "../reply";
-import type { AiProvider, AiRequest } from "../types";
+import { AiProviderError, type AiProvider, type AiRequest } from "../types";
 import { parseToolCallFallback } from "./planner";
 import type { AgentToolRegistry } from "./tools";
 import type { AgentCheckpoint, AgentStep, AgentToolCall } from "./types";
@@ -82,6 +82,24 @@ export async function planAgentSteps(
   return parseAgentPlan(raw, goal);
 }
 
+/** Recognize the explicit no-tool response without confusing it with malformed JSON. */
+function isNoToolFallback(text: string): boolean {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return false;
+  try {
+    const parsed = JSON.parse(text.slice(start, end + 1)) as { tool?: unknown; args?: unknown };
+    return (
+      parsed.tool === null &&
+      Boolean(parsed.args) &&
+      typeof parsed.args === "object" &&
+      !Array.isArray(parsed.args)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Stage 2 (Act selection): Decides whether the current step requires a registered
  * sandboxed tool call or can complete directly via reasoning.
@@ -108,7 +126,8 @@ export async function resolveAgentAction(
     "Available tools (strict JSON schemas):\n" + registry.describeForPrompt(),
     "If a tool is helpful for this step, reply with ONLY JSON: {\"tool\":\"<name>\",\"args\":{...}}.",
     'If no tool is needed for this step, reply with ONLY JSON: {"tool":null,"args":{}}.',
-    "Never invent tools outside the available list.",
+    "For repository inspection, use repository_status or repository_read before describing repository contents; never claim an inspection happened without an observation.",
+    "Never invent tools outside the available list. Malformed or unknown actions are errors, not completed steps.",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -127,8 +146,17 @@ export async function resolveAgentAction(
   });
 
   const parsed = parseToolCallFallback(raw, `call-${step.id}-${step.attempts + 1}`);
-  if (!parsed || !registry.get(parsed.toolName)) return null;
-  return parsed;
+  if (parsed) {
+    if (!registry.get(parsed.toolName)) {
+      throw new AiProviderError(
+        `The agent selected an unavailable tool: ${parsed.toolName.slice(0, 80)}.`,
+        "bad_response",
+      );
+    }
+    return parsed;
+  }
+  if (isNoToolFallback(raw)) return null;
+  throw new AiProviderError("The agent returned an invalid tool action. Please try again.", "bad_response");
 }
 
 /**

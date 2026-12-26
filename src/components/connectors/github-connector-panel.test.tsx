@@ -36,28 +36,20 @@ describe("GithubConnectorPanel", () => {
     expect(mocks.githubConnector).not.toHaveBeenCalled();
   });
 
-  it("loads repositories and disconnects the connected account", async () => {
-    mocks.listGithubRepositories.mockResolvedValue({
-      repositories: [
-        {
-          id: 1,
-          name: "proxima",
-          fullName: "octocat/proxima",
-          private: true,
-          url: "https://github.com/octocat/proxima",
-          description: "The app",
-          defaultBranch: "main",
-          updatedAt: "2026-12-26T00:00:00Z",
-        },
-      ],
-    });
+  it("shows only connection state and disconnects without listing repositories", async () => {
     render(<GithubConnectorPanel initialStatus={connected} />);
 
-    expect(await screen.findByText("octocat/proxima")).toBeInTheDocument();
-    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.getByText("GitHub connected")).toBeInTheDocument();
+    expect(screen.getByText("@octocat")).toBeInTheDocument();
+    expect(screen.getByText("On")).toBeInTheDocument();
+    expect(screen.queryByText("Your repositories")).not.toBeInTheDocument();
+    expect(mocks.listGithubRepositories).not.toHaveBeenCalled();
+
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(mocks.disconnectGithubConnector).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("link", { name: "Connect GitHub" })).toBeInTheDocument();
+    expect(screen.getByText("GitHub not connected")).toBeInTheDocument();
+    expect(screen.getByText("Off")).toBeInTheDocument();
   });
 
   it("loads status when used from the chat dialog", async () => {

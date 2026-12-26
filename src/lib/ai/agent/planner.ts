@@ -12,6 +12,7 @@ import {
   type AgentToolContext,
 } from "./types";
 import type { AgentToolRegistry } from "./tools";
+import type { GithubRepositoryReference } from "@/lib/connectors/types";
 
 /**
  * Creates a fresh persistent checkpoint at the `plan` stage.
@@ -22,6 +23,7 @@ export function createAgentCheckpoint(
   goal: string,
   stepTitles: readonly string[],
   budget: Partial<AgentBudget> = {},
+  repository?: GithubRepositoryReference,
 ): AgentCheckpoint {
   const mergedBudget: AgentBudget = { ...DEFAULT_AGENT_BUDGET, ...budget };
   const boundedTitles = stepTitles
@@ -46,6 +48,7 @@ export function createAgentCheckpoint(
     budget: mergedBudget,
     pendingApprovalStepId: null,
     verificationNote: null,
+    ...(repository ? { repository: { fullName: repository.fullName } } : {}),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -57,6 +60,20 @@ export function readAgentCheckpoint(value: unknown): AgentCheckpoint | null {
   if (raw.kind !== "universal-agent" || raw.version !== 1) return null;
   if (typeof raw.goal !== "string" || !Array.isArray(raw.steps)) return null;
   if (typeof raw.currentStepIndex !== "number") return null;
+  if (raw.repository !== undefined) {
+    const repository = raw.repository as unknown;
+    if (!repository || typeof repository !== "object") return null;
+    const fullName = (repository as { fullName?: unknown }).fullName;
+    if (
+      typeof fullName !== "string" ||
+      !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/.test(fullName)
+    ) {
+      return null;
+    }
+    // Older checkpoints may contain display metadata. Never persist or trust it:
+    // the full name is the sole repository binding, re-authorized on every resume.
+    return { ...(raw as AgentCheckpoint), repository: { fullName } };
+  }
   return raw as AgentCheckpoint;
 }
 
@@ -143,7 +160,7 @@ export async function executeNextAgentStep(options: {
   step.toolCall = toolCall;
 
   // Approval gate for destructive or approval-required tools.
-  const needsApproval = registry.requiresApproval(toolCall.toolName);
+  const needsApproval = registry.requiresApprovalFor(toolCall);
   const isApproved = !needsApproval || approvedStepId === step.id;
   if (!isApproved) {
     step.status = "awaiting-approval";
@@ -163,7 +180,7 @@ export async function executeNextAgentStep(options: {
     callId: toolCall.id,
     toolName: toolCall.toolName,
     args: toolCall.args,
-    ctx,
+    ctx: needsApproval && isApproved ? { ...ctx, approvedStepId: step.id } : ctx,
     approved: isApproved,
     timeoutMs: checkpoint.budget.stepTimeoutMs,
     maxOutputChars: checkpoint.budget.maxToolOutputChars,
@@ -185,7 +202,7 @@ export async function executeNextAgentStep(options: {
     };
   }
 
-  if (step.attempts <= checkpoint.budget.maxRetriesPerStep) {
+  if (observation.retryable !== false && step.attempts <= checkpoint.budget.maxRetriesPerStep) {
     step.status = "pending";
     step.evaluation = `Attempt ${step.attempts} failed (${observation.error ?? "error"}); eligible for retry.`;
     return {
@@ -198,13 +215,16 @@ export async function executeNextAgentStep(options: {
   }
 
   step.status = "failed";
-  step.evaluation = `Exhausted retries: ${observation.error ?? "unknown error"}`;
+  step.evaluation =
+    observation.retryable === false
+      ? `Failed: ${observation.error ?? "unknown error"}`
+      : `Exhausted retries: ${observation.error ?? "unknown error"}`;
   return {
     ...checkpoint,
     phase: "failed",
     steps,
     pendingApprovalStepId: null,
-    verificationNote: `Step "${step.title}" failed after ${step.attempts} attempts.`,
+    verificationNote: `Step "${step.title}" failed after ${step.attempts} attempts: ${observation.error ?? "unknown error"}`,
     updatedAt: new Date().toISOString(),
   };
 }

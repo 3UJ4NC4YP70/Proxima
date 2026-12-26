@@ -1,0 +1,141 @@
+import "server-only";
+
+import {
+  assertGithubRepositoryPath,
+  ensureGithubRepositoryWorkspace,
+  formatGithubCommandResult,
+  redactGithubSecrets,
+  runGithubGitCommand,
+} from "@/lib/connectors/github-workspace";
+import { withGithubAccessToken } from "@/lib/connectors/github";
+import type { GithubRepositoryReference } from "@/lib/connectors/types";
+import { resolveWorkspacePath } from "@/lib/cloud/sandbox/path";
+import { WORKSPACE_ROOT, type CloudSandboxHandle, type SandboxCommandResult } from "@/lib/cloud/sandbox/types";
+import {
+  assertCommandAllowed,
+  commandNeedsApproval,
+  registerGithubRepositoryTools,
+  type RepositoryCommand,
+  type RepositoryToolName,
+} from "./github-repository-contract";
+import type { AgentToolContext } from "./types";
+import { createDefaultToolRegistry, type AgentToolRegistry } from "./tools";
+
+async function commandWorkspace(
+  ctx: AgentToolContext,
+  repository: GithubRepositoryReference,
+): Promise<CloudSandboxHandle> {
+  if (!ctx.userId || ctx.userId === "guest") throw new Error("Sign in to use a GitHub repository workspace.");
+  return ensureGithubRepositoryWorkspace(ctx.userId, repository, ctx.signal);
+}
+
+async function runRepositoryCommand(
+  input: RepositoryCommand,
+  ctx: AgentToolContext,
+  repository: GithubRepositoryReference,
+): Promise<string> {
+  assertCommandAllowed(input, repository);
+  const workspace = await commandWorkspace(ctx, repository);
+  const cwd = await assertGithubRepositoryPath(workspace, input.cwd ?? ".", { allowRoot: true }, ctx.signal);
+  let result: SandboxCommandResult;
+  if (input.command === "git") {
+    const subcommand = input.args[0] === "--no-pager" ? input.args[1] : input.args[0];
+    const needsGithubTransport = ["fetch", "push", "pull", "ls-remote"].includes(subcommand ?? "");
+    result = needsGithubTransport
+      ? await withGithubAccessToken(ctx.userId, (accessToken) =>
+          runGithubGitCommand(workspace, accessToken, input.args, ctx.signal, cwd),
+        )
+      : await runGithubGitCommand(workspace, undefined, input.args, ctx.signal, cwd);
+  } else {
+    result = await workspace.runCommand({
+      cmd: input.command,
+      args: input.args,
+      cwd,
+      timeoutMs: 120_000,
+      signal: ctx.signal,
+    });
+  }
+  return formatGithubCommandResult(result);
+}
+
+/** Execute one already-validated tool inside the SDK-backed repository module. */
+async function executeLocalRepositoryTool(
+  repository: GithubRepositoryReference,
+  toolName: RepositoryToolName,
+  args: unknown,
+  ctx: AgentToolContext,
+): Promise<string> {
+  switch (toolName) {
+    case "repository_status": {
+      const workspace = await commandWorkspace(ctx, repository);
+      const result = await runGithubGitCommand(
+        workspace,
+        undefined,
+        ["status", "--short", "--branch"],
+        ctx.signal,
+      );
+      return formatGithubCommandResult(result);
+    }
+    case "repository_read": {
+      const { path } = args as { path: string };
+      const workspace = await commandWorkspace(ctx, repository);
+      const realPath = await assertGithubRepositoryPath(workspace, path, {}, ctx.signal);
+      const content = await workspace.readFile(realPath, ctx.signal);
+      if (content === null) throw new Error("File not found in the repository.");
+      return content.toString("utf8");
+    }
+    case "repository_write": {
+      const { path, content } = args as { path: string; content: string };
+      const workspace = await commandWorkspace(ctx, repository);
+      await assertGithubRepositoryPath(workspace, path, { write: true }, ctx.signal);
+      const resolved = resolveWorkspacePath(path);
+      await workspace.writeFile(resolved, content, ctx.signal);
+      return JSON.stringify({
+        path: resolved.slice(WORKSPACE_ROOT.length + 1),
+        bytes: Buffer.byteLength(content),
+        committed: false,
+        pushed: false,
+      });
+    }
+    case "repository_delete": {
+      const { path } = args as { path: string };
+      const workspace = await commandWorkspace(ctx, repository);
+      await assertGithubRepositoryPath(workspace, path, { write: true }, ctx.signal);
+      const resolved = resolveWorkspacePath(path);
+      const result = await workspace.runCommand({
+        cmd: "rm",
+        args: ["-f", "--", resolved],
+        cwd: WORKSPACE_ROOT,
+        timeoutMs: 10_000,
+        signal: ctx.signal,
+      });
+      if (result.exitCode !== 0) throw new Error(result.stderr.trim() || "Could not delete the repository file.");
+      return JSON.stringify({ path: resolved.slice(WORKSPACE_ROOT.length + 1), deleted: true });
+    }
+    case "repository_command":
+      return runRepositoryCommand(args as RepositoryCommand, ctx, repository);
+  }
+}
+
+/**
+ * Adds real repository tools to the agent registry. The default virtual
+ * run_command is removed so the model cannot confuse a simulated filesystem
+ * with the selected repository. This module is only loaded by the isolated
+ * repository execution route, never by the main chat route.
+ */
+export function createGithubRepositoryToolRegistry(
+  repository: GithubRepositoryReference,
+): AgentToolRegistry {
+  const registry = createDefaultToolRegistry();
+  registry.unregister("run_command");
+  return registerGithubRepositoryTools(registry, repository, (toolName, args, ctx) =>
+    executeLocalRepositoryTool(repository, toolName, args, ctx),
+  );
+}
+
+/** Exported for focused policy tests without opening a sandbox. */
+export const githubRepositoryCommandPolicy = {
+  needsApproval: commandNeedsApproval,
+  assertAllowed: assertCommandAllowed,
+  redact: redactGithubSecrets,
+};

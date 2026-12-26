@@ -66,7 +66,7 @@ function mapWorkspacePath(value: string): string {
   return value;
 }
 
-function commandCode(input: Required<Omit<SandboxCommandInput, "signal">>): string {
+function commandCode(input: Required<Omit<SandboxCommandInput, "signal" | "env">>): string {
   const cwd = mapWorkspacePath(input.cwd);
   const cmd = mapWorkspacePath(input.cmd);
   const args = input.args.map(mapWorkspacePath);
@@ -76,7 +76,10 @@ function commandCode(input: Required<Omit<SandboxCommandInput, "signal">>): stri
   ].join(" ")}`;
 }
 
-function assertCommand(input: SandboxCommandInput): Required<Omit<SandboxCommandInput, "signal">> {
+function assertCommand(input: SandboxCommandInput): Required<Omit<SandboxCommandInput, "signal" | "env">> {
+  if (input.env && Object.keys(input.env).length > 0) {
+    throw new SandboxOperationError("SandboxAPI does not support per-command environment variables.");
+  }
   const parsed = workspaceCommandSchema.parse({
     cmd: input.cmd,
     args: input.args ?? [],

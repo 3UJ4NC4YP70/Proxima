@@ -17,6 +17,18 @@ const state = vi.hoisted(() => ({
   db: undefined as unknown,
   userId: null as string | null,
   responses: [] as (string | Error)[],
+  providerModes: [] as (string | undefined)[],
+  requestModes: [] as (string | undefined)[],
+  repository: {
+    id: 1,
+    name: "proxima",
+    fullName: "octocat/proxima",
+    private: false,
+    url: "https://github.com/octocat/proxima",
+    description: null,
+    defaultBranch: "main",
+    updatedAt: null,
+  },
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -25,19 +37,30 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/auth", () => ({
   auth: vi.fn(async () => (state.userId ? { user: { id: state.userId } } : null)),
 }));
+vi.mock("@/lib/connectors/github", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/connectors/github")>();
+  return {
+    ...real,
+    resolveGithubRepositorySelection: vi.fn(async () => state.repository),
+  };
+});
 vi.mock("@/lib/ai", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/ai")>();
   return {
     ...real,
-    getAiProvider: () => ({
-      id: "fake-agent",
-      label: "Fake Agent AI",
-      async *stream() {
-        const next = state.responses.shift();
-        if (next instanceof Error) throw next;
-        yield { type: "text" as const, text: next ?? "" };
-      },
-    }),
+    getAiProvider: (mode?: string) => {
+      state.providerModes.push(mode);
+      return {
+        id: "fake-agent",
+        label: "Fake Agent AI",
+        async *stream(request: { mode?: string }) {
+          state.requestModes.push(request.mode);
+          const next = state.responses.shift();
+          if (next instanceof Error) throw next;
+          yield { type: "text" as const, text: next ?? "" };
+        },
+      };
+    },
   };
 });
 
@@ -61,6 +84,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   state.userId = userId;
   state.responses = [];
+  state.providerModes = [];
+  state.requestModes = [];
   await tdb.prisma.conversation.deleteMany({ where: { userId } });
   await tdb.prisma.rateLimit.deleteMany();
 });
@@ -199,5 +224,87 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     const done = events.find((e) => e.event === "done");
     expect(done).toBeDefined();
     expect((done?.data as { text: string }).text).toContain("6.213712");
+  });
+
+  it("uses the full model for every repository Agent call even when Fast chat was selected", async () => {
+    state.responses = [
+      '{"steps":["Read the selected repository"]}',
+      '{"tool":null,"args":{}}',
+      "Repository inspection completed.",
+    ];
+
+    const res = await callChat({
+      message: "Can you read my repo",
+      agentMode: true,
+      mode: "fast",
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    expect(events.find((e) => e.event === "done")).toBeDefined();
+    expect(state.providerModes).toEqual(["fast", "thinking"]);
+    expect(state.requestModes).toEqual(["thinking", "thinking", "thinking"]);
+  });
+
+  it("persists only the repository name and the longer step budget for continuation", async () => {
+    state.responses = [
+      '{"steps":["Read the selected repository","Summarize the result"]}',
+      '{"tool":null,"args":{}}',
+    ];
+
+    const res = await callChat({
+      message: "Can you read my repo",
+      agentMode: true,
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const continuation = events.find((event) => event.event === "agent-continue");
+    const conversationId = (continuation?.data as { conversationId?: string } | undefined)?.conversationId;
+    expect(conversationId).toBeDefined();
+
+    const saved = await tdb.prisma.message.findFirst({
+      where: { conversationId, role: "assistant" },
+    });
+    const progress = saved?.generationProgress as {
+      repository?: Record<string, unknown>;
+      budget?: { stepTimeoutMs?: number };
+    } | null;
+    expect(progress?.repository).toEqual({ fullName: "octocat/proxima" });
+    expect(progress?.budget?.stepTimeoutMs).toBe(120_000);
+  });
+
+  it("redacts credentials from destructive command approval details", async () => {
+    state.responses = [
+      '{"steps":["Push the selected repository"]}',
+      '{"tool":"repository_command","args":{"command":"git","args":["push","https://user:secret-token@github.com/octocat/proxima.git","main"]}}',
+    ];
+
+    const res = await callChat({
+      message: "Push my repo",
+      agentMode: true,
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const approval = events.find((event) => event.event === "agent-approval");
+    expect(approval?.data).toMatchObject({ stepId: "step-1", toolName: "repository_command" });
+    expect(JSON.stringify(approval?.data)).not.toContain("secret-token");
+    expect(JSON.stringify(approval?.data)).toContain("[redacted]");
+  });
+
+  it("rejects a repository selection when Agent mode is off", async () => {
+    const res = await callChat({
+      message: "Can you read my repo",
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: {
+        code: "bad_request",
+        message: "Turn on Agent mode before selecting a GitHub repository.",
+      },
+    });
+    expect(state.responses).toHaveLength(0);
   });
 });

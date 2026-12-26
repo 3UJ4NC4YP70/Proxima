@@ -85,6 +85,18 @@ export const chatRequestSchema = z.object({
   agentMode: z.boolean().optional(),
   /** Internal continuation for a persisted AgentCheckpoint across serverless requests. */
   agentContinue: z.boolean().optional(),
+  /** Browser-safe selection; the server resolves it against the user's granted repositories. */
+  githubRepository: z
+    .object({
+      fullName: z
+        .string()
+        .trim()
+        .min(3)
+        .max(200)
+        .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/, "Use owner/repository."),
+    })
+    .strict()
+    .optional(),
   /** Explicit user approval for a paused destructive/approval-required agent step. */
   approvedStepId: z.string().trim().min(1).max(64).optional(),
   /**

@@ -9,6 +9,7 @@ import { temporaryHistory } from "./history";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatMode } from "@/lib/ai/modes";
+import type { GithubRepository } from "@/lib/connectors/types";
 import type { MessagesPage, SessionSummary } from "../types";
 import { api, ClientApiError } from "./api";
 import { chatReducer, DRAFT, initialChatState, type UiMessage } from "./chat-state";
@@ -34,6 +35,7 @@ export function useChat({
   mode = "thinking",
   agentMode = false,
   selectedSkills = [],
+  githubRepository = null,
 }: {
   initialSessions: SessionSummary[];
   initialNextCursor: string | null;
@@ -46,6 +48,8 @@ export function useChat({
   agentMode?: boolean;
   /** Enabled catalog skills selected in Settings and applied to every new reply. */
   selectedSkills?: string[];
+  /** Selected repository metadata; only fullName is sent to the chat API. */
+  githubRepository?: GithubRepository | null;
 }) {
   const [state, dispatch] = useReducer(
     chatReducer,
@@ -209,6 +213,8 @@ export function useChat({
           retry: retryOf ? true : undefined,
           agentMode: agentMode || undefined,
           agentContinue: approvedStepId ? true : undefined,
+          githubRepository:
+            agentMode && githubRepository ? { fullName: githubRepository.fullName } : undefined,
           approvedStepId,
           showReasoning,
           mode: answerMode,
@@ -285,7 +291,7 @@ export function useChat({
       );
       if (abortRef.current === controller) abortRef.current = null;
     },
-    [agentMode, effort, mode, notify, showReasoning, temporary],
+    [agentMode, effort, githubRepository, mode, notify, showReasoning, temporary],
   );
 
   const send = useCallback(

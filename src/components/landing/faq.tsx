@@ -55,35 +55,41 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="px-section px-rule-top px-5 sm:px-8">
-      <div className="px-wrap grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
-        <div data-reveal className="lg:sticky lg:top-28">
-          <p className="px-index">
-            <strong>05</strong>
-            <span>FAQ</span>
+    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
+        <div data-reveal className="max-w-md">
+          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            FAQ
           </p>
-          <h2 id="faq-title" className="px-title">
-            Questions, <em>answered.</em>
+          <h2
+            id="faq-title"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+          >
+            Questions, answered.
           </h2>
-          <p className="px-lead">The practical stuff, in plain language.</p>
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+            The practical stuff, in plain language.
+          </p>
         </div>
 
-        <div className="px-faq-list">
+        <div className="flex flex-col gap-3">
           {FAQS.map((f, i) => (
             <details
               key={f.q}
               name="faq"
               data-reveal
               style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
-              className="px-faq-item group"
+              className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
             >
-              <summary className="tap flex cursor-pointer items-center justify-between gap-4 py-5 text-left">
-                <h3>{f.q}</h3>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line">
-                  <Plus weight="bold" className="px-faq-plus size-3.5" aria-hidden />
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold transition-colors duration-300 hover:bg-surface-hover sm:px-6 sm:py-5 sm:text-base">
+                {f.q}
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
+                  <Plus weight="bold" className="faq-icon size-4" aria-hidden />
                 </span>
               </summary>
-              <p className="px-faq-answer">{f.a}</p>
+              <p className="faq-body px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">
+                {f.a}
+              </p>
             </details>
           ))}
         </div>

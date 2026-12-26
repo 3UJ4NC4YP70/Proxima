@@ -318,7 +318,11 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     // so a repeated prefix can be removed before it reaches the user.
     for (;;) {
       const buffering = continuations > 0;
-      const attemptThinking = params.useThinking && continuations === 0;
+      // The caller can switch hidden reasoning off for a specific call (the
+      // agent loop) so a deterministic JSON tool action never loses its whole
+      // output budget to reasoning and ends up with no content at all.
+      const useThinking = request.thinking ?? params.useThinking;
+      const attemptThinking = useThinking && continuations === 0;
       const body = buildBody(attemptMessages, attemptThinking);
 
       let iterable: AsyncIterable<unknown>;
@@ -349,6 +353,8 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       let attemptText = "";
       let attemptReasoning = "";
       let streamError: unknown;
+      /** Native OpenAI tool calls the model emitted instead of content. */
+      const toolCalls: ToolCallMap = new Map();
 
       try {
         for await (const raw of iterable) {
@@ -358,6 +364,7 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
             const status = typeof upstream?.code === "number" ? upstream.code : undefined;
             throw new AiProviderError("OpenRouter stream failed", "upstream", status);
           }
+          absorbToolCalls(raw, toolCalls);
           const delta = readDelta(raw);
           if (!delta) continue;
           if (delta.finishReason) finishReason = delta.finishReason;
@@ -416,6 +423,22 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
         continue;
       }
 
+      // Native tool calls carry no content (finish_reason "tool_calls"). The
+      // model answered a tool-action prompt with OpenAI's function-calling
+      // protocol; translate it into the JSON protocol the agent loop expects
+      // instead of failing the whole run with "unexpected answer".
+      let toolCallSynthesized = false;
+      if (!streamError && finishReason === "tool_calls" && !attemptText) {
+        const synthesized = toolCallsToAgentJson(toolCalls);
+        if (synthesized) {
+          attemptText = synthesized;
+          toolCallSynthesized = true;
+          partialAnswer += synthesized;
+          yield { type: "text", text: synthesized };
+        }
+      }
+      if (toolCallSynthesized) return;
+
       transientRetries = 0;
       const hasOpenFence = partialAnswer.length > 0 && hasUnclosedCodeFence(partialAnswer);
       if (finishReason === "stop" && !hasOpenFence) {
@@ -424,7 +447,15 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
         return;
       }
       if (finishReason && finishReason !== "length" && finishReason !== "stop") {
-        throw new AiProviderError(`${providerName} stopped the answer (${finishReason})`, "bad_response");
+        // An unusual finish reason with content is still a usable answer (some
+        // upstreams end with content_filter etc. after streaming text). Only
+        // discard the run when there is nothing to show.
+        if (!attemptText.trim())
+          throw new AiProviderError(`${providerName} stopped the answer (${finishReason})`, "bad_response");
+        console.warn(
+          `[nvidia] ${providerName} ended with finish_reason "${finishReason}"; using the streamed answer.`,
+        );
+        return;
       }
       // A missing finish reason means the stream ended unexpectedly. A length
       // finish (including reasoning-only output) or an open code fence needs a
@@ -461,6 +492,71 @@ type StreamDelta = {
   reasoning?: string | null;
   finishReason?: string;
 };
+
+/** One native OpenAI tool call accumulated across streamed chunks. */
+type AccumulatedToolCall = { id: string; name: string; arguments: string };
+type ToolCallMap = Map<number, AccumulatedToolCall>;
+
+/**
+ * Collects native `tool_calls` from streamed chunks (delta and/or message
+ * shape). Argument fragments arrive in pieces, so they are appended by index.
+ */
+function absorbToolCalls(raw: unknown, map: ToolCallMap): void {
+  const choices = (raw as { choices?: unknown } | null)?.choices;
+  if (!Array.isArray(choices)) return;
+  for (const choice of choices) {
+    if (!choice || typeof choice !== "object") continue;
+    const sources = [(choice as { delta?: unknown }).delta, (choice as { message?: unknown }).message];
+    for (const source of sources) {
+      if (!source || typeof source !== "object") continue;
+      const calls = (source as { tool_calls?: unknown }).tool_calls;
+      if (!Array.isArray(calls)) continue;
+      for (const call of calls) {
+        if (!call || typeof call !== "object") continue;
+        const shaped = call as { index?: unknown; id?: unknown; function?: unknown };
+        const index = typeof shaped.index === "number" ? shaped.index : 0;
+        const fn = shaped.function;
+        const name =
+          fn && typeof fn === "object" && typeof (fn as { name?: unknown }).name === "string"
+            ? (fn as { name: string }).name
+            : "";
+        const args =
+          fn && typeof fn === "object" && typeof (fn as { arguments?: unknown }).arguments === "string"
+            ? (fn as { arguments: string }).arguments
+            : "";
+        const existing = map.get(index);
+        map.set(index, {
+          id: existing?.id || (typeof shaped.id === "string" ? shaped.id : ""),
+          name: existing?.name || name,
+          arguments: (existing?.arguments ?? "") + args,
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Turns accumulated native tool calls into the JSON protocol the agent loop
+ * expects: {"tool":"<name>","args":{...}}. Returns null when no named call was
+ * captured (the caller then keeps its previous behaviour).
+ */
+function toolCallsToAgentJson(calls: ToolCallMap): string | null {
+  const named = Array.from(calls.values()).filter((call) => call.name.trim());
+  const first = named[0];
+  if (!first) return null;
+  let args: unknown = {};
+  const rawArgs = first.arguments.trim();
+  if (rawArgs) {
+    try {
+      args = JSON.parse(rawArgs);
+    } catch {
+      // Keep {} so the tool schema rejects the call cleanly; the agent loop
+      // feeds the error back and the model gets a corrective retry.
+      args = {};
+    }
+  }
+  return JSON.stringify({ tool: first.name, args });
+}
 
 /** Pulls {content, reasoning_content, finish_reason} out of one chunk, defensively. */
 function readDelta(raw: unknown): StreamDelta | null {

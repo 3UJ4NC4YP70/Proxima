@@ -113,6 +113,9 @@ export class AgentToolRegistry {
 
     const parsed = tool.schema.safeParse(args);
     if (!parsed.success) {
+      // Invalid arguments are a model mistake the retry loop can correct: the
+      // step prompt carries the exact zod errors, so marking this retryable
+      // lets the model fix its call instead of failing the run instantly.
       return {
         callId,
         toolName,
@@ -120,7 +123,7 @@ export class AgentToolRegistry {
         output: "",
         error: `Invalid arguments for "${toolName}": ${parsed.error.issues.map((i) => i.message).join("; ")}`,
         code: "tool_invalid_args",
-        retryable: false,
+        retryable: true,
         durationMs: Date.now() - started,
       };
     }

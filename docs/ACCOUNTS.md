@@ -180,30 +180,12 @@ AUTH_GOOGLE_SECRET="GOCSPX-..."
 
 ---
 
-## E. Facebook and GitHub login
+## E. GitHub login
 
-Both buttons appear on `/login` alongside Google. Each switches on automatically once its two
+The GitHub button appears on `/login` alongside Google. It switches on automatically once its two
 credentials are set in `.env.local` (local) or **Vercel → Settings → Environment Variables**
 (production), followed by a redeploy. Use the production origin wherever shown below
 (e.g. `https://sujanailabs.vercel.app`).
-
-### Facebook
-
-1. Go to **https://developers.facebook.com** → **My Apps** → **Create app** → choose
-   **Consumer** → App name `PROXIMA` → **Create app**.
-2. Add **Facebook Login** (Set up → Web), then **Settings → Basic**:
-   - **App domains:** your Vercel domain (e.g. `sujanailabs.vercel.app`)
-   - **Privacy Policy URL** and **Terms of Service URL:** your `/privacy` and `/terms` pages
-3. **Facebook Login → Settings → Valid OAuth Redirect URIs:** add
-   `https://sujanailabs.vercel.app/api/auth/callback/facebook`
-   (and `http://localhost:3000/api/auth/callback/facebook` for local development with a
-   separate development app — production Facebook apps do not allow `localhost`).
-4. Copy **App ID** and **App Secret** from **Settings → Basic**:
-   ```env
-   AUTH_FACEBOOK_ID="your-app-id"
-   AUTH_FACEBOOK_SECRET="your-app-secret"
-   ```
-5. Switch the app from **Development** to **Live** in the top bar when ready.
 
 ### GitHub
 
@@ -219,6 +201,6 @@ credentials are set in `.env.local` (local) or **Vercel → Settings → Environ
    AUTH_GITHUB_SECRET="your-client-secret"
    ```
 
-> If you sign in with Google first and later try Facebook or GitHub with the same email,
+> If you sign in with Google first and later try GitHub with the same email,
 > Auth.js asks you to use the original method (`OAuthAccountNotLinked`). That is expected —
 > each email is tied to one sign-in provider.

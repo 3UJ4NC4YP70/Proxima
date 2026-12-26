@@ -89,15 +89,30 @@ function isNoToolFallback(text: string): boolean {
   if (start < 0 || end <= start) return false;
   try {
     const parsed = JSON.parse(text.slice(start, end + 1)) as { tool?: unknown; args?: unknown };
-    return (
-      parsed.tool === null &&
-      Boolean(parsed.args) &&
-      typeof parsed.args === "object" &&
-      !Array.isArray(parsed.args)
-    );
+    if (parsed.tool !== null) return false;
+    // args may be omitted, an object, or absent — the no-tool shape is just tool:null.
+    if (parsed.args === undefined || parsed.args === null) return true;
+    return typeof parsed.args === "object" && !Array.isArray(parsed.args);
   } catch {
     return false;
   }
+}
+
+/** One bounded corrective retry when the model's action reply is unusable. */
+const ACTION_RETRY_INSTRUCTION = [
+  "Your previous reply was not a valid tool action.",
+  "Reply with ONLY JSON in exactly one of these forms:",
+  '{"tool":"<tool-name>","args":{...}} to call a tool, or',
+  '{"tool":null,"args":{}} when no tool is needed.',
+  "Do not add commentary, markdown or any other text.",
+].join(" ");
+
+/** Turns an unusable action reply into a reasoned (no-tool) step when possible. */
+function finishActionWithoutTool(raw: string): AgentToolCall | null {
+  // Prose with real content is the model's own reasoned answer for this step;
+  // accept it so the run continues instead of failing with "unexpected answer".
+  if (raw.trim().length > 0) return null;
+  throw new AiProviderError("The agent returned an invalid tool action. Please try again.", "bad_response");
 }
 
 /**
@@ -133,7 +148,7 @@ export async function resolveAgentAction(
     "If a tool is helpful for this step, reply with ONLY JSON: {\"tool\":\"<name>\",\"args\":{...}}.",
     'If no tool is needed for this step, reply with ONLY JSON: {"tool":null,"args":{}}.',
     "For repository inspection, use repository_status or repository_read before describing repository contents; never claim an inspection happened without an observation.",
-    "Never invent tools outside the available list. Malformed or unknown actions are errors, not completed steps.",
+    "Never invent tools outside the available list; reply with valid JSON only.",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -152,18 +167,40 @@ export async function resolveAgentAction(
     showReasoning: false,
   });
 
-  const parsed = parseToolCallFallback(raw, `call-${step.id}-${step.attempts + 1}`);
-  if (parsed) {
-    if (!registry.get(parsed.toolName)) {
-      throw new AiProviderError(
-        `The agent selected an unavailable tool: ${parsed.toolName.slice(0, 80)}.`,
-        "bad_response",
-      );
-    }
-    return parsed;
-  }
-  if (isNoToolFallback(raw)) return null;
-  throw new AiProviderError("The agent returned an invalid tool action. Please try again.", "bad_response");
+  const callId = `call-${step.id}-${step.attempts + 1}`;
+  const parsed = parseToolCallFallback(raw, callId);
+  if (parsed && registry.get(parsed.toolName)) return parsed;
+
+  // One bounded corrective retry: the model either emitted an unusable shape
+  // or named a tool that is not registered. Ask again with the exact protocol
+  // (and, for unknown tools, the list of available tools) instead of failing
+  // the whole run with "The engine sent an unexpected answer.".
+  const retryMessage = parsed
+    ? [
+        `The tool "${parsed.toolName.slice(0, 80)}" is not available.`,
+        `Available tools:\n${registry.describeForPrompt()}`,
+        ACTION_RETRY_INSTRUCTION,
+      ].join("\n\n")
+    : ACTION_RETRY_INSTRUCTION;
+  const retryRaw = await collectProviderText(provider, {
+    ...req,
+    message: [
+      `Goal: ${checkpoint.goal}`,
+      priorNotes ? `Completed steps:\n${priorNotes}` : null,
+      currentFailure,
+      `Current step (${step.id}): ${step.title}`,
+      retryMessage,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+    system: actionSystem,
+    showReasoning: false,
+  });
+
+  const retryParsed = parseToolCallFallback(retryRaw, callId);
+  if (retryParsed && registry.get(retryParsed.toolName)) return retryParsed;
+  if (isNoToolFallback(retryRaw)) return null;
+  return finishActionWithoutTool(retryRaw || raw);
 }
 
 /**

@@ -172,6 +172,21 @@ describe("PROXIMA Universal Agent Architecture", () => {
       args: { expression: "2^8" },
     });
     expect(parseToolCallFallback("plain assistant reply without json")).toBeNull();
+    // OpenAI-native shapes the model may emit instead of the {"tool","args"} protocol.
+    expect(
+      parseToolCallFallback('{"name":"calculate","arguments":{"expression":"2^8"}}', "fb-2"),
+    ).toEqual({ id: "fb-2", toolName: "calculate", args: { expression: "2^8" } });
+    expect(
+      parseToolCallFallback(
+        '{"function":{"name":"calculate","arguments":"{\\"expression\\":\\"2^8\\"}"}}',
+        "fb-3",
+      ),
+    ).toEqual({ id: "fb-3", toolName: "calculate", args: { expression: "2^8" } });
+    expect(parseToolCallFallback('{"tool":"calculate"}', "fb-4")).toEqual({
+      id: "fb-4",
+      toolName: "calculate",
+      args: {},
+    });
   });
 
   it("executes expanded sandboxed tools (convert_units, analyze_text, extract_structured, format_table)", async () => {

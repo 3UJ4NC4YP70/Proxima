@@ -83,7 +83,7 @@ describe("PROXIMA Agent Runner (Server Integration)", () => {
     expect(final).toContain("60");
   });
 
-  it("rejects malformed or unknown actions instead of marking a step complete", async () => {
+  it("retries malformed or unknown actions once, then degrades instead of failing", async () => {
     const registry = createDefaultToolRegistry();
     const checkpoint = createAgentCheckpoint("Inspect repository", ["Inspect repository"]);
     const step = checkpoint.steps[0]!;
@@ -94,18 +94,47 @@ describe("PROXIMA Agent Runner (Server Integration)", () => {
       mode: "thinking",
     };
 
+    // Malformed reply → corrective retry succeeds with a valid action.
+    const retried = await resolveAgentAction(
+      makeScriptedProvider(["not json at all", '{"tool":"calculate","args":{"expression":"2+2"}}']),
+      req,
+      step,
+      checkpoint,
+      registry,
+    );
+    expect(retried).toEqual({
+      id: "call-step-1-1",
+      toolName: "calculate",
+      args: { expression: "2+2" },
+    });
+
+    // Unknown tool → retry with the available-tool list; still unknown → the
+    // step degrades to a reasoned completion instead of throwing bad_response.
+    const degraded = await resolveAgentAction(
+      makeScriptedProvider(['{"tool":"web_search","args":{}}', '{"tool":null,"args":{}}']),
+      req,
+      step,
+      checkpoint,
+      registry,
+    );
+    expect(degraded).toBeNull();
+
+    // Malformed twice → prose reply degrades to a reasoned step (no throw).
+    const prose = await resolveAgentAction(
+      makeScriptedProvider(["I will just reason about it.", "still prose, no json"]),
+      req,
+      step,
+      checkpoint,
+      registry,
+    );
+    expect(prose).toBeNull();
+
+    // Nothing usable at all → only then the run fails with bad_response.
     await expect(
-      resolveAgentAction(makeScriptedProvider(["not json"]), req, step, checkpoint, registry),
+      resolveAgentAction(makeScriptedProvider(["", ""]), req, step, checkpoint, registry),
     ).rejects.toMatchObject({ code: "bad_response" });
-    await expect(
-      resolveAgentAction(
-        makeScriptedProvider(['{"tool":"not_a_tool","args":{}}']),
-        req,
-        step,
-        checkpoint,
-        registry,
-      ),
-    ).rejects.toMatchObject({ code: "bad_response" });
+
+    // Explicit no-tool reply (with or without args) resolves immediately.
     await expect(
       resolveAgentAction(
         makeScriptedProvider(['{"tool":null,"args":{}}']),
@@ -115,5 +144,42 @@ describe("PROXIMA Agent Runner (Server Integration)", () => {
         registry,
       ),
     ).resolves.toBeNull();
+    await expect(
+      resolveAgentAction(makeScriptedProvider(['{"tool":null}']), req, step, checkpoint, registry),
+    ).resolves.toBeNull();
+  });
+
+  it("parses OpenAI-native tool-call shapes as agent actions", async () => {
+    const registry = createDefaultToolRegistry();
+    const checkpoint = createAgentCheckpoint("Compute 2^8", ["Compute 2^8"]);
+    const step = checkpoint.steps[0]!;
+    const req: AiRequest = {
+      message: "Compute 2^8",
+      sessionId: "s1",
+      signal: new AbortController().signal,
+      mode: "thinking",
+    };
+
+    for (const reply of [
+      '{"name":"calculate","arguments":{"expression":"2^8"}}',
+      '{"function":{"name":"calculate","arguments":"{\\"expression\\":\\"2^8\\"}"}}',
+    ]) {
+      const action = await resolveAgentAction(makeScriptedProvider([reply]), req, step, checkpoint, registry);
+      expect(action).toEqual({
+        id: "call-step-1-1",
+        toolName: "calculate",
+        args: { expression: "2^8" },
+      });
+    }
+
+    // Missing args are accepted as {} (schema validation reports the error).
+    const noArgs = await resolveAgentAction(
+      makeScriptedProvider(['{"tool":"calculate"}']),
+      req,
+      step,
+      checkpoint,
+      registry,
+    );
+    expect(noArgs).toEqual({ id: "call-step-1-1", toolName: "calculate", args: {} });
   });
 });

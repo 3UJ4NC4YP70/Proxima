@@ -37,7 +37,7 @@ import {
   synthesizeAgentAnswer,
 } from "@/lib/ai/agent/runner";
 import { Prisma } from "@/generated/prisma/client";
-import type { AiErrorCode, AiHistoryMessage } from "@/lib/ai/types";
+import type { AiErrorCode, AiHistoryMessage, AiRequest } from "@/lib/ai/types";
 import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
@@ -783,10 +783,11 @@ export const POST = withApi(async (request: Request) => {
             );
           }
         } else if (runAgentLoop) {
-          // Repository tasks make several structured planning/tool calls. Use
-          // the full model for those calls instead of the compact Fast model;
-          // ordinary Fast chat keeps its existing low-latency path.
-          const agentProvider = selectedGithubRepository ? getAiProvider("thinking") : provider;
+          // The agent loop makes several strict-JSON planning/tool calls. Always
+          // use the full model for them (not just repository tasks) instead of
+          // the compact Fast model — the Fast model is a common source of
+          // malformed tool actions, which surface as "unexpected answer".
+          const agentProvider = getAiProvider("thinking");
           const registry =
             repositoryMode && selectedGithubRepository && userId
               ? (await import("@/lib/ai/agent/github-repository-client")).createRemoteGithubRepositoryToolRegistry(
@@ -797,13 +798,16 @@ export const POST = withApi(async (request: Request) => {
           const agentSystem = selectedGithubRepository
             ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. For inspection requests, call repository_status or repository_read before describing contents. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
             : system;
-          const agentRequest = {
+          const agentRequest: AiRequest = {
             message: prompt,
             sessionId,
             signal,
             history,
             showReasoning: false,
-            mode: selectedGithubRepository ? "thinking" : answerMode,
+            mode: "thinking",
+            // Agent steps must answer directly with JSON; hidden reasoning could
+            // consume the whole output budget and leave the action call empty.
+            thinking: false,
             images: providerPictures,
             system: agentSystem,
           };
@@ -913,20 +917,32 @@ export const POST = withApi(async (request: Request) => {
             }
           }
 
+          // A failed step with completed work is not a dead run: synthesize a
+          // grounded answer from the verified observations instead of throwing
+          // "The engine sent an unexpected answer". Only fail hard when nothing
+          // was accomplished (or a repository tool — which needs the user's
+          // attention — is what failed).
+          let failureNote = "";
           if (agentCheckpoint.phase === "failed") {
+            const completedSteps = agentCheckpoint.steps.filter((s) => s.status === "completed");
             const failedStep = agentCheckpoint.steps.find((step) => step.status === "failed");
             const repositoryToolFailed = Boolean(
               selectedGithubRepository && failedStep?.toolCall?.toolName.startsWith("repository_"),
             );
-            throw new AiProviderError(
-              agentCheckpoint.verificationNote ?? "The agent could not complete all steps.",
-              repositoryToolFailed ? "repository_failed" : "bad_response",
-            );
+            if (completedSteps.length === 0 || repositoryToolFailed) {
+              throw new AiProviderError(
+                agentCheckpoint.verificationNote ?? "The agent could not complete all steps.",
+                repositoryToolFailed ? "repository_failed" : "bad_response",
+              );
+            }
+            failureNote = agentCheckpoint.verificationNote
+              ? `\n\n> **Note:** ${agentCheckpoint.verificationNote.slice(0, 200)}`
+              : "";
           }
 
           sse.send("status", { state: "thinking", message: "Verifying & summarizing final answer…" });
           const summary = await synthesizeAgentAnswer(agentProvider, agentRequest, agentCheckpoint);
-          const finalSegment = raw ? `\n${summary}` : summary;
+          const finalSegment = raw ? `\n${summary}${failureNote}` : `${summary}${failureNote}`;
           raw += finalSegment;
           sentText = raw;
           sse.send("token", { text: finalSegment });
@@ -1255,7 +1271,21 @@ export const POST = withApi(async (request: Request) => {
           codingProgress?.currentFile && code !== "aborted"
             ? `${code === "timeout" ? "The engine stopped responding or ran out of time while writing" : "Could not finish"} ${codingProgress.currentFile}. ${conversationId ? "Your completed files are saved; retry to resume from this file." : "Retry to start again."}`
             : FRIENDLY_ERRORS[code];
-        sse.send("error", { code, message, retryable: code !== "aborted" });
+        // Provider-authored, bounded reason (never prompts or responses): exposed
+        // in the payload so a "bad_response" can be diagnosed instead of being a
+        // dead end, and shown with the message so the user sees the actual cause.
+        const detail =
+          error instanceof AiProviderError && error.message ? error.message.slice(0, 160) : undefined;
+        const finalMessage =
+          code === "bad_response" && detail && detail.length <= 140
+            ? `${message} (${detail})`
+            : message;
+        sse.send("error", {
+          code,
+          message: finalMessage,
+          retryable: code !== "aborted",
+          ...(detail ? { detail } : {}),
+        });
       } finally {
         clearTimeout(waking);
         clearInterval(heartbeat);

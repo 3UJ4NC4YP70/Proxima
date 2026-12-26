@@ -56,7 +56,16 @@ export type ChatStreamEvent =
         usedMemory?: { id: string; text: string }[];
       };
     }
-  | { event: "error"; data: { code: string; message: string; retryable: boolean } };
+  | {
+      event: "error";
+      data: {
+        code: string;
+        message: string;
+        retryable: boolean;
+        /** Bounded provider reason for diagnosing a failure. */
+        detail?: string;
+      };
+    };
 
 /** Splits raw SSE text into events. Keeps the unfinished tail for the next chunk. */
 export function parseSseChunk(buffer: string): { events: { event: string; data: string }[]; rest: string } {

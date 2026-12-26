@@ -47,7 +47,14 @@ export type ChatRequestBody = {
   history?: { role: "user" | "assistant"; content: string; images?: { id: string }[] }[];
 };
 
-export type StreamError = { code: string; message: string; retryable: boolean; status?: number };
+export type StreamError = {
+  code: string;
+  message: string;
+  retryable: boolean;
+  status?: number;
+  /** Bounded provider reason from the server (diagnostics). */
+  detail?: string;
+};
 
 type Data<E extends ChatStreamEvent["event"]> = Extract<ChatStreamEvent, { event: E }>["data"];
 

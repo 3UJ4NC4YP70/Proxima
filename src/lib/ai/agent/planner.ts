@@ -81,23 +81,62 @@ export function readAgentCheckpoint(value: unknown): AgentCheckpoint | null {
  * Controlled fallback tool-call parser for providers that do not support native
  * function calling. Expects a fenced or bare JSON block:
  *   {"tool": "calculate", "args": {"expression": "2+2"}}
+ * Also accepts the shapes OpenAI-native models emit when they answer a
+ * tool-action prompt with function-calling syntax:
+ *   {"name": "calculate", "arguments": {"expression": "2+2"}}
+ *   {"function": {"name": "calculate", "arguments": "{\"expression\":\"2+2\"}"}}
+ * (arguments may be an object or a JSON string; a missing args object is
+ * treated as {} so schema validation reports the concrete error.)
  */
 export function parseToolCallFallback(text: string, callId = "call-1"): AgentToolCall | null {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(text.slice(start, end + 1)) as { tool?: unknown; args?: unknown };
-    if (typeof parsed.tool !== "string" || !parsed.tool.trim()) return null;
-    if (!parsed.args || typeof parsed.args !== "object" || Array.isArray(parsed.args)) return null;
-    return {
-      id: callId,
-      toolName: parsed.tool.trim(),
-      args: parsed.args as Record<string, unknown>,
-    };
+    parsed = JSON.parse(text.slice(start, end + 1));
   } catch {
     return null;
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+
+  const obj = parsed as Record<string, unknown>;
+  let tool: unknown;
+  let args: unknown;
+  if (typeof obj.tool === "string" && obj.tool.trim()) {
+    tool = obj.tool;
+    args = obj.args;
+  } else {
+    const fn = obj.function;
+    if (fn && typeof fn === "object" && !Array.isArray(fn)) {
+      const fnObj = fn as Record<string, unknown>;
+      if (typeof fnObj.name === "string" && fnObj.name.trim()) {
+        tool = fnObj.name;
+        args = fnObj.arguments;
+      }
+    }
+    if (typeof tool !== "string" && typeof obj.name === "string" && obj.name.trim()) {
+      tool = obj.name;
+      args = obj.arguments;
+    }
+  }
+  if (typeof tool !== "string" || !tool.trim()) return null;
+
+  if (typeof args === "string") {
+    try {
+      args = JSON.parse(args);
+    } catch {
+      return null;
+    }
+  }
+  if (args === undefined || args === null) args = {};
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+
+  return {
+    id: callId,
+    toolName: tool.trim(),
+    args: args as Record<string, unknown>,
+  };
 }
 
 /**

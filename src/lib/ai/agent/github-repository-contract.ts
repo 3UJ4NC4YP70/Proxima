@@ -17,6 +17,14 @@ export const repositoryToolNames = [
 ] as const;
 export type RepositoryToolName = (typeof repositoryToolNames)[number];
 
+/** The provider scope shared by repository workspaces and their approvals. */
+export function repositoryWorkspaceScope(repository: { fullName: string }): string {
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/.test(repository.fullName)) {
+    throw new Error("Invalid GitHub repository scope.");
+  }
+  return `github:${repository.fullName.toLowerCase()}`;
+}
+
 export const repositoryPathSchema = z
   .string()
   .trim()

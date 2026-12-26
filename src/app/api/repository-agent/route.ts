@@ -28,6 +28,8 @@ const repositoryBridgeSchema = z
     toolName: z.enum(repositoryToolNames),
     args: z.record(z.string(), z.unknown()),
     approvedStepId: z.string().trim().min(1).max(64).optional(),
+    commandApproval: z.string().max(4_096).optional(),
+    deleteApproval: z.string().max(4_096).optional(),
   })
   .strict();
 
@@ -46,6 +48,8 @@ export const POST = withApi(async (request: Request) => {
       toolName: body.toolName,
       args: body.args,
       approvedStepId: body.approvedStepId,
+      commandApproval: body.commandApproval,
+      deleteApproval: body.deleteApproval,
     })
   ) {
     throw apiErrors.forbidden("Cross-site requests are not allowed.");
@@ -57,7 +61,13 @@ export const POST = withApi(async (request: Request) => {
     callId: crypto.randomUUID(),
     toolName: body.toolName,
     args: body.args,
-    ctx: { userId: body.userId, signal: request.signal, approvedStepId: body.approvedStepId },
+    ctx: {
+      userId: body.userId,
+      signal: request.signal,
+      approvedStepId: body.approvedStepId,
+      commandApproval: body.commandApproval,
+      deleteApproval: body.deleteApproval,
+    },
     approved: Boolean(body.approvedStepId),
     timeoutMs: 120_000,
     maxOutputChars: 8_000,

@@ -56,6 +56,23 @@ SANDBOX_API_URL="https://your-shell-host.example"
 SANDBOX_API_SECRET="<same-secret>"
 ```
 
-## Security note
+## Isolation boundaries
 
-For multi-user production hosting, prefer **Vercel Sandbox** or run `server.mjs` inside a dedicated container/VM with resource limits and non-root execution.
+Each command uses a user, mount, PID, and network namespace with a read-only host
+root and a private `/tmp`. The workspace is the only persistent writable bind.
+Networking is isolated by default; a dedicated host operator can explicitly set
+`PROXIMA_LOCAL_SHELL_NETWORK=1` (or `PROXIMA_SHELL_NETWORK=1` for `server.mjs`)
+to share the host network for approved external commands. This opt-in weakens
+network isolation and should only be used on a trusted dedicated host.
+
+`/dev/null`, `/dev/zero`, `/dev/full`, `/dev/random`, `/dev/urandom`, `/dev/tty`,
+and `/dev/ptmx` are exposed through the namespace setup; `/dev/null` uses an
+inherited descriptor through procfs. The local launcher does not claim a
+seccomp or complete cloud-provider security boundary. For multi-user production
+hosting, prefer **Vercel Sandbox** or run `server.mjs` inside a dedicated
+container/VM with resource limits, non-root execution, and an appropriate
+seccomp/device policy.
+
+GitHub credentials use a separate server-only `trustedEnv` channel containing
+only the fixed GitHub header and commit identity. Browser/tool environment
+variables cannot set `GIT_*`, and credentials are redacted from command output.

@@ -21,6 +21,8 @@ export type SandboxCommandInput = {
   timeoutMs?: number;
   /** Server-injected environment for one command. Never serialize this to clients. */
   env?: Record<string, string>;
+  /** Narrow server-only Git credentials; never accepted from browser schemas. */
+  trustedEnv?: Record<string, string>;
   signal?: AbortSignal;
 };
 

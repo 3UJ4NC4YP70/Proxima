@@ -66,7 +66,7 @@ function mapWorkspacePath(value: string): string {
   return value;
 }
 
-function commandCode(input: Required<Omit<SandboxCommandInput, "signal" | "env">>): string {
+function commandCode(input: Required<Omit<SandboxCommandInput, "signal" | "env" | "trustedEnv">>): string {
   const cwd = mapWorkspacePath(input.cwd);
   const cmd = mapWorkspacePath(input.cmd);
   const args = input.args.map(mapWorkspacePath);
@@ -76,7 +76,10 @@ function commandCode(input: Required<Omit<SandboxCommandInput, "signal" | "env">
   ].join(" ")}`;
 }
 
-function assertCommand(input: SandboxCommandInput): Required<Omit<SandboxCommandInput, "signal" | "env">> {
+function assertCommand(input: SandboxCommandInput): Required<Omit<SandboxCommandInput, "signal" | "env" | "trustedEnv">> {
+  if (input.trustedEnv && Object.keys(input.trustedEnv).length > 0) {
+    throw new SandboxOperationError("SandboxAPI does not support trusted Git credentials.");
+  }
   if (input.env && Object.keys(input.env).length > 0) {
     throw new SandboxOperationError("SandboxAPI does not support per-command environment variables.");
   }

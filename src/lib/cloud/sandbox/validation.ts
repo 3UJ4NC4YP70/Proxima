@@ -42,6 +42,8 @@ export const workspaceFileSchema = z
   .object({
     path: z.string().min(1).max(512),
     content: z.string().max(1024 * 1024),
+    expectedSha256: z.string().regex(/^[a-f0-9]{64}$/i).nullable().optional(),
+    expectedExists: z.boolean().optional(),
   })
   .strict();
 

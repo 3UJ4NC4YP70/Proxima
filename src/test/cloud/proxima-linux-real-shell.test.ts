@@ -210,6 +210,35 @@ describe("ProximaLinuxRealShell", () => {
     expect(res.stdout).not.toContain(rootDir);
   });
 
+  it("uses a namespace boundary instead of executing on the host", async () => {
+    const provider = new ProximaLinuxRealShellProvider({ rootDir });
+    const handle = await provider.getOrCreate({ name: "proxima-test-isolation" });
+    const tmpName = `proxima-ns-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`;
+    const hostTmpFile = path.join(os.tmpdir(), tmpName);
+    const hostFile = path.join(process.cwd(), `.${tmpName}`);
+
+    const result = await handle.runCommand({
+      cmd: "bash",
+      args: [
+        "-lc",
+        `printf 'workspace='; echo persisted > /workspace/proof.txt; cat /workspace/proof.txt; printf '\\nroot='; if echo bad > /proxima-root-write 2>/dev/null; then printf writable; exit 1; else printf read-only; fi; printf '\\ntmp='; echo private > /tmp/${tmpName}; cat /tmp/${tmpName}; printf '\\nhost='; if echo bad > /home/user/Proxima/${tmpName} 2>/dev/null; then printf writable; exit 1; else printf blocked; fi`,
+      ],
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("workspace=persisted");
+    expect(result.stdout).toContain("root=read-only");
+    expect(result.stdout).toContain("tmp=private");
+    expect(result.stdout).toContain("host=blocked");
+    await expect(fs.stat(hostFile)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(fs.stat(hostTmpFile)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await handle.readFile("proof.txt"))?.toString("utf8")).toBe("persisted\n");
+    await Promise.all([
+      fs.rm(hostTmpFile, { force: true }).catch(() => undefined),
+      fs.rm(hostFile, { force: true }).catch(() => undefined),
+    ]);
+  });
+
   it("deletes a workspace cleanly", async () => {
     const provider = new ProximaLinuxRealShellProvider({ rootDir });
     const handle = await provider.getOrCreate({ name: "proxima-test-delete" });

@@ -10,6 +10,7 @@ import {
   Brain,
   DownloadSimple,
   FileText,
+  GithubLogo,
   Info,
   SignOut,
   Sparkle,
@@ -38,20 +39,35 @@ import { ThemePicker } from "@/components/theme/theme-picker";
 import { customThemePayload } from "@/lib/theme/palettes";
 import { NameAgeFields, SwitchRow, validateProfile } from "./fields";
 import { SkillPreferences } from "./skill-preferences";
+import { GithubConnectorPanel } from "@/components/connectors/github-connector-panel";
+import type { GithubConnectorStatus } from "@/lib/connectors/types";
+
+const DEFAULT_GITHUB_CONNECTOR: GithubConnectorStatus = {
+  configured: true,
+  connected: false,
+  login: null,
+};
 
 /** The full /settings page. Everything is saved to your account (works on every device). */
 export function SettingsView({
   profile,
   chatCount,
   initialSkills,
+  initialGithubConnector = DEFAULT_GITHUB_CONNECTOR,
 }: {
   profile: Profile;
   chatCount: number;
   initialSkills: SkillState[];
+  initialGithubConnector?: GithubConnectorStatus;
 }) {
   return (
     <ToastProvider>
-      <SettingsScreen initialProfile={profile} initialChatCount={chatCount} initialSkills={initialSkills} />
+      <SettingsScreen
+        initialProfile={profile}
+        initialChatCount={chatCount}
+        initialSkills={initialSkills}
+        initialGithubConnector={initialGithubConnector}
+      />
     </ToastProvider>
   );
 }
@@ -60,10 +76,12 @@ function SettingsScreen({
   initialProfile,
   initialChatCount,
   initialSkills,
+  initialGithubConnector,
 }: {
   initialProfile: Profile;
   initialChatCount: number;
   initialSkills: SkillState[];
+  initialGithubConnector: GithubConnectorStatus;
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [chatCount, setChatCount] = useState(initialChatCount);
@@ -104,6 +122,7 @@ function SettingsScreen({
           <nav aria-label="Settings sections" className="mt-5 flex flex-wrap gap-2">
             {[
               { href: "#settings-profile", label: "Profile" },
+              { href: "#settings-connectors", label: "Connectors" },
               { href: "#settings-skills", label: "Skills" },
               { href: "#settings-memory", label: "Memory" },
               { href: "#settings-data", label: "Your data" },
@@ -122,6 +141,7 @@ function SettingsScreen({
         </div>
 
         <ProfileSection profile={profile} onSaved={setProfile} />
+        <ConnectorsSection initialStatus={initialGithubConnector} />
         <SkillPreferences initialSkills={initialSkills} />
         <MemorySection profile={profile} onSaved={setProfile} />
         <DataSection chatCount={chatCount} onCleared={() => setChatCount(0)} />
@@ -163,6 +183,19 @@ function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+function ConnectorsSection({ initialStatus }: { initialStatus: GithubConnectorStatus }) {
+  return (
+    <Section
+      id="settings-connectors"
+      title="Connectors"
+      description="Connect GitHub to access your repositories."
+      icon={<GithubLogo weight="fill" className="size-5" aria-hidden />}
+    >
+      <GithubConnectorPanel initialStatus={initialStatus} />
+    </Section>
   );
 }
 

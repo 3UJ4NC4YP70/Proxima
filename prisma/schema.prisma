@@ -81,6 +81,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   accounts      Account[]
+  githubConnection GithubConnection?
   sessions      Session[]
   conversations Conversation[]
   images        ImageAsset[]
@@ -234,6 +235,23 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([provider, providerAccountId])
+}
+
+/// A user's optional GitHub repository connector. Credentials are encrypted
+/// with AUTH_SECRET before they are written; never expose them through APIs.
+model GithubConnection {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  githubUserId          String    @unique
+  githubLogin           String
+  accessTokenEncrypted  String    @db.Text
+  refreshTokenEncrypted String?   @db.Text
+  scope                 String    @db.Text
+  expiresAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// Only used if you switch Auth.js to database sessions. We use secure

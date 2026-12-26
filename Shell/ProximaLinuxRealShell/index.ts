@@ -62,7 +62,8 @@ export function getLocalRealShellConfig(
 ): LocalRealShellConfig | null {
   if (!isLocalRealShellEnabled(env)) return null;
   const configuredRoot = cleanEnv(env.PROXIMA_LOCAL_SHELL_ROOT);
-  const rootDir = path.resolve(configuredRoot || DEFAULT_REAL_SHELL_ROOT);
+  // Runtime-configured root — opt out of Turbopack's whole-project tracing.
+  const rootDir = path.resolve(/*turbopackIgnore: true*/ configuredRoot || DEFAULT_REAL_SHELL_ROOT);
   return { rootDir };
 }
 
@@ -339,7 +340,8 @@ export class ProximaLinuxRealShellHandle implements CloudSandboxHandle {
     const canonicalParent = await realpathClosestExisting(hostParent);
     assertRealPathInside(realWorkspace, canonicalParent);
     await fs.mkdir(canonicalParent, { recursive: true, mode: 0o700 });
-    const verifiedParent = await fs.realpath(canonicalParent);
+    // Runtime-resolved parent — opt out of Turbopack's whole-project tracing.
+    const verifiedParent = await fs.realpath(/*turbopackIgnore: true*/ canonicalParent);
     assertRealPathInside(realWorkspace, verifiedParent);
 
     const target = path.join(verifiedParent, path.basename(hostTarget));
@@ -432,7 +434,8 @@ export class ProximaLinuxRealShellProvider implements CloudSandboxProvider {
   readonly rootDir: string;
 
   constructor(config: Partial<LocalRealShellConfig> = {}) {
-    this.rootDir = path.resolve(config.rootDir || DEFAULT_REAL_SHELL_ROOT);
+    // Runtime-configured root — opt out of Turbopack's whole-project tracing.
+    this.rootDir = path.resolve(/*turbopackIgnore: true*/ config.rootDir || DEFAULT_REAL_SHELL_ROOT);
   }
 
   private buildHandle(name: string): ProximaLinuxRealShellHandle {

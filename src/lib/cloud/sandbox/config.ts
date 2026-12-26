@@ -62,6 +62,11 @@ export function resolveVercelSandboxCredentials(
   const projectId = clean(env.VERCEL_PROJECT_ID);
   const supplied = [token, teamId, projectId].filter(Boolean).length;
 
+  // Vercel's function runtime can resolve OIDC from its own context even when
+  // the token is not copied into process.env. Never fall back to a login prompt.
+  if (supplied === 0 && ["1", "true"].includes(clean(env.VERCEL).toLowerCase())) {
+    return { mode: "oidc" };
+  }
   if (supplied === 0) throw new SandboxNotConfiguredError();
   if (supplied !== 3) {
     throw new SandboxConfigurationError(

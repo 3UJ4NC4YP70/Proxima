@@ -35,6 +35,11 @@ export class AgentToolRegistry {
     return this.tools.get(name);
   }
 
+  unregister(name: string): this {
+    this.tools.delete(name);
+    return this;
+  }
+
   list(): AgentToolDefinition<unknown>[] {
     return Array.from(this.tools.values());
   }
@@ -43,6 +48,18 @@ export class AgentToolRegistry {
     const tool = this.tools.get(name);
     if (!tool) return true;
     return tool.requiresApproval || tool.permission === "destructive";
+  }
+
+  /** Resolve both static and argument-dependent approval before a tool runs. */
+  requiresApprovalFor(call: { toolName: string; args: Record<string, unknown> }): boolean {
+    const tool = this.tools.get(call.toolName);
+    if (!tool) return true;
+    if (tool.requiresApproval || tool.permission === "destructive") return true;
+    if (!tool.requiresApprovalFor) return false;
+    const parsed = tool.schema.safeParse(call.args);
+    // Invalid commands must not bypass the approval gate; validation will report
+    // the concrete error if the caller nevertheless invokes the tool directly.
+    return parsed.success ? tool.requiresApprovalFor(parsed.data) : true;
   }
 
   /** Compact schema description suitable for both native tool specs and fallback system prompts. */
@@ -81,17 +98,6 @@ export class AgentToolRegistry {
       };
     }
 
-    if ((tool.requiresApproval || tool.permission === "destructive") && !approved) {
-      return {
-        callId,
-        toolName,
-        ok: false,
-        output: "",
-        error: `Tool "${toolName}" requires explicit user approval before execution.`,
-        durationMs: Date.now() - started,
-      };
-    }
-
     const parsed = tool.schema.safeParse(args);
     if (!parsed.success) {
       return {
@@ -100,6 +106,21 @@ export class AgentToolRegistry {
         ok: false,
         output: "",
         error: `Invalid arguments for "${toolName}": ${parsed.error.issues.map((i) => i.message).join("; ")}`,
+        durationMs: Date.now() - started,
+      };
+    }
+
+    const needsApproval =
+      tool.requiresApproval ||
+      tool.permission === "destructive" ||
+      (tool.requiresApprovalFor?.(parsed.data) ?? false);
+    if (needsApproval && !approved) {
+      return {
+        callId,
+        toolName,
+        ok: false,
+        output: "",
+        error: `Tool "${toolName}" requires explicit user approval before execution.`,
         durationMs: Date.now() - started,
       };
     }

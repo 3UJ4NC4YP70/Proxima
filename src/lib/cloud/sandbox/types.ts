@@ -19,6 +19,8 @@ export type SandboxCommandInput = {
   args?: string[];
   cwd?: string;
   timeoutMs?: number;
+  /** Server-injected environment for one command. Never serialize this to clients. */
+  env?: Record<string, string>;
   signal?: AbortSignal;
 };
 

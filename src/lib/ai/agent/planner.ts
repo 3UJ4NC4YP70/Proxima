@@ -12,6 +12,7 @@ import {
   type AgentToolContext,
 } from "./types";
 import type { AgentToolRegistry } from "./tools";
+import type { GithubRepository } from "@/lib/connectors/types";
 
 /**
  * Creates a fresh persistent checkpoint at the `plan` stage.
@@ -22,6 +23,7 @@ export function createAgentCheckpoint(
   goal: string,
   stepTitles: readonly string[],
   budget: Partial<AgentBudget> = {},
+  repository?: GithubRepository,
 ): AgentCheckpoint {
   const mergedBudget: AgentBudget = { ...DEFAULT_AGENT_BUDGET, ...budget };
   const boundedTitles = stepTitles
@@ -46,6 +48,7 @@ export function createAgentCheckpoint(
     budget: mergedBudget,
     pendingApprovalStepId: null,
     verificationNote: null,
+    ...(repository ? { repository } : {}),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -57,6 +60,26 @@ export function readAgentCheckpoint(value: unknown): AgentCheckpoint | null {
   if (raw.kind !== "universal-agent" || raw.version !== 1) return null;
   if (typeof raw.goal !== "string" || !Array.isArray(raw.steps)) return null;
   if (typeof raw.currentStepIndex !== "number") return null;
+  if (raw.repository !== undefined) {
+    const repository = raw.repository;
+    if (!repository || typeof repository !== "object") return null;
+    if (
+      typeof repository.fullName !== "string" ||
+      !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/.test(repository.fullName) ||
+      typeof repository.url !== "string" ||
+      typeof repository.name !== "string" ||
+      typeof repository.private !== "boolean" ||
+      typeof repository.id !== "number"
+    ) {
+      return null;
+    }
+    try {
+      const url = new URL(repository.url);
+      if (url.protocol !== "https:" || url.hostname !== "github.com") return null;
+    } catch {
+      return null;
+    }
+  }
   return raw as AgentCheckpoint;
 }
 
@@ -143,7 +166,7 @@ export async function executeNextAgentStep(options: {
   step.toolCall = toolCall;
 
   // Approval gate for destructive or approval-required tools.
-  const needsApproval = registry.requiresApproval(toolCall.toolName);
+  const needsApproval = registry.requiresApprovalFor(toolCall);
   const isApproved = !needsApproval || approvedStepId === step.id;
   if (!isApproved) {
     step.status = "awaiting-approval";

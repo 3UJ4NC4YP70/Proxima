@@ -14,6 +14,7 @@ import {
   SandboxConfigurationError,
   SandboxNotConfiguredError,
 } from "@/lib/cloud/sandbox/config";
+import { getPersistentCloudSandboxProvider } from "@/lib/cloud/sandbox/service";
 import { createBoundedOutput } from "@/lib/cloud/sandbox/output";
 import { resolveWorkspacePath, WorkspacePathError } from "@/lib/cloud/sandbox/path";
 import {
@@ -35,6 +36,17 @@ describe("Vercel Sandbox configuration", () => {
         VERCEL_TOKEN: "ignored",
       }),
     ).toEqual({ mode: "oidc" });
+  });
+
+  it("uses runtime OIDC for persistent workspaces when Vercel is present", () => {
+    expect(resolveVercelSandboxCredentials({ VERCEL: "1" })).toEqual({ mode: "oidc" });
+    expect(getPersistentCloudSandboxProvider({ VERCEL: "1", SANDBOXAPI_KEY: "legacy-key" }).id).toBe("vercel");
+  });
+
+  it("rejects ephemeral-only configuration for persistent repository workspaces", () => {
+    expect(() => getPersistentCloudSandboxProvider({ SANDBOXAPI_KEY: "legacy-key" })).toThrow(
+      SandboxConfigurationError,
+    );
   });
 
   it("accepts a complete access-token setup with team or org id", () => {

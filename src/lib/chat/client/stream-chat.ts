@@ -29,6 +29,8 @@ export type ChatRequestBody = {
   agentMode?: boolean;
   /** Internal protocol: resume a persisted AgentCheckpoint in a fresh invocation. */
   agentContinue?: boolean;
+  /** Repository selection is resolved and ownership-checked by the server. */
+  githubRepository?: { fullName: string };
   /** Explicit user approval for a paused destructive agent step. */
   approvedStepId?: string;
   /** Ask the server to stream the model's private reasoning (off by default). */

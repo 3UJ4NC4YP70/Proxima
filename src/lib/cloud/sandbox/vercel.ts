@@ -39,18 +39,33 @@ function credentialParams(credentials: VercelSandboxCredentials) {
     : {};
 }
 
-function assertCommand(input: SandboxCommandInput): Required<Omit<SandboxCommandInput, "signal">> {
+type ResolvedCommand = Required<Omit<SandboxCommandInput, "signal" | "env">> & {
+  env?: Record<string, string>;
+};
+
+function assertCommand(input: SandboxCommandInput): ResolvedCommand {
   const parsed = workspaceCommandSchema.parse({
     cmd: input.cmd,
     args: input.args ?? [],
     cwd: input.cwd ?? WORKSPACE_ROOT,
     timeoutMs: input.timeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS,
   });
+  const env = input.env
+    ? Object.fromEntries(
+        Object.entries(input.env).map(([key, value]) => {
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || value.includes("\0")) {
+            throw new SandboxOperationError("Invalid command environment variable.");
+          }
+          return [key, value];
+        }),
+      )
+    : undefined;
   return {
     cmd: parsed.cmd,
     args: parsed.args,
     cwd: resolveWorkspacePath(parsed.cwd),
     timeoutMs: Math.min(parsed.timeoutMs, MAX_COMMAND_TIMEOUT_MS),
+    env,
   };
 }
 
@@ -119,6 +134,7 @@ class VercelSandboxHandle implements CloudSandboxHandle {
         args: command.args,
         cwd: command.cwd,
         timeoutMs: command.timeoutMs,
+        env: command.env,
         signal: input.signal,
         detached: true,
       });

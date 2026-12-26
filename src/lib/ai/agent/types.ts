@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import type { z } from "zod";
+import type { GithubRepository } from "@/lib/connectors/types";
 
 /**
  * PROXIMA Universal Autonomous Agent Architecture
@@ -80,6 +81,8 @@ export type AgentCheckpoint = {
   budget: AgentBudget;
   pendingApprovalStepId: string | null;
   verificationNote: string | null;
+  /** Safe repository metadata binds a checkpoint to one authorized workspace. */
+  repository?: GithubRepository;
   updatedAt: string;
 };
 
@@ -94,6 +97,8 @@ export type AgentToolDefinition<TInput = Record<string, unknown>> = {
   permission: ToolPermission;
   /** True when the tool must pause and request explicit user approval before running. */
   requiresApproval: boolean;
+  /** Argument-dependent approval for commands that are safe in some forms and destructive in others. */
+  requiresApprovalFor?: (args: TInput) => boolean;
   schema: z.ZodType<TInput>;
   execute: (args: TInput, ctx: AgentToolContext) => Promise<string> | string;
 };

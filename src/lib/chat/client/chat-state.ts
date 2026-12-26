@@ -23,7 +23,7 @@ export type UiMessage = ChatMessageDTO & {
   /** Live unverified file content; never part of saved conversation text. */
   filePreview?: { path: string; text: string };
   /** Paused autonomous agent step waiting for explicit user approval. */
-  pendingApproval?: { stepId: string; title: string; toolName: string; conversationId: string | null };
+  pendingApproval?: { stepId: string; title: string; toolName: string; conversationId: string | null; detail?: string };
   error?: { code: string; message: string; retryable: boolean };
   /** Stable key for the list (the id changes when the server confirms the message). */
   clientKey?: string;

@@ -47,6 +47,7 @@ import type { VoiceChoice, VoiceEngine } from "@/lib/chat/client/voice";
 import { EASE } from "@/lib/motion/tokens";
 import type { EngineStatus, MessagesPage, Profile, SessionSummary } from "@/lib/chat/types";
 import type { SelectedSkillSummary } from "@/lib/skills/catalog";
+import type { GithubRepository } from "@/lib/connectors/types";
 import type { ImageDTO } from "@/lib/image/types";
 import type { ThemePreference } from "@/lib/theme";
 import { mediaThemesForDevice } from "@/lib/theme/catalog";
@@ -56,6 +57,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { ChatHeader } from "./chat-header";
 import type { Command } from "./command-palette";
 import { EmptyState } from "./empty-state";
+import { GithubRepositoryPicker } from "./github-repository-picker";
 import type { SettingsTab } from "./settings-dialog";
 
 const MessageList = dynamic(() => import("./message-list").then((module) => module.MessageList), {
@@ -186,6 +188,7 @@ function ChatScreen({
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listenSignal, setListenSignal] = useState(0);
   const [agentMode, setAgentMode] = useState(false);
+  const [githubRepository, setGithubRepository] = useState<GithubRepository | null>(null);
 
   const chat = useChat({
     initialSessions,
@@ -196,6 +199,7 @@ function ChatScreen({
     mode,
     agentMode,
     selectedSkills: selectedSkillIds,
+    githubRepository,
   });
   const { state, active, newChat: startNewChat, send: sendMessage, select: selectChat } = chat;
   const shownName = profile.displayName ?? profile.name?.split(" ")[0] ?? "Explorer";
@@ -831,6 +835,12 @@ function ChatScreen({
               )}
             </m.div>
           </AnimatePresence>
+
+          <GithubRepositoryPicker
+            value={githubRepository}
+            onChange={setGithubRepository}
+            disabled={chat.isStreaming}
+          />
 
           <Composer
             onSend={send}

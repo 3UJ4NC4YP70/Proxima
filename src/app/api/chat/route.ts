@@ -38,6 +38,8 @@ import {
 } from "@/lib/ai/agent/runner";
 import { Prisma } from "@/generated/prisma/client";
 import type { AiErrorCode, AiHistoryMessage } from "@/lib/ai/types";
+import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
+import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin, hashedClientId } from "@/lib/api/security";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
@@ -166,12 +168,14 @@ export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await getApiUserId();
   const input = chatRequestSchema.parse(await readJson(request, 512 * 1024));
+  let selectedGithubRepository: GithubRepository | null = null;
   const attachments = input.attachments ?? [];
   const imageIds = (input.images ?? []).map((image) => image.id);
   const showReasoning = input.showReasoning === true;
   /** Fast / Thinking / Coding / Analyze — see src/lib/ai/modes.ts. */
   const mode = resolveChatMode(input.mode);
-  const explicitAgentIntent = isAgentTaskRequest(input.message, input.agentMode);
+  const explicitAgentIntent =
+    isAgentTaskRequest(input.message, input.agentMode) || Boolean(input.githubRepository);
   const multiFileIntent =
     !explicitAgentIntent &&
     isMultiFileCodingRequest(
@@ -193,6 +197,9 @@ export const POST = withApi(async (request: Request) => {
 
   // ── Guest demo rules ──
   if (!userId) {
+    if (input.githubRepository) {
+      throw new ApiError(401, "sign_in_required", "Sign in and connect GitHub to select a repository.");
+    }
     if (attachments.length) throw new ApiError(401, "sign_in_required", "Sign in to attach files.");
     if (imageIds.length) throw new ApiError(401, "sign_in_required", "Sign in to attach pictures.");
     if (input.conversationId) throw apiErrors.unauthorized();
@@ -200,6 +207,19 @@ export const POST = withApi(async (request: Request) => {
       throw apiErrors.badRequest(
         `Demo messages are limited to ${LIMITS.demoMessageMax} characters. Sign in for more.`,
       );
+    }
+  }
+
+  if (temporary && input.githubRepository) {
+    throw apiErrors.badRequest("Repository workspaces require a saved, signed-in chat.");
+  }
+  if (input.githubRepository && userId) {
+    selectedGithubRepository = await resolveGithubRepositorySelection(
+      userId,
+      input.githubRepository.fullName,
+    );
+    if (parseSlashCommand(input.message)) {
+      throw apiErrors.badRequest("Use Agent mode with a selected repository instead of a shell command.");
     }
   }
 
@@ -331,6 +351,31 @@ export const POST = withApi(async (request: Request) => {
       userMessageId = created.messages[0]?.id ?? null;
     }
   }
+
+  // A checkpoint owns its repository scope. Re-resolve it against current GitHub
+  // grants on every continuation; a browser cannot switch repositories mid-run.
+  if (resumeAgentCheckpoint?.repository) {
+    const checkpointName = resumeAgentCheckpoint.repository.fullName;
+    if (
+      input.githubRepository &&
+      input.githubRepository.fullName.toLowerCase() !== checkpointName.toLowerCase()
+    ) {
+      throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run is bound to a different repository.");
+    }
+    selectedGithubRepository = await resolveGithubRepositorySelection(userId!, checkpointName);
+  } else if (resumeAgentCheckpoint && input.githubRepository) {
+    throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run has no repository selection.");
+  }
+  if (
+    input.approvedStepId &&
+    (!input.agentContinue ||
+      !resumeAgentCheckpoint ||
+      resumeAgentCheckpoint.phase !== "paused" ||
+      resumeAgentCheckpoint.pendingApprovalStepId !== input.approvedStepId)
+  ) {
+    throw new ApiError(409, "stale_approval", "Approval is only valid for the currently paused agent step.");
+  }
+  const repositoryMode = Boolean(selectedGithubRepository && userId && !temporary);
 
   // ── Context: the last 20 messages of this conversation ──
   // Signed in: read from the database (the browser can't rewrite its own history).
@@ -506,6 +551,7 @@ export const POST = withApi(async (request: Request) => {
       const fileByFile = Boolean(
         !directSlashCommand &&
           !resumeAgentCheckpoint &&
+          !repositoryMode &&
           !explicitAgentIntent &&
           (resumeCodingProgress || (answerMode === "coding" && codeBuildIntent && !resumedAssistant)),
       );
@@ -525,7 +571,8 @@ export const POST = withApi(async (request: Request) => {
           !fileByFile,
       );
       const realShellTask = Boolean(
-        realShellAvailable &&
+        !repositoryMode &&
+          realShellAvailable &&
           (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
       );
       if (realShellTask) {
@@ -538,7 +585,7 @@ export const POST = withApi(async (request: Request) => {
         !realShellTask &&
           !directSlashCommand &&
           !fileByFile &&
-          (resumeAgentCheckpoint || (explicitAgentIntent && !resumedAssistant)),
+          (resumeAgentCheckpoint || repositoryMode || (explicitAgentIntent && !resumedAssistant)),
       );
       let executedAnyCommands = false;
       const finalAnswer = () =>
@@ -672,7 +719,15 @@ export const POST = withApi(async (request: Request) => {
             );
           }
         } else if (runAgentLoop) {
-          const registry = createDefaultToolRegistry();
+          const registry =
+            repositoryMode && selectedGithubRepository && userId
+              ? (await import("@/lib/ai/agent/github-repository")).createGithubRepositoryToolRegistry(
+                  selectedGithubRepository,
+                )
+              : createDefaultToolRegistry();
+          const agentSystem = selectedGithubRepository
+            ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
+            : system;
           const agentRequest = {
             message: prompt,
             sessionId,
@@ -681,14 +736,19 @@ export const POST = withApi(async (request: Request) => {
             showReasoning: false,
             mode: answerMode,
             images: providerPictures,
-            system,
+            system: agentSystem,
           };
 
           if (!agentCheckpoint) {
             receivedAny = true;
             sse.send("status", { state: "thinking", message: "Planning task steps…" });
             const steps = await planAgentSteps(provider, agentRequest, registry);
-            agentCheckpoint = createAgentCheckpoint(stripAgentPrefix(input.message), steps);
+            agentCheckpoint = createAgentCheckpoint(
+              stripAgentPrefix(input.message),
+              steps,
+              {},
+              selectedGithubRepository ?? undefined,
+            );
             await saveIncomplete(raw, agentCheckpoint as unknown as Prisma.InputJsonValue);
           }
 
@@ -728,11 +788,30 @@ export const POST = withApi(async (request: Request) => {
               );
               await saveIncomplete(raw, nextCheckpoint as unknown as Prisma.InputJsonValue);
               agentCheckpoint = nextCheckpoint;
+              const approvalCall = pausedStep?.toolCall;
+              let approvalDetail: string | undefined;
+              if (approvalCall?.toolName === "repository_command") {
+                const command = approvalCall.args.command;
+                const args = approvalCall.args.args;
+                if (typeof command === "string") {
+                  if (command === "git" && Array.isArray(args)) {
+                    const operation = args.find(
+                      (arg): arg is string => typeof arg === "string" && !arg.startsWith("-"),
+                    );
+                    approvalDetail = operation ? `git ${operation}` : "git command";
+                  } else {
+                    approvalDetail = command;
+                  }
+                }
+              } else if (approvalCall?.toolName === "repository_delete" && typeof approvalCall.args.path === "string") {
+                approvalDetail = `Delete ${approvalCall.args.path}`;
+              }
               sse.send("agent-approval", {
                 conversationId,
                 stepId: nextCheckpoint.pendingApprovalStepId,
                 title: pausedStep?.title ?? "Confirm action",
-                toolName: pausedStep?.toolCall?.toolName ?? "unknown",
+                toolName: approvalCall?.toolName ?? "unknown",
+                detail: approvalDetail,
               });
               return;
             }

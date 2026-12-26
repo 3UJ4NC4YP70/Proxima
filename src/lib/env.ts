@@ -88,3 +88,17 @@ export function reportEnv(): boolean {
 export function isEmailLoginEnabled(): boolean {
   return Boolean(process.env.AUTH_RESEND_KEY && process.env.AUTH_EMAIL_FROM);
 }
+
+const OAUTH_CREDENTIALS = {
+  google: ["AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"],
+  facebook: ["AUTH_FACEBOOK_ID", "AUTH_FACEBOOK_SECRET"],
+  github: ["AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"],
+} as const;
+
+export type OAuthProvider = keyof typeof OAUTH_CREDENTIALS;
+
+/** True when an OAuth provider has both its Client ID and Client Secret set. */
+export function isOAuthConfigured(provider: OAuthProvider): boolean {
+  const [idKey, secretKey] = OAUTH_CREDENTIALS[provider];
+  return Boolean(process.env[idKey] && process.env[secretKey]);
+}

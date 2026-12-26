@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { safeCallbackUrl } from "@/lib/auth/redirect";
 import { isEmailLoginEnabled } from "@/lib/env";
 import { site } from "@/lib/site";
-import { EmailSignIn, GoogleSignIn } from "./login-buttons";
+import { EmailSignIn, FacebookSignIn, GithubSignIn, GoogleSignIn } from "./login-buttons";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -22,14 +22,14 @@ export const metadata: Metadata = {
 /** Friendly text for Auth.js error codes (they arrive as ?error=Code). */
 const ERROR_MESSAGES: Record<string, string> = {
   AccessDenied:
-    "Access was denied. While the app is in Google “Testing” mode, only added test users can sign in.",
+    "Access was denied. If the provider's OAuth app is in Testing mode, only added test users can sign in.",
   OAuthAccountNotLinked:
     "This email is already connected to a different sign-in method. Use that one instead.",
   Verification: "That sign-in link has expired or was already used. Request a new one.",
   Configuration:
-    "Sign-in isn't set up correctly on the server yet. The site administrator can run the setup doctor with a signed-in account or the recovery token.",
-  OAuthSignin: "Couldn't start Google sign-in. Please try again.",
-  OAuthCallbackError: "Google sign-in was cancelled or failed. Please try again.",
+    "That sign-in method isn't set up yet. Add its OAuth Client ID and Secret in Vercel, then redeploy — or use another method below.",
+  OAuthSignin: "Couldn't start sign-in with that provider. Please try again or choose another method.",
+  OAuthCallbackError: "Sign-in was cancelled or failed. Please try again.",
 };
 const DEFAULT_ERROR = "Something went wrong while signing in. Please try again.";
 
@@ -86,8 +86,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </div>
           )}
 
-          <div className="mt-7 flex flex-col gap-4">
+          <div className="mt-7 flex flex-col gap-3">
             <GoogleSignIn callbackUrl={callbackUrl} />
+            <FacebookSignIn callbackUrl={callbackUrl} />
+            <GithubSignIn callbackUrl={callbackUrl} />
 
             {emailEnabled && (
               <>

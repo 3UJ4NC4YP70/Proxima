@@ -18,7 +18,7 @@ function loginErrorUrl(code: string, callbackUrl: string): string {
   return `${url.pathname}${url.search}`;
 }
 
-/** Shared OAuth action for Google, Facebook and GitHub. */
+/** Shared OAuth action for Google and GitHub. */
 async function oauthSignIn(provider: OAuthProvider, formData: FormData) {
   const redirectTo = safeCallbackUrl(formData.get("callbackUrl"));
   if (!isOAuthConfigured(provider)) {
@@ -38,11 +38,6 @@ async function oauthSignIn(provider: OAuthProvider, formData: FormData) {
 /** "Continue with Google" button. */
 export async function signInWithGoogle(formData: FormData) {
   await oauthSignIn("google", formData);
-}
-
-/** "Continue with Facebook" button. */
-export async function signInWithFacebook(formData: FormData) {
-  await oauthSignIn("facebook", formData);
 }
 
 /** "Continue with GitHub" button. */

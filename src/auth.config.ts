@@ -4,7 +4,6 @@
   ||  Sujan Shrestha.         ||
 */
 import type { NextAuthConfig } from "next-auth";
-import Facebook from "next-auth/providers/facebook";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import { cleanEnv } from "@/lib/env-clean";
@@ -34,7 +33,7 @@ export function isProtectedPath(pathname: string): boolean {
 
 export const authConfig = {
   // Each provider reads AUTH_<ID>_ID + AUTH_<ID>_SECRET from the environment.
-  providers: [Google, Facebook, GitHub],
+  providers: [Google, GitHub],
   pages: {
     signIn: "/login",
     error: "/login", // errors show nicely on our own login page

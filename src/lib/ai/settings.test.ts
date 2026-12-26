@@ -35,6 +35,14 @@ describe("resolveAiSettings", () => {
     const unknown = resolveAiSettings({ AI_PROVIDER: "gpt" });
     expect(unknown).toMatchObject({ id: "nvidia" });
     expect(unknown.warning).toContain('"gpt" is unknown');
+    expect(unknown.warning).not.toContain("did you mean");
+  });
+
+  it("suggests the correct spelling for common typos", () => {
+    const typo = resolveAiSettings({ AI_PROVIDER: "nvdia" });
+    expect(typo.id).toBe("nvidia");
+    expect(typo.warning).toContain('did you mean AI_PROVIDER="nvidia"');
+    expect(typo.warning).toContain('"nvdia" is unknown');
   });
 });
 

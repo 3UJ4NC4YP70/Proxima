@@ -51,6 +51,36 @@ export const KNOWN_AI_PROVIDERS = ["nvidia", "mock"] as const;
 export type AiProviderId = (typeof KNOWN_AI_PROVIDERS)[number];
 export type NormalizedProviderId = "nvidia" | "mock";
 
+/**
+ * Suggests a known provider for a likely typo ("nvdia" → "nvidia") using a
+ * tiny bounded edit-distance check. Returns null when nothing is close.
+ */
+function suggestKnownProvider(raw: string): string | null {
+  for (const candidate of KNOWN_AI_PROVIDERS) {
+    if (editDistanceAtMost(raw, candidate, 2)) return candidate;
+  }
+  return null;
+}
+
+/** True when the Levenshtein distance between a and b is ≤ max, computed lazily. */
+function editDistanceAtMost(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const value = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + cost);
+      current.push(value);
+      best = Math.min(best, value);
+    }
+    if (best > max) return false;
+    previous = current;
+  }
+  return (previous[b.length] ?? a.length) <= max;
+}
+
 export type AiSettings = {
   /** Which provider to try first. */
   id: NormalizedProviderId;
@@ -83,11 +113,13 @@ export function resolveAiSettings(env: Record<string, string | undefined> = proc
     };
   }
 
+  const suggestion = suggestKnownProvider(name);
   return {
     id: DEFAULT_AI_PROVIDER,
-    warning: `AI_PROVIDER "${raw}" is unknown (options: ${KNOWN_AI_PROVIDERS.join(
-      ", ",
-    )}). Using "${DEFAULT_AI_PROVIDER}".`,
+    warning:
+      `AI_PROVIDER "${raw}" is unknown` +
+      (suggestion ? ` — did you mean AI_PROVIDER="${suggestion}"?` : "") +
+      ` (options: ${KNOWN_AI_PROVIDERS.join(", ")}). Using "${DEFAULT_AI_PROVIDER}".`,
   };
 }
 

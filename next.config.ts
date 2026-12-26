@@ -101,7 +101,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Keep Node-specific transports out of the server bundle so their socket,
   // TLS, and DNS internals resolve the runtime versions at execution time.
-  serverExternalPackages: ["msedge-tts", "undici", "@vercel/sandbox"],
+  // Note: @vercel/sandbox must stay bundled (do NOT externalize it). It is an
+  // ESM package whose CJS dependency @vercel/drives require()s the ESM-only
+  // @workflow/serde — when externalized, that require() throws ERR_REQUIRE_ESM
+  // inside the serverless runtime ("Failed to load external module
+  // @vercel/sandbox-…"). Bundled, Turbopack resolves the interop at build time.
+  serverExternalPackages: ["msedge-tts", "undici"],
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", ...extraDevOrigins],
   images: {
     formats: ["image/avif", "image/webp"],

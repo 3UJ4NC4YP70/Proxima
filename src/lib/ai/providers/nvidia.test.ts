@@ -516,6 +516,97 @@ describe("NVIDIA provider", () => {
     expect(await collect(provider.stream!(request))).toEqual([{ type: "text", text: "hi" }]);
   });
 
+  it("translates native tool calls into the agent JSON protocol", async () => {
+    const toolCallChunk = {
+      choices: [
+        {
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "call_1",
+                type: "function",
+                function: { name: "calculate", arguments: '{"expression":"2+2"}' },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const finishChunk = { choices: [{ delta: {}, finish_reason: "tool_calls" }] };
+    const { provider } = setup([toolCallChunk, finishChunk]);
+
+    const deltas = await collect(provider.stream!(request));
+    expect(deltas).toEqual([{ type: "text", text: '{"tool":"calculate","args":{"expression":"2+2"}}' }]);
+  });
+
+  it("accumulates fragmented native tool-call arguments before translating", async () => {
+    const part1 = {
+      choices: [
+        {
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "c1",
+                type: "function",
+                function: { name: "calculate", arguments: '{"expression"' },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const part2 = {
+      choices: [
+        {
+          delta: {
+            tool_calls: [
+              { index: 0, id: "c1", type: "function", function: { name: "calculate", arguments: ':"2+2"}' } },
+            ],
+          },
+        },
+      ],
+    };
+    const finishChunk = { choices: [{ delta: {}, finish_reason: "tool_calls" }] };
+    const { provider } = setup([part1, part2, finishChunk]);
+
+    const deltas = await collect(provider.stream!(request));
+    expect(deltas).toEqual([{ type: "text", text: '{"tool":"calculate","args":{"expression":"2+2"}}' }]);
+  });
+
+  it("prefers streamed content when a tool-call finish arrives with text", async () => {
+    const finishChunk = { choices: [{ delta: {}, finish_reason: "tool_calls" }] };
+    const { provider } = setup([chunk({ content: "done" }), finishChunk]);
+
+    const deltas = await collect(provider.stream!(request));
+    expect(deltas).toEqual([{ type: "text", text: "done" }]);
+  });
+
+  it("keeps the streamed answer when an unusual finish reason arrives with content", async () => {
+    const finishChunk = { choices: [{ delta: {}, finish_reason: "content_filter" }] };
+    const { provider } = setup([chunk({ content: "partial answer" }), finishChunk]);
+
+    const deltas = await collect(provider.stream!(request));
+    expect(deltas).toEqual([{ type: "text", text: "partial answer" }]);
+  });
+
+  it("still fails when an unusual finish reason arrives with no content", async () => {
+    const { provider } = setup([{ choices: [{ delta: {}, finish_reason: "content_filter" }] }]);
+
+    await expect(async () => {
+      for await (const delta of provider.stream!(request)) void delta;
+    }).rejects.toMatchObject({ code: "bad_response" });
+  });
+
+  it("honors the per-request thinking override", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })], {
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    });
+    await collect(provider.stream!({ ...request, thinking: false }));
+    expect(body()!.reasoning_effort).toBe("none");
+  });
+
   it("lets a text-only model see pictures through a vision reader", async () => {
     const images: AiImage[] = [
       { dataUrl: "data:image/png;base64,AAAA", mime: "image/png", width: 800, height: 600 },

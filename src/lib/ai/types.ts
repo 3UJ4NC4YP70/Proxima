@@ -41,6 +41,12 @@ export type AiRequest = {
   mode?: ChatMode;
   /** Thinking effort for the reasoning modes (hidden-reasoning token budget). */
   effort?: ThinkingEffort;
+  /**
+   * Optional override for hidden reasoning. The agent loop passes `false` so
+   * the model answers directly (strict JSON tool actions) instead of spending
+   * the output budget on reasoning and risking an empty answer.
+   */
+  thinking?: boolean;
   /** Pictures attached to the newest message, in order. */
   images?: AiImage[];
 };

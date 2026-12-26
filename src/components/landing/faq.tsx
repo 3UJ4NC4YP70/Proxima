@@ -33,6 +33,34 @@ export const FAQS = [
     a: "Yes. Open Voice mode from the speaker button in the chat header, choose a girl or boy voice, and turn on read-aloud. Natural quality uses a realistic neural voice; Device quality works offline. Each finished answer is spoken, or tap the speaker under any reply. Hands-free also opens the mic for your next question.",
   },
   {
+    q: "What can the autonomous agent do?",
+    a: `Start a message with /agent (or turn on agent mode) and ${site.shortName} breaks your goal into one to five ordered steps, runs each one with a sandboxed tool, checkpoints every result, and answers from what the tools really returned. It never gets an arbitrary shell or access to files outside its workspace.`,
+  },
+  {
+    q: "Which AI models does it use?",
+    a: "Two, both from NVIDIA: chat, reasoning and code run on NVIDIA's NIM endpoint (with a separate vision model for attached images), and OpenRouter answers only if the primary stalls before its first word. Both are configured in config.json — no other providers are wired in.",
+  },
+  {
+    q: "What are skills?",
+    a: "Ten built-in skills — coding, web research, writing, math, data, documents, productivity, creative work, image understanding and developer tooling — shape how a reply is written. Enable up to three per chat, and read each skill's exact permissions on the Skills page before it runs.",
+  },
+  {
+    q: "Does Proxima browse the web?",
+    a: "No. It doesn't fetch live pages. The web-research skill works on sources you paste or attach: it compares what you gave it, flags conflicting evidence, and suggests what still needs checking — without pretending it looked anything up.",
+  },
+  {
+    q: "Can I make images?",
+    a: "Yes — Image Studio generates a picture from a prompt or edits one you upload, keeps everything in a private gallery, and lets you download a picture or attach it to a conversation. Signing in is required, because each picture costs an API call.",
+  },
+  {
+    q: "What does memory remember?",
+    a: "Only what you allow. Memory is an opt-in switch in Settings: when you turn it on, useful facts from your chats are stored and brought into later replies. Review, edit or delete every memory there — and switching it off stops any new recording.",
+  },
+  {
+    q: "Can I take my chats with me?",
+    a: "Yes. Any conversation exports as Markdown or JSON straight from the app, and you can delete a single chat — or your whole history — at any time.",
+  },
+  {
     q: "Why is the first reply sometimes slow?",
     a: `When nobody has used ${site.shortName} for a while, the first reply can take a bit longer. After that, replies are usually quick.`,
   },

@@ -1097,6 +1097,116 @@ html[data-hidden="true"] *::after {
   }
 }
 
+/* ---------- Landing: premium details (accent light, drift, halos) ---------- */
+
+/*
+ * Gradient text accent. Mixes the theme's OWN fg and accent, so it stays
+ * readable in light, dark and every built-in palette. Static on purpose —
+ * a moving background-position would repaint the text layer.
+ */
+@utility text-gradient {
+  background-image: linear-gradient(
+    112deg,
+    var(--fg) 6%,
+    color-mix(in srgb, var(--accent) 62%, var(--fg)) 50%,
+    var(--fg) 94%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Decorative hero chips drift a few pixels (transform only → compositor).
+   The global reduced-motion rule freezes them; no content depends on them. */
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.gentle-float {
+  animation: gentle-float 7s ease-in-out infinite;
+}
+.gentle-float--slow {
+  animation-duration: 11s;
+  animation-delay: -4s;
+}
+
+/* One ambient light layer may breathe very slowly (scale only, never filter). */
+@keyframes ambient-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+.ambient-breathe {
+  animation: ambient-breathe 14s ease-in-out infinite;
+}
+
+/*
+ * Card edge that lights up toward the pointer on hover. Pairs with .spotlight
+ * (which writes --mx/--my) and sits at z-index:-1 so it never tints the text.
+ * One opacity transition per hover — no loop, no repaint while idle.
+ */
+.halo-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    transparent 66%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-premium);
+}
+@media (hover: hover) and (pointer: fine) {
+  .halo-card:hover::after,
+  .halo-card:focus-within::after {
+    opacity: 1;
+  }
+}
+
+/*
+ * Vertical process line that draws itself once its section reveals (CSS only,
+ * keyed by the same data-reveal observer as everything else). Declared AFTER
+ * the `[data-reveal]` rules above so it wins the specificity tie, and it
+ * un-does itself under reduced motion so the line never stays invisible.
+ */
+.js .draw-line[data-reveal]:not([data-revealed]) {
+  opacity: 1;
+  transform: scaleY(0);
+}
+.js .draw-line[data-revealed] {
+  transform: scaleY(1);
+  transition: transform 1.1s var(--ease-premium) 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .draw-line[data-reveal]:not([data-revealed]),
+  .js .draw-line[data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Custom cursor (desktop, only after the mouse moves; text fields keep the I-beam). */
 html.has-cursor,
 html.has-cursor * {

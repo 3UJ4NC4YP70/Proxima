@@ -6,13 +6,9 @@
 import { Logo } from "@/components/brand/logo";
 import { ThemeMenu } from "@/components/theme/theme-menu";
 import { ButtonLink } from "@/components/ui/button";
+import { NAV } from "./nav";
 
-export const NAV = [
-  { href: "#skills", label: "Capabilities" },
-  { href: "#how", label: "How it works" },
-  { href: "#demo", label: "Live demo" },
-  { href: "#faq", label: "FAQ" },
-] as const;
+export { NAV };
 
 /** Floating glass bar — the only backdrop-blur surface on the landing page. */
 export function SiteHeader() {

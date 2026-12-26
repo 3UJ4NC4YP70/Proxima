@@ -7,6 +7,7 @@
 
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
+import { SPY_SECTION_IDS } from "./nav";
 
 /**
  * Landing page pointer + reveal behaviour. Sections stay server-rendered and
@@ -53,7 +54,7 @@ export function LandingEffects() {
 
     // 1b) Section highlight — the nav follows what you're reading ----------
     // Colour only (no motion), so it costs one observer and nothing else.
-    const spySections = ["skills", "how", "demo", "faq"]
+    const spySections = SPY_SECTION_IDS
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
     if (spySections.length > 0 && "IntersectionObserver" in window) {

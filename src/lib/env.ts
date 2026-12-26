@@ -91,7 +91,6 @@ export function isEmailLoginEnabled(): boolean {
 
 const OAUTH_CREDENTIALS = {
   google: ["AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"],
-  facebook: ["AUTH_FACEBOOK_ID", "AUTH_FACEBOOK_SECRET"],
   github: ["AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"],
 } as const;
 

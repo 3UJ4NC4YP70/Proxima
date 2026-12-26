@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { safeCallbackUrl } from "@/lib/auth/redirect";
 import { isEmailLoginEnabled } from "@/lib/env";
 import { site } from "@/lib/site";
-import { EmailSignIn, FacebookSignIn, GithubSignIn, GoogleSignIn } from "./login-buttons";
+import { EmailSignIn, GithubSignIn, GoogleSignIn } from "./login-buttons";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -88,7 +88,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
           <div className="mt-7 flex flex-col gap-3">
             <GoogleSignIn callbackUrl={callbackUrl} />
-            <FacebookSignIn callbackUrl={callbackUrl} />
             <GithubSignIn callbackUrl={callbackUrl} />
 
             {emailEnabled && (

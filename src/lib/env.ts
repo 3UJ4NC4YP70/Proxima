@@ -28,9 +28,6 @@ const serverSchema = z.object({
     .string()
     .min(32, "must be at least 32 characters (generate one, see docs/ACCOUNTS.md)")
     .optional(),
-  // Optional: email magic-link login. Leave empty to keep it switched off.
-  AUTH_RESEND_KEY: z.string().optional(),
-  AUTH_EMAIL_FROM: z.string().optional(),
   // Phase 3: AI engine (all optional — sensible defaults).
   // Any value is accepted: mistakes are handled (with a tip) in src/lib/ai/settings.ts.
   AI_PROVIDER: z.string().optional(),
@@ -82,11 +79,6 @@ export function reportEnv(): boolean {
     ].join("\n"),
   );
   return false;
-}
-
-/** True when both Resend settings exist → the email login form appears. */
-export function isEmailLoginEnabled(): boolean {
-  return Boolean(process.env.AUTH_RESEND_KEY && process.env.AUTH_EMAIL_FROM);
 }
 
 const OAUTH_CREDENTIALS = {

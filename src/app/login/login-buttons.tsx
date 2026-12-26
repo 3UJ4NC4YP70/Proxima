@@ -5,17 +5,13 @@
   ||  Sujan Shrestha.         ||
 */
 
-import { EnvelopeSimple } from "@phosphor-icons/react";
-import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonClasses } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  signInWithEmail,
   signInWithFacebook,
   signInWithGithub,
   signInWithGoogle,
-  type EmailFormState,
 } from "./actions";
 
 /** Official multi-colour Google "G" (required by Google's branding rules). */
@@ -130,58 +126,6 @@ export function GithubSignIn({ callbackUrl }: { callbackUrl: string }) {
         pendingLabel="Opening GitHub…"
         className="bg-[#24292f] text-white shadow-glow"
       />
-    </form>
-  );
-}
-
-function EmailSubmit() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-      className={buttonClasses({ variant: "secondary", size: "lg" }, "w-full")}
-    >
-      {pending ? (
-        <Spinner label="Sending link" />
-      ) : (
-        <EnvelopeSimple weight="bold" className="size-5" aria-hidden />
-      )}
-      {pending ? "Sending…" : "Email me a sign-in link"}
-    </button>
-  );
-}
-
-const initialEmailState: EmailFormState = { status: "idle" };
-
-/** Shown only when AUTH_RESEND_KEY + AUTH_EMAIL_FROM are set. */
-export function EmailSignIn({ callbackUrl }: { callbackUrl: string }) {
-  const [state, action] = useActionState(signInWithEmail, initialEmailState);
-  return (
-    <form action={action} className="flex flex-col gap-3" noValidate>
-      <input type="hidden" name="callbackUrl" value={callbackUrl} />
-      <label htmlFor="email" className="sr-only">
-        Email address
-      </label>
-      <input
-        id="email"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        required
-        placeholder="you@example.com"
-        aria-invalid={state.status === "error"}
-        aria-describedby={state.status === "error" ? "email-error" : undefined}
-        className="tap w-full rounded-2xl border border-line bg-surface-hover px-4 py-3.5 text-base font-semibold transition-[border-color,background-color] duration-300 ease-premium placeholder:text-subtle focus:border-line-strong focus:outline-none"
-      />
-      {state.status === "error" && (
-        <p id="email-error" role="alert" className="text-sm font-semibold text-red-600 dark:text-red-400">
-          {state.message}
-        </p>
-      )}
-      <EmailSubmit />
     </form>
   );
 }

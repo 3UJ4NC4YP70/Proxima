@@ -6,16 +6,17 @@ import { resolveWorkspacePath } from "@/lib/cloud/sandbox/path";
 import { WORKSPACE_ROOT, type CloudSandboxHandle, type SandboxCommandResult } from "@/lib/cloud/sandbox/types";
 import { withGithubAccessToken } from "./github";
 import type { GithubRepositoryReference } from "./types";
+import { repositoryWorkspaceScope } from "@/lib/ai/agent/github-repository-contract";
 
 const GIT_TIMEOUT_MS = 120_000;
 const PATH_TIMEOUT_MS = 10_000;
-const repositoryNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
 
 function repositoryScope(repository: GithubRepositoryReference): string {
-  if (!repositoryNamePattern.test(repository.fullName)) {
+  try {
+    return repositoryWorkspaceScope(repository);
+  } catch {
     throw new ApiError(400, "github_repository_invalid", "The selected GitHub repository is invalid.");
   }
-  return `github:${repository.fullName.toLowerCase()}`;
 }
 
 /**
@@ -88,7 +89,7 @@ export async function runGithubGitCommand(
       args: [...args],
       cwd,
       timeoutMs: GIT_TIMEOUT_MS,
-      env,
+      trustedEnv: env,
       signal,
     });
     return safeResult(result, accessToken);
@@ -120,7 +121,9 @@ export async function ensureGithubRepositoryWorkspace(
     throw new Error(gitDirectory.stderr.trim() || "Could not inspect the repository workspace.");
   }
 
-  // Guard against leftover partial files from a previously interrupted clone.
+  // Never recursively delete a nonempty workspace while repairing a clone.
+  // A previous interrupted clone must be resolved explicitly by the owner;
+  // silently removing existing files would bypass the approval boundary.
   const entries = await workspace.runCommand({
     cmd: "ls",
     args: ["-A", WORKSPACE_ROOT],
@@ -128,14 +131,13 @@ export async function ensureGithubRepositoryWorkspace(
     timeoutMs: PATH_TIMEOUT_MS,
     signal,
   });
-  if (entries.exitCode === 0 && entries.stdout.trim().length > 0) {
-    await workspace.runCommand({
-      cmd: "find",
-      args: [WORKSPACE_ROOT, "-mindepth", "1", "-maxdepth", "1", "-exec", "rm", "-rf", "--", "{}", "+"],
-      cwd: WORKSPACE_ROOT,
-      timeoutMs: PATH_TIMEOUT_MS,
-      signal,
-    });
+  if (entries.exitCode !== 0) {
+    throw new Error(entries.stderr.trim() || "Could not inspect the repository workspace.");
+  }
+  if (entries.stdout.trim().length > 0) {
+    throw new Error(
+      "The repository workspace is not empty and has no Git metadata. Refusing to remove existing files; inspect or delete the workspace explicitly.",
+    );
   }
 
   const cloneUrl = `https://github.com/${repository.fullName}.git`;

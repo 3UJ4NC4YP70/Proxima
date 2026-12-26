@@ -3,7 +3,6 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { createHmac } from "node:crypto";
 import { AI_CODING_TIMEOUT_MS, AI_TIMEOUT_MS, AiProviderError, getAiProvider } from "@/lib/ai";
 import { LeadingCleanGate, stripFiller } from "@/lib/ai/clean-reply";
 import { resolveChatMode, resolveModeConfig } from "@/lib/ai/modes";
@@ -21,6 +20,7 @@ import {
   readCodingTaskProgress,
   type CodingTaskProgress,
 } from "@/lib/ai/coding-task";
+import { issueAgentApprovalCapabilities } from "@/lib/ai/agent/approval";
 import {
   createAgentCheckpoint,
   createDefaultToolRegistry,
@@ -42,7 +42,10 @@ import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin, hashedClientId } from "@/lib/api/security";
+import { issueCommandApproval } from "@/lib/cloud/sandbox/approval";
 import { isPersistentCloudSandboxConfigured } from "@/lib/cloud/sandbox/config";
+import { workspaceNameForUser } from "@/lib/cloud/sandbox/names";
+import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
 import { getApiUserId } from "@/lib/auth/api";
 import { attachmentMeta, composePrompt, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
@@ -58,6 +61,8 @@ import {
   stripProximaCommandTags,
   type ExecutedCommandRun,
 } from "@/lib/sandbox/chat-command-bridge";
+import { shellRequiresApproval } from "@/lib/execution/permission";
+import { chatCommandToken } from "@/lib/sandbox/chat-command-auth";
 import { globalConfig } from "@/lib/global-config";
 import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { cleanIdentityLeaks, identitySystemSection } from "@/lib/identity";
@@ -101,12 +106,6 @@ function hasCloudSandboxEnv(): boolean {
   return isPersistentCloudSandboxConfigured();
 }
 
-function chatCommandToken(userId: string): string {
-  return createHmac("sha256", process.env.AUTH_SECRET ?? "proxima")
-    .update(`proxima:chat-command:${userId}`)
-    .digest("hex");
-}
-
 /**
  * Calls the dedicated cloud-sandbox command route (already isolated from the
  * chat runtime) to run one real shell command in the user's persistent Linux
@@ -119,8 +118,26 @@ async function executeRealShellCommand(
   userId: string,
   signal?: AbortSignal,
   files: readonly { path: string; content: string }[] = [],
+  options: { explicitUserApproval?: boolean } = {},
 ): Promise<ExecutedCommandRun> {
   try {
+    const needsApproval = shellRequiresApproval(command);
+    if (needsApproval && !options.explicitUserApproval) {
+      throw new AiProviderError(
+        "This command requires explicit approval in the terminal and was not executed.",
+        "sandbox_failed",
+        403,
+      );
+    }
+    const commandApproval =
+      needsApproval && options.explicitUserApproval
+        ? issueCommandApproval(
+            userId,
+            workspaceNameForUser(userId, process.env.VERCEL_ENV ?? "development"),
+            command,
+            WORKSPACE_ROOT,
+          ).token
+        : undefined;
     // Never use a forwarded host for an internal capability call. The request
     // URL is the deployment origin; forwarded headers are client-controlled.
     const url = new URL("/api/cloud-sandbox/command", new URL(request.url).origin);
@@ -136,6 +153,7 @@ async function executeRealShellCommand(
       body: JSON.stringify({
         command,
         userId,
+        ...(commandApproval ? { commandApproval } : {}),
         ...(files.length > 0
           ? { files: files.map(({ path, content }) => ({ path, content })) }
           : {}),
@@ -664,7 +682,11 @@ export const POST = withApi(async (request: Request) => {
                 "sandbox_failed",
               );
             }
-            runs = [await executeRealShellCommand(request, directSlashCommand, userId, signal, directWorkspaceFiles)];
+            runs = [
+              await executeRealShellCommand(request, directSlashCommand, userId, signal, directWorkspaceFiles, {
+                explicitUserApproval: true,
+              }),
+            ];
           } else {
             // There is no simulated shell anywhere: guests get an honest
             // error instead of fake command output.
@@ -845,10 +867,18 @@ export const POST = withApi(async (request: Request) => {
               message: `Step ${stepIndex + 1} of ${agentCheckpoint.steps.length}: ${currentStep.title}`,
             });
 
+            const approvalCapabilities = userId
+              ? issueAgentApprovalCapabilities({
+                  userId,
+                  checkpoint: agentCheckpoint,
+                  approvedStepId: input.approvedStepId,
+                  repository: selectedGithubRepository ?? undefined,
+                })
+              : {};
             const nextCheckpoint = await executeNextAgentStep({
               checkpoint: agentCheckpoint,
               registry,
-              ctx: { userId: userId ?? "guest", signal },
+              ctx: { userId: userId ?? "guest", signal, ...approvalCapabilities },
               resolveAction: (step, cp) =>
                 resolveAgentAction(agentProvider, agentRequest, step, cp, registry),
               approvedStepId: input.approvedStepId,

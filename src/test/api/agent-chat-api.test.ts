@@ -84,6 +84,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.stubEnv("AUTH_SECRET", "agent-chat-test-signing-secret");
   state.userId = userId;
   state.responses = [];
   state.providerModes = [];

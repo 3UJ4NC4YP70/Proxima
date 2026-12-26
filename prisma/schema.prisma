@@ -87,6 +87,8 @@ model User {
   images        ImageAsset[]
   memories      UserMemory[]
   skills        UserSkill[]
+  devWorkspaces DevWorkspace[]
+  workspaceAuditEvents WorkspaceAuditEvent[]
 }
 
 /// A user's installation, enabled state, and default chat selection for a built-in skill.
@@ -252,6 +254,51 @@ model GithubConnection {
   updatedAt             DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Owner-scoped metadata for a persistent development workspace. Source files
+/// live in the execution provider, never in this table.
+model DevWorkspace {
+  id                String    @id @default(cuid())
+  ownerId           String
+  projectName       String    @db.VarChar(120)
+  repositoryId      String?   @db.VarChar(64)
+  repositoryName    String?   @db.VarChar(200)
+  defaultBranch     String?   @db.VarChar(255)
+  currentBranch     String?   @db.VarChar(255)
+  workingDirectory  String    @default("/workspace") @db.VarChar(512)
+  executionSessionId String?  @db.VarChar(80)
+  status            String    @default("active") @db.VarChar(24)
+  /// Opaque provider name. Never accept this value from a browser.
+  providerName      String    @unique @db.VarChar(64)
+  createdAt         DateTime  @default(now())
+  lastAccessedAt    DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  owner         User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  auditEvents   WorkspaceAuditEvent[]
+
+  @@index([ownerId, lastAccessedAt(sort: Desc)])
+  @@index([ownerId, repositoryName])
+}
+
+/// Non-sensitive audit metadata for workspace and execution operations.
+/// Credentials, source contents, and command output are deliberately excluded.
+model WorkspaceAuditEvent {
+  id          String      @id @default(cuid())
+  ownerId     String
+  workspaceId String?
+  action      String      @db.VarChar(64)
+  status      String      @db.VarChar(24)
+  durationMs  Int?
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  workspace DevWorkspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([workspaceId, createdAt(sort: Desc)])
 }
 
 /// Only used if you switch Auth.js to database sessions. We use secure

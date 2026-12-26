@@ -8,6 +8,7 @@ import {
   repositoryToolBridgeUrl,
 } from "./repository-bridge";
 import { createDefaultToolRegistry, type AgentToolRegistry } from "./tools";
+import { unregisterDevelopmentTools } from "./development-tools";
 
 const bridgeResultSchema = z.object({
   result: z.object({
@@ -42,16 +43,21 @@ export function createRemoteGithubRepositoryToolRegistry(
 ): AgentToolRegistry {
   const registry = createDefaultToolRegistry();
   registry.unregister("run_command");
+  unregisterDevelopmentTools(registry);
   const url = repositoryToolBridgeUrl(request);
 
   return registerGithubRepositoryTools(registry, repository, async (toolName, args, ctx) => {
     const approvedStepId = ctx.approvedStepId;
+    const commandApproval = ctx.commandApproval;
+    const deleteApproval = ctx.deleteApproval;
     const body = {
       userId: ctx.userId,
       repository: { fullName: repository.fullName },
       toolName,
       args,
       ...(approvedStepId ? { approvedStepId } : {}),
+      ...(commandApproval ? { commandApproval } : {}),
+      ...(deleteApproval ? { deleteApproval } : {}),
     };
     const response = await fetch(url, {
       method: "POST",
@@ -65,6 +71,8 @@ export function createRemoteGithubRepositoryToolRegistry(
           toolName,
           args,
           approvedStepId,
+          commandApproval,
+          deleteApproval,
         ),
       },
       body: JSON.stringify(body),

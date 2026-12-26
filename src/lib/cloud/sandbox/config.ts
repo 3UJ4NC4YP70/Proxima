@@ -6,6 +6,9 @@
 import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
+import { isLocalRealShellEnabled } from "../../../../Shell/ProximaLinuxRealShell/index";
+
+export { isLocalRealShellEnabled } from "../../../../Shell/ProximaLinuxRealShell/index";
 
 /**
  * Vercel Sandbox authentication is resolved server-side.
@@ -42,16 +45,6 @@ export class SandboxNotConfiguredError extends Error {
 
 function clean(value: string | undefined): string {
   return value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
-}
-
-/** Explicit opt-in for Proxima's in-process real Linux shell (`/Shell/ProximaLinuxRealShell`). */
-export function isLocalRealShellEnabled(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  const flag = clean(env.PROXIMA_LOCAL_SHELL).toLowerCase();
-  if (["1", "true", "yes", "on"].includes(flag)) return true;
-  const provider = clean(env.PROXIMA_REAL_SHELL_PROVIDER).toLowerCase();
-  return provider === "local" || provider === "proxima-linux-real-shell";
 }
 
 /** Direct SandboxAPI key documented at https://sandboxapi.dev/docs/. */

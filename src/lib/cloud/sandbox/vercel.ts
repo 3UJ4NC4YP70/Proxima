@@ -15,6 +15,7 @@ import {
 import { SandboxOperationError } from "./errors";
 import { createBoundedOutput } from "./output";
 import { resolveWorkspacePath, WorkspacePathError } from "./path";
+import { assertSafeCommandEnvironment, assertTrustedCommandEnvironment } from "@/lib/execution/permission";
 import {
   DEFAULT_COMMAND_TIMEOUT_MS,
   MAX_COMMAND_TIMEOUT_MS,
@@ -39,27 +40,26 @@ function credentialParams(credentials: VercelSandboxCredentials) {
     : {};
 }
 
-type ResolvedCommand = Required<Omit<SandboxCommandInput, "signal" | "env">> & {
+type ResolvedCommand = Required<Omit<SandboxCommandInput, "signal" | "env" | "trustedEnv">> & {
   env?: Record<string, string>;
 };
 
 function assertCommand(input: SandboxCommandInput): ResolvedCommand {
+  assertSafeCommandEnvironment(input.env);
+  assertTrustedCommandEnvironment(input.trustedEnv);
   const parsed = workspaceCommandSchema.parse({
     cmd: input.cmd,
     args: input.args ?? [],
     cwd: input.cwd ?? WORKSPACE_ROOT,
     timeoutMs: input.timeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS,
   });
-  const env = input.env
-    ? Object.fromEntries(
-        Object.entries(input.env).map(([key, value]) => {
-          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || value.includes("\0")) {
-            throw new SandboxOperationError("Invalid command environment variable.");
-          }
-          return [key, value];
-        }),
-      )
-    : undefined;
+  const env =
+    input.env || input.trustedEnv
+      ? {
+          ...(input.env ?? {}),
+          ...(input.trustedEnv ?? {}),
+        }
+      : undefined;
   return {
     cmd: parsed.cmd,
     args: parsed.args,

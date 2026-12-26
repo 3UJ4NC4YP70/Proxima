@@ -9,7 +9,12 @@ export const MAX_REAL_SHELL_FILES = 40;
 export const MAX_REAL_SHELL_FILE_BYTES = 1024 * 1024;
 export const MAX_REAL_SHELL_BODY_BYTES = 8 * 1024 * 1024;
 
-export type RealShellFile = { path: string; content: string };
+export type RealShellFile = {
+  path: string;
+  content: string;
+  expectedSha256?: string | null;
+  expectedExists?: boolean;
+};
 export type RealShellResult = {
   command: string;
   cwd: string;
@@ -37,6 +42,13 @@ export type RealShellChanges = {
   files: RealShellFile[];
   removeFiles: string[];
 };
+
+async function expectedVersion(content: string, exists: boolean): Promise<Pick<RealShellFile, "expectedSha256" | "expectedExists">> {
+  if (!exists) return { expectedExists: false, expectedSha256: null };
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+  const expectedSha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { expectedExists: true, expectedSha256 };
+}
 
 function assertSafeFile(file: RealShellFile): void {
   if (!file.path || sanitizeFilePath(file.path) !== file.path) {
@@ -119,7 +131,34 @@ export type ExecuteRealShellOptions = {
   files: readonly RealShellFile[];
   syncedFiles: ReadonlyMap<string, string>;
   fetcher?: typeof fetch;
+  /** Called by the terminal UI after an explicit destructive-action confirmation. */
+  approveDelete?: (paths: readonly string[]) => boolean | Promise<boolean>;
+  /** Called only when the server classifies the command as approval-gated. */
+  approveCommand?: (command: string) => boolean | Promise<boolean>;
 };
+
+async function requestApproval(
+  fetcher: typeof fetch,
+  body: Record<string, unknown>,
+): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetcher("/api/cloud-sandbox/shell/approve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new RealShellError("Could not reach the execution approval service.", "approval_unavailable", 503);
+  }
+  if (!response.ok) throw await responseError(response);
+  const approvalBody = (await response.json().catch(() => null)) as { approvalToken?: unknown } | null;
+  if (typeof approvalBody?.approvalToken !== "string") {
+    throw new RealShellError("The server did not issue a valid execution approval.", "approval_failed", 502);
+  }
+  return approvalBody.approvalToken;
+}
 
 /**
  * Execute through the authenticated same-origin Linux bridge. The returned
@@ -132,30 +171,70 @@ export async function executeRealShellCommand({
   files,
   syncedFiles,
   fetcher = fetch,
+  approveDelete,
+  approveCommand,
 }: ExecuteRealShellOptions): Promise<{ result: RealShellResult; syncedFiles: Map<string, string> }> {
   const changes = getRealShellChanges(files, syncedFiles);
   const payload: Record<string, unknown> = { command, cwd };
-  if (changes.files.length) payload.files = changes.files;
-  if (changes.removeFiles.length) payload.removeFiles = changes.removeFiles;
+  if (changes.removeFiles.length > 0) {
+    if (!approveDelete || !(await approveDelete(changes.removeFiles))) {
+      throw new RealShellError(
+        "File deletion requires explicit approval.",
+        "approval_required",
+        403,
+      );
+    }
+    payload.removeFiles = changes.removeFiles;
+    payload.removeFileVersions = await Promise.all(
+      changes.removeFiles.map(async (path) => ({
+        path,
+        ...(await expectedVersion(syncedFiles.get(path) ?? "", syncedFiles.has(path))),
+      })),
+    );
+    payload.deleteApproval = await requestApproval(fetcher, { paths: changes.removeFiles });
+  }
+  if (changes.files.length) {
+    payload.files = await Promise.all(
+      changes.files.map(async (file) => ({
+        ...file,
+        ...(await expectedVersion(syncedFiles.get(file.path) ?? "", syncedFiles.has(file.path))),
+      })),
+    );
+  }
   const body = JSON.stringify(payload);
   if (new TextEncoder().encode(body).length > MAX_REAL_SHELL_BODY_BYTES) {
     throw new RealShellError("The editor changes are too large for one Linux shell sync.", "file_sync_too_large");
   }
 
-  let response: Response;
-  try {
-    response = await fetcher("/api/cloud-sandbox/shell", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body,
-      cache: "no-store",
-    });
-  } catch (error) {
-    if (error instanceof RealShellError) throw error;
-    throw new RealShellError(
-      "Could not reach the real Linux shell. No simulated output was used.",
-      "real_shell_unavailable",
-    );
+  const sendShell = async (requestBody: string): Promise<Response> => {
+    try {
+      return await fetcher("/api/cloud-sandbox/shell", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: requestBody,
+        cache: "no-store",
+      });
+    } catch (error) {
+      if (error instanceof RealShellError) throw error;
+      throw new RealShellError(
+        "Could not reach the real Linux shell. No simulated output was used.",
+        "real_shell_unavailable",
+      );
+    }
+  };
+
+  let response = await sendShell(body);
+  if (response.status === 403) {
+    const errorBody = (await response.clone().json().catch(() => null)) as
+      | { error?: { code?: string } }
+      | null;
+    if (errorBody?.error?.code === "command_approval_required") {
+      if (!approveCommand || !(await approveCommand(command))) {
+        throw new RealShellError("Explicit command approval was denied.", "command_approval_required", 403);
+      }
+      payload.commandApproval = await requestApproval(fetcher, { command, cwd });
+      response = await sendShell(JSON.stringify(payload));
+    }
   }
   if (!response.ok) throw await responseError(response);
   const result = parseResult(await response.json().catch(() => null));

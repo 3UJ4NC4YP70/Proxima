@@ -26,6 +26,8 @@ export function repositoryToolBridgeToken(
   toolName: string,
   args: unknown,
   approvedStepId?: string,
+  commandApproval?: string,
+  deleteApproval?: string,
 ): string {
   const secret = process.env.AUTH_SECRET;
   if (!secret) throw new Error("AUTH_SECRET is required for repository tool execution.");
@@ -35,6 +37,8 @@ export function repositoryToolBridgeToken(
     toolName,
     args: canonicalize(args),
     approvedStepId: approvedStepId ?? null,
+    commandApproval: commandApproval ?? null,
+    deleteApproval: deleteApproval ?? null,
   });
   return createHmac("sha256", secret).update(`proxima:repository-tool:${payload}`).digest("hex");
 }
@@ -47,6 +51,8 @@ export function hasValidRepositoryToolBridgeToken(
     toolName: string;
     args: unknown;
     approvedStepId?: string;
+    commandApproval?: string;
+    deleteApproval?: string;
   },
 ): boolean {
   if (!provided) return false;
@@ -58,6 +64,8 @@ export function hasValidRepositoryToolBridgeToken(
       input.toolName,
       input.args,
       input.approvedStepId,
+      input.commandApproval,
+      input.deleteApproval,
     );
   } catch {
     return false;

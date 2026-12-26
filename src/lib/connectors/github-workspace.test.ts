@@ -29,10 +29,10 @@ describe("GitHub workspace credential handling", () => {
     const workspace = { runCommand } as unknown as CloudSandboxHandle;
 
     await runGithubGitCommand(workspace, undefined, ["status"]);
-    expect(runCommand.mock.calls[0]?.[0].env).toBeUndefined();
+    expect(runCommand.mock.calls[0]?.[0].trustedEnv).toBeUndefined();
 
     await runGithubGitCommand(workspace, "secret-token", ["fetch"]);
-    expect(runCommand.mock.calls[1]?.[0].env?.GIT_CONFIG_VALUE_0).toBeDefined();
+    expect(runCommand.mock.calls[1]?.[0].trustedEnv?.GIT_CONFIG_VALUE_0).toBeDefined();
   });
 
   it("attaches default commit identity for git commit without leaking secrets", async () => {
@@ -50,7 +50,7 @@ describe("GitHub workspace credential handling", () => {
     const workspace = { runCommand } as unknown as CloudSandboxHandle;
 
     await runGithubGitCommand(workspace, undefined, ["commit", "-m", "Update file"]);
-    expect(runCommand.mock.calls[0]?.[0].env).toMatchObject({
+    expect(runCommand.mock.calls[0]?.[0].trustedEnv).toMatchObject({
       GIT_AUTHOR_NAME: "Proxima Agent",
       GIT_AUTHOR_EMAIL: "agent@proxima.local",
       GIT_COMMITTER_NAME: "Proxima Agent",

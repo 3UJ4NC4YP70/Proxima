@@ -12,6 +12,8 @@ import path from "node:path";
 import { createBoundedOutput } from "../../src/lib/cloud/sandbox/output";
 import { SandboxOperationError } from "../../src/lib/cloud/sandbox/errors";
 import { resolveWorkspacePath, WorkspacePathError } from "../../src/lib/cloud/sandbox/path";
+import { assertSafeCommandEnvironment, assertTrustedCommandEnvironment } from "../../src/lib/execution/permission";
+import { buildNamespaceArgs } from "./namespace.mjs";
 import {
   DEFAULT_COMMAND_TIMEOUT_MS,
   MAX_COMMAND_TIMEOUT_MS,
@@ -52,9 +54,26 @@ function isTruthy(value: string | undefined): boolean {
 export function isLocalRealShellEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  if (isTruthy(env.PROXIMA_LOCAL_SHELL)) return true;
+  if (isTruthy(env.PROXIMA_LOCAL_SHELL)) {
+    // A serverless production deployment must never fall back to running
+    // commands in its own host process. The explicit local provider is for a
+    // dedicated Linux host/container or local development.
+    return !["1", "true"].includes(cleanEnv(env.VERCEL).toLowerCase());
+  }
   const provider = cleanEnv(env.PROXIMA_REAL_SHELL_PROVIDER).toLowerCase();
-  return provider === "local" || provider === LOCAL_REAL_SHELL_PROVIDER_ID;
+  if (provider === "local" || provider === LOCAL_REAL_SHELL_PROVIDER_ID) {
+    return !["1", "true"].includes(cleanEnv(env.VERCEL).toLowerCase());
+  }
+
+  // `next dev` and the local proof command should work without a provider
+  // configuration file. Do not implicitly enable this in tests or production;
+  // those environments must choose an isolated worker or Vercel Sandbox.
+  if (env === process.env) {
+    const nodeEnv = cleanEnv(env.NODE_ENV).toLowerCase();
+    const vercel = ["1", "true"].includes(cleanEnv(env.VERCEL).toLowerCase());
+    if (!vercel && nodeEnv !== "production" && nodeEnv !== "test") return true;
+  }
+  return false;
 }
 
 export function getLocalRealShellConfig(
@@ -93,15 +112,20 @@ function replaceAllHostPaths(text: string, hostRoot: string): string {
 }
 
 function buildSanitizedEnv(
-  workspaceHostRoot: string,
+  virtualCwd: string,
   extraEnv?: Record<string, string>,
+  trustedEnv?: Record<string, string>,
 ): NodeJS.ProcessEnv {
   // Never pass host secrets (AUTH_SECRET, DATABASE_URL, AI keys, OAuth secrets)
-  // into user- or agent-executed shell commands.
+  // into user- or agent-executed shell commands. Runtime-controlled variables
+  // cannot be overridden by a tool call. GitHub credentials use a separate,
+  // narrowly validated server-only channel.
+  assertSafeCommandEnvironment(extraEnv);
+  assertTrustedCommandEnvironment(trustedEnv);
   const env: Record<string, string> = {
-    PATH: process.env.PATH || "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    HOME: workspaceHostRoot,
-    PWD: workspaceHostRoot,
+    PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    HOME: WORKSPACE_ROOT,
+    PWD: virtualCwd,
     SHELL: "/bin/bash",
     TERM: "xterm-256color",
     LANG: process.env.LANG || "C.UTF-8",
@@ -109,9 +133,12 @@ function buildSanitizedEnv(
     PROXIMA_WORKSPACE: WORKSPACE_ROOT,
   };
   for (const key of SAFE_HOST_ENV_KEYS) {
+    if (["USER", "LOGNAME"].includes(key)) continue;
     const value = process.env[key];
     if (typeof value === "string" && value.length > 0) env[key] = value;
   }
+  env.USER = "root";
+  env.LOGNAME = "root";
   if (extraEnv) {
     for (const [key, value] of Object.entries(extraEnv)) {
       if (!ENV_KEY_PATTERN.test(key) || typeof value !== "string" || value.includes("\0")) {
@@ -120,29 +147,10 @@ function buildSanitizedEnv(
       env[key] = value;
     }
   }
+  if (trustedEnv) {
+    for (const [key, value] of Object.entries(trustedEnv)) env[key] = value;
+  }
   return env as NodeJS.ProcessEnv;
-}
-
-function mapCommandArgs(cmd: string, args: readonly string[], workspaceHostRoot: string): string[] {
-  const isShellEval =
-    (cmd === "bash" || cmd === "sh" || cmd === "/bin/bash" || cmd === "/bin/sh") &&
-    args.length >= 2 &&
-    /^-[a-zA-Z]*c$/.test(args[0] ?? "");
-
-  return args.map((arg, index) => {
-    // Keep the literal shell script string untouched; rewrite positional args
-    // (such as $2 cwd and $3 cwdFile from executePersistentShellCommand) and
-    // direct argv paths like `/workspace/.git`.
-    if (isShellEval && index === 1) return arg;
-    if (arg === WORKSPACE_ROOT || arg.startsWith(`${WORKSPACE_ROOT}/`)) {
-      try {
-        return resolveShellHostPath(workspaceHostRoot, arg);
-      } catch {
-        return arg;
-      }
-    }
-    return arg;
-  });
 }
 
 async function realpathClosestExisting(targetPath: string): Promise<string> {
@@ -203,6 +211,7 @@ export class ProximaLinuxRealShellHandle implements CloudSandboxHandle {
     await fs.mkdir(this.rootDir, { recursive: true, mode: 0o700 });
     await fs.mkdir(this.sandboxDir, { recursive: true, mode: 0o700 });
     await fs.mkdir(this.workspaceHostRoot, { recursive: true, mode: 0o700 });
+    await fs.mkdir(path.join(this.sandboxDir, "runtime-root"), { recursive: true, mode: 0o700 });
     const [realBase, realWorkspace] = await Promise.all([
       fs.realpath(this.rootDir),
       fs.realpath(this.workspaceHostRoot),
@@ -227,27 +236,55 @@ export class ProximaLinuxRealShellHandle implements CloudSandboxHandle {
       Math.min(input.timeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS, MAX_COMMAND_TIMEOUT_MS),
     );
     const rawArgs = input.args ?? [];
-    const mappedArgs = mapCommandArgs(input.cmd, rawArgs, realWorkspace);
-    const env = buildSanitizedEnv(realWorkspace, input.env);
+    const env = buildSanitizedEnv(virtualCwd, input.env, input.trustedEnv);
+    // The command and its arguments remain virtual /workspace paths. The
+    // namespace script binds that virtual root to this per-user host directory.
+    const namespaceArgs = buildNamespaceArgs({
+      root: path.join(this.sandboxDir, "runtime-root"),
+      workspace: realWorkspace,
+      cwd: virtualCwd,
+      cmd: input.cmd,
+      args: rawArgs,
+      // Shared networking is an explicit operator choice, never a command-
+      // supplied setting. The default is a fresh isolated network namespace.
+      allowNetwork: isTruthy(process.env.PROXIMA_LOCAL_SHELL_NETWORK),
+    });
 
     const stdout = createBoundedOutput();
     const stderr = createBoundedOutput();
     const started = Date.now();
     let timedOut = false;
     let settled = false;
+    let nullHandle: fs.FileHandle;
+    try {
+      // Keep a real read/write null descriptor in fd 0. The namespace exposes
+      // it as /dev/null through procfs, avoiding mknod/device-cgroup restrictions.
+      nullHandle = await fs.open("/dev/null", fsConstants.O_RDWR);
+    } catch (error) {
+      throw new SandboxOperationError("Could not initialize the Linux null device.", { cause: error });
+    }
 
     return new Promise<SandboxCommandResult>((resolve, reject) => {
       if (input.signal?.aborted) {
+        void nullHandle.close();
         reject(input.signal.reason ?? new Error("Command aborted."));
         return;
       }
 
-      const child = spawn(input.cmd, mappedArgs, {
-        cwd: realCwd,
-        env,
-        stdio: ["ignore", "pipe", "pipe"],
-        detached: process.platform !== "win32",
-      });
+      const child = (() => {
+        try {
+          return spawn("unshare", namespaceArgs, {
+            cwd: realCwd,
+            env,
+            stdio: [nullHandle.fd, "pipe", "pipe"],
+            detached: process.platform !== "win32",
+          });
+        } finally {
+          // spawn duplicates the descriptor into the child; the parent can close
+          // its copy immediately while the namespace inherits fd 0.
+          void nullHandle.close();
+        }
+      })();
 
       let forceKillTimer: ReturnType<typeof setTimeout> | undefined;
       const stopTimers = () => {
@@ -451,12 +488,20 @@ export class ProximaLinuxRealShellProvider implements CloudSandboxProvider {
   async create(input: SandboxCreateInput): Promise<CloudSandboxHandle> {
     if (input.signal?.aborted) throw input.signal.reason ?? new Error("Workspace creation aborted.");
     const handle = this.buildHandle(input.name);
+    const workspacePath = path.join(this.rootDir, handle.name, "workspace");
+    const existing = await fs.stat(workspacePath).catch(() => null);
+    if (existing) throw new SandboxOperationError(`Real Linux workspace "${handle.name}" already exists.`);
     await fs.mkdir(this.rootDir, { recursive: true, mode: 0o700 });
-    await fs.mkdir(path.join(this.rootDir, handle.name, "workspace"), { recursive: true, mode: 0o700 });
+    await fs.mkdir(workspacePath, { recursive: true, mode: 0o700 });
+    await fs.mkdir(path.join(this.rootDir, handle.name, "runtime-root"), { recursive: true, mode: 0o700 });
     return handle;
   }
 
   async getOrCreate(input: SandboxCreateInput): Promise<CloudSandboxHandle> {
+    const handle = this.buildHandle(input.name);
+    const workspacePath = path.join(this.rootDir, handle.name, "workspace");
+    const stat = await fs.stat(workspacePath).catch(() => null);
+    if (stat?.isDirectory()) return handle;
     return this.create(input);
   }
 

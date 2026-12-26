@@ -21,7 +21,7 @@ import type { GithubRepositoryReference } from "@/lib/connectors/types";
 export type AgentPhase = "plan" | "act" | "observe" | "evaluate" | "continue" | "verify" | "done" | "paused" | "failed";
 
 /** Security & approval boundary for every registered tool. */
-export type ToolPermission = "read-only" | "workspace-write" | "destructive";
+export type ToolPermission = "read-only" | "workspace-write" | "external-write" | "destructive";
 
 export type AgentStepStatus =
   | "pending"
@@ -95,6 +95,9 @@ export type AgentToolContext = {
   signal?: AbortSignal;
   /** Set only after the checkpoint's explicit approval gate has passed. */
   approvedStepId?: string;
+  /** Server-issued, exact command/path capabilities for the approved operation. */
+  commandApproval?: string;
+  deleteApproval?: string;
 };
 
 export type AgentToolExecution = {

@@ -28,6 +28,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { buildNamespaceArgs } from "./namespace.mjs";
 
 const PORT = Number(process.env.PORT || process.env.PROXIMA_SHELL_PORT || 8787);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -43,6 +44,9 @@ const MAX_OUTPUT_BYTES = 64 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_TIMEOUT_MS = 300_000;
 const KILL_GRACE_MS = 1_500;
+const ALLOW_NETWORK = ["1", "true", "yes", "on"].includes(
+  (process.env.PROXIMA_LOCAL_SHELL_NETWORK || process.env.PROXIMA_SHELL_NETWORK || "").trim().toLowerCase(),
+);
 
 const WORKSPACE_NAME_RE = /^[a-z][a-z0-9-]{3,47}$/;
 const CMD_RE = /^[A-Za-z0-9_./+-]+$/;
@@ -147,6 +151,7 @@ async function ensureWorkspace(name) {
   const workspaceHostRoot = path.join(sandboxDir, "workspace");
   await fs.mkdir(ROOT_DIR, { recursive: true, mode: 0o700 });
   await fs.mkdir(workspaceHostRoot, { recursive: true, mode: 0o700 });
+  await fs.mkdir(path.join(sandboxDir, "runtime-root"), { recursive: true, mode: 0o700 });
   const [realBase, realWorkspace] = await Promise.all([
     fs.realpath(ROOT_DIR),
     fs.realpath(workspaceHostRoot),
@@ -193,51 +198,80 @@ function createCollector() {
   };
 }
 
-function mapArgs(cmd, args, workspaceHostRoot) {
-  const isShellEval =
-    (cmd === "bash" || cmd === "sh" || cmd === "/bin/bash" || cmd === "/bin/sh") &&
-    args.length >= 2 &&
-    /^-[a-zA-Z]*c$/.test(String(args[0] || ""));
-  return args.map((arg, index) => {
-    const str = String(arg);
-    if (isShellEval && index === 1) return str;
-    if (str === WORKSPACE_ROOT || str.startsWith(`${WORKSPACE_ROOT}/`)) {
-      try {
-        return toHostPath(workspaceHostRoot, str).hostPath;
-      } catch {
-        return str;
-      }
-    }
-    return str;
-  });
-}
-
 function replaceHost(text, hostRoot) {
   if (!text) return text;
   return text.split(hostRoot).join(WORKSPACE_ROOT);
 }
 
-function buildEnv(workspaceHostRoot, extraEnv) {
+const TRUSTED_GIT_ENV_KEYS = new Set([
+  "GIT_TERMINAL_PROMPT",
+  "GIT_CONFIG_NOSYSTEM",
+  "GIT_CONFIG_GLOBAL",
+  "GIT_CONFIG_COUNT",
+  "GIT_CONFIG_KEY_0",
+  "GIT_CONFIG_VALUE_0",
+  "GIT_AUTHOR_NAME",
+  "GIT_AUTHOR_EMAIL",
+  "GIT_COMMITTER_NAME",
+  "GIT_COMMITTER_EMAIL",
+]);
+
+function assertTrustedEnv(env) {
+  if (!env) return;
+  for (const [key, value] of Object.entries(env)) {
+    if (!TRUSTED_GIT_ENV_KEYS.has(key) || typeof value !== "string" || value.includes("\0") || /[\r\n]/.test(value)) {
+      throw Object.assign(new Error("Invalid trusted Git environment variable."), { status: 400 });
+    }
+    if (key === "GIT_TERMINAL_PROMPT" && value !== "0") {
+      throw Object.assign(new Error("Git terminal prompting is disabled."), { status: 400 });
+    }
+    if (key === "GIT_CONFIG_NOSYSTEM" && value !== "1") {
+      throw Object.assign(new Error("Invalid trusted Git config setting."), { status: 400 });
+    }
+    if (key === "GIT_CONFIG_GLOBAL" && value !== "/dev/null") {
+      throw Object.assign(new Error("Only the null global Git config is trusted."), { status: 400 });
+    }
+    if (key === "GIT_CONFIG_COUNT" && value !== "1") {
+      throw Object.assign(new Error("Only one trusted Git config value is allowed."), { status: 400 });
+    }
+    if (key === "GIT_CONFIG_KEY_0" && value !== "http.https://github.com/.extraheader") {
+      throw Object.assign(new Error("Only the fixed GitHub authentication header is trusted."), { status: 400 });
+    }
+    if (key === "GIT_CONFIG_VALUE_0" && !/^AUTHORIZATION: basic [A-Za-z0-9+/=]+$/.test(value)) {
+      throw Object.assign(new Error("Invalid trusted GitHub authorization value."), { status: 400 });
+    }
+  }
+}
+
+function buildEnv(virtualCwd, extraEnv, trustedEnv) {
+  assertTrustedEnv(trustedEnv);
+  const reserved = /^(?:PATH|HOME|PWD|SHELL|USER|LOGNAME|PROXIMA_|LD_|NODE_OPTIONS|BASH_ENV|ENV|PYTHONPATH|PYTHONSTARTUP|GIT_|SSH_|CURL_|NPM_CONFIG_)/i;
+  const sensitive = /(?:^|_)(?:AUTH|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|PRIVATE_KEY|ACCESS_KEY|API_KEY|DATABASE_URL)(?:$|_)/i;
   const env = {
-    PATH: process.env.PATH || "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    HOME: workspaceHostRoot,
-    PWD: workspaceHostRoot,
+    PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    HOME: WORKSPACE_ROOT,
+    PWD: virtualCwd,
     SHELL: "/bin/bash",
     TERM: "xterm-256color",
     LANG: process.env.LANG || "C.UTF-8",
     PROXIMA_SHELL: "ProximaLinuxRealShell",
     PROXIMA_WORKSPACE: WORKSPACE_ROOT,
+    USER: "root",
+    LOGNAME: "root",
   };
   for (const key of SAFE_HOST_ENV_KEYS) {
-    if (process.env[key]) env[key] = process.env[key];
+    if (!["PATH", "USER", "LOGNAME"].includes(key) && process.env[key]) env[key] = process.env[key];
   }
-  if (extraEnv && typeof extraEnv === "object") {
+  if (extraEnv && typeof extraEnv === "object" && !Array.isArray(extraEnv)) {
     for (const [key, value] of Object.entries(extraEnv)) {
-      if (!ENV_KEY_RE.test(key) || typeof value !== "string" || value.includes("\0")) {
-        throw Object.assign(new Error("Invalid environment variable."), { status: 400 });
+      if (!ENV_KEY_RE.test(key) || typeof value !== "string" || value.includes("\0") || reserved.test(key) || sensitive.test(key)) {
+        throw Object.assign(new Error("Invalid or reserved environment variable."), { status: 400 });
       }
       env[key] = value;
     }
+  }
+  if (trustedEnv) {
+    for (const [key, value] of Object.entries(trustedEnv)) env[key] = value;
   }
   return env;
 }
@@ -254,7 +288,7 @@ function killGroup(child, signal) {
 }
 
 async function execute(body) {
-  const { workspaceHostRoot } = await ensureWorkspace(body.workspace);
+  const { sandboxDir, workspaceHostRoot } = await ensureWorkspace(body.workspace);
   const cmd = String(body.cmd || "");
   if (!CMD_RE.test(cmd)) throw Object.assign(new Error("Invalid command name."), { status: 400 });
   const args = Array.isArray(body.args) ? body.args.map(String) : [];
@@ -271,21 +305,35 @@ async function execute(body) {
     1_000,
     Math.min(Number(body.timeoutMs) || DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS),
   );
-  const mappedArgs = mapArgs(cmd, args, workspaceHostRoot);
-  const env = buildEnv(workspaceHostRoot, body.env);
+  const namespaceArgs = buildNamespaceArgs({
+    root: path.join(sandboxDir, "runtime-root"),
+    workspace: workspaceHostRoot,
+    cwd: virtualCwd,
+    cmd,
+    args,
+    allowNetwork: ALLOW_NETWORK,
+  });
+  const env = buildEnv(virtualCwd, body.env, body.trustedEnv);
   const stdout = createCollector();
   const stderr = createCollector();
   const started = Date.now();
   let timedOut = false;
   let settled = false;
+  const nullHandle = await fs.open("/dev/null", "r+");
 
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, mappedArgs, {
-      cwd: realCwd,
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-      detached: process.platform !== "win32",
-    });
+    const child = (() => {
+      try {
+        return spawn("unshare", namespaceArgs, {
+          cwd: realCwd,
+          env,
+          stdio: [nullHandle.fd, "pipe", "pipe"],
+          detached: process.platform !== "win32",
+        });
+      } finally {
+        void nullHandle.close();
+      }
+    })();
 
     let killTimer;
     const timeoutTimer = setTimeout(() => {

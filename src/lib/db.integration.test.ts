@@ -25,6 +25,7 @@ describe("database migrations", () => {
     expect(rows.map((r) => r.table_name)).toEqual([
       "Account",
       "Conversation",
+      "DevWorkspace",
       "GithubConnection",
       "ImageAsset",
       "Message",
@@ -34,6 +35,7 @@ describe("database migrations", () => {
       "UserMemory",
       "UserSkill",
       "VerificationToken",
+      "WorkspaceAuditEvent",
     ]);
   });
 

@@ -9,17 +9,22 @@ import {
 } from "@/lib/connectors/github-workspace";
 import { withGithubAccessToken } from "@/lib/connectors/github";
 import type { GithubRepositoryReference } from "@/lib/connectors/types";
+import { ApiError } from "@/lib/api/http";
+import { argvCommandApprovalKey, verifyCommandApproval, verifyDeleteApproval } from "@/lib/cloud/sandbox/approval";
+import { workspaceNameForUser } from "@/lib/cloud/sandbox/names";
 import { resolveWorkspacePath } from "@/lib/cloud/sandbox/path";
 import { WORKSPACE_ROOT, type CloudSandboxHandle, type SandboxCommandResult } from "@/lib/cloud/sandbox/types";
 import {
   assertCommandAllowed,
   commandNeedsApproval,
   registerGithubRepositoryTools,
+  repositoryWorkspaceScope,
   type RepositoryCommand,
   type RepositoryToolName,
 } from "./github-repository-contract";
 import type { AgentToolContext, AgentToolExecution } from "./types";
 import { createDefaultToolRegistry, type AgentToolRegistry } from "./tools";
+import { unregisterDevelopmentTools } from "./development-tools";
 
 async function commandWorkspace(
   ctx: AgentToolContext,
@@ -45,12 +50,44 @@ export function toRepositoryCommandExecution(result: SandboxCommandResult): Agen
   };
 }
 
+function approvalRequired(): AgentToolExecution {
+  return {
+    output: "",
+    ok: false,
+    error: "Explicit approval is required for this repository operation.",
+    code: "approval_required",
+    retryable: false,
+  };
+}
+
+function repositoryApprovalScope(ctx: AgentToolContext, repository: GithubRepositoryReference): string {
+  return workspaceNameForUser(
+    ctx.userId,
+    process.env.VERCEL_ENV ?? "development",
+    repositoryWorkspaceScope(repository),
+  );
+}
+
 async function runRepositoryCommand(
   input: RepositoryCommand,
   ctx: AgentToolContext,
   repository: GithubRepositoryReference,
 ): Promise<AgentToolExecution> {
   assertCommandAllowed(input, repository);
+  if (commandNeedsApproval(input)) {
+    try {
+      verifyCommandApproval(
+        ctx.userId,
+        repositoryApprovalScope(ctx, repository),
+        argvCommandApprovalKey(input.command, input.args),
+        resolveWorkspacePath(input.cwd ?? WORKSPACE_ROOT),
+        ctx.commandApproval,
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) return approvalRequired();
+      throw error;
+    }
+  }
   const workspace = await commandWorkspace(ctx, repository);
   const cwd = await assertGithubRepositoryPath(workspace, input.cwd ?? ".", { allowRoot: true }, ctx.signal);
   let result: SandboxCommandResult;
@@ -141,9 +178,20 @@ async function executeLocalRepositoryTool(
     }
     case "repository_delete": {
       const { path } = args as { path: string };
+      const resolved = resolveWorkspacePath(path);
+      try {
+        verifyDeleteApproval(
+          ctx.userId,
+          [resolved],
+          ctx.deleteApproval,
+          repositoryApprovalScope(ctx, repository),
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 403) return approvalRequired();
+        throw error;
+      }
       const workspace = await commandWorkspace(ctx, repository);
       await assertGithubRepositoryPath(workspace, path, { write: true }, ctx.signal);
-      const resolved = resolveWorkspacePath(path);
       const result = await workspace.runCommand({
         cmd: "rm",
         args: ["-f", "--", resolved],
@@ -170,6 +218,7 @@ export function createGithubRepositoryToolRegistry(
 ): AgentToolRegistry {
   const registry = createDefaultToolRegistry();
   registry.unregister("run_command");
+  unregisterDevelopmentTools(registry);
   return registerGithubRepositoryTools(registry, repository, (toolName, args, ctx) =>
     executeLocalRepositoryTool(repository, toolName, args, ctx),
   );

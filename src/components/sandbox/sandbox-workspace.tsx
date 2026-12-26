@@ -314,6 +314,10 @@ export function SandboxWorkspace() {
           cwd: shellCwdPath,
           files: files.map(({ path, content }) => ({ path, content })),
           syncedFiles: syncedFilesRef.current,
+          approveDelete: (paths) =>
+            window.confirm(`Delete ${paths.length === 1 ? paths[0] : `${paths.length} files`} from the Linux workspace? This cannot be undone.`),
+          approveCommand: (command) =>
+            window.confirm(`Approve this external or destructive Linux command?\n\n${command}`),
         });
         syncedFilesRef.current = executed.syncedFiles;
         const result = executed.result;

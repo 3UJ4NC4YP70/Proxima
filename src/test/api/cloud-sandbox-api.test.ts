@@ -4,7 +4,6 @@
   ||  Sujan Shrestha.         ||
 */
 // @vitest-environment node
-import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import { req } from "./helpers";
@@ -32,10 +31,13 @@ vi.mock("@/lib/cloud/sandbox/vercel", () => ({
 }));
 
 import { POST as postCommand } from "@/app/api/cloud-sandbox/command/route";
+import { POST as postArgvApproval } from "@/app/api/cloud-sandbox/command/approve/route";
 import { POST as postShell } from "@/app/api/cloud-sandbox/shell/route";
 import { workspaceNameForUser } from "@/lib/cloud/sandbox/service";
 import { SandboxNotConfiguredError } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError } from "@/lib/cloud/sandbox/errors";
+import { issueCommandApproval, issueDeleteApproval } from "@/lib/cloud/sandbox/approval";
+import { chatCommandToken } from "@/lib/sandbox/chat-command-auth";
 
 let tdb: TestDb;
 
@@ -49,12 +51,19 @@ const callShell = (body: Record<string, unknown>, headers?: Record<string, strin
     params: Promise.resolve({}),
   });
 
+const callArgvApproval = (body: Record<string, unknown>) =>
+  postArgvApproval(req("/api/cloud-sandbox/command/approve", { method: "POST", body }), {
+    params: Promise.resolve({}),
+  });
+
 beforeAll(async () => {
   tdb = await createTestDb();
   state.db = tdb.prisma;
 });
 
 beforeEach(async () => {
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("AUTH_SECRET", "test-approval-secret");
   state.userId = "user_alpha";
   state.getOrCreate.mockReset().mockResolvedValue({
     runCommand: state.runCommand,
@@ -75,6 +84,10 @@ beforeEach(async () => {
   state.writeFile.mockReset().mockResolvedValue(undefined);
   state.readFile.mockReset().mockResolvedValue(null);
   await tdb.prisma.rateLimit.deleteMany();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
@@ -100,6 +113,23 @@ describe("POST /api/cloud-sandbox/command", () => {
     expect((await call({ cmd: "node", name: "someone-else" })).status).toBe(400);
     expect((await call({ cmd: "node", cwd: "/etc" })).status).toBe(400);
     expect(state.getOrCreate).not.toHaveBeenCalled();
+  });
+
+  it("requires an exact signed capability for destructive argv commands", async () => {
+    const denied = await call({ cmd: "rm", args: ["old.txt"] });
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({ error: { code: "command_approval_required" } });
+    expect(state.getOrCreate).not.toHaveBeenCalled();
+
+    const issued = await callArgvApproval({ cmd: "rm", args: ["old.txt"], cwd: "/workspace" });
+    expect(issued.status).toBe(200);
+    const { approvalToken } = (await issued.json()) as { approvalToken: string };
+    const approved = await call({ cmd: "rm", args: ["old.txt"], commandApproval: approvalToken });
+    expect(approved.status).toBe(200);
+    expect(state.runCommand).toHaveBeenCalledWith(expect.objectContaining({ cmd: "rm", args: ["old.txt"] }));
+
+    const wrongArgs = await call({ cmd: "rm", args: ["other.txt"], commandApproval: approvalToken });
+    expect(wrongArgs.status).toBe(403);
   });
 
   it("executes in a workspace derived from the authenticated owner", async () => {
@@ -159,6 +189,7 @@ describe("POST /api/cloud-sandbox/command", () => {
 describe("POST /api/cloud-sandbox/shell", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("AUTH_SECRET", "test-approval-secret");
   });
 
   afterEach(() => {
@@ -171,6 +202,21 @@ describe("POST /api/cloud-sandbox/shell", () => {
     state.userId = "user_alpha";
     expect((await callShell({ command: "pwd" }, { origin: "https://evil.example" })).status).toBe(403);
     expect(state.getOrCreate).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit approval for destructive shell commands", async () => {
+    const response = await callShell({ command: "rm old.txt" });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: "command_approval_required" } });
+    expect(state.getOrCreate).not.toHaveBeenCalled();
+  });
+
+  it("executes an approved destructive command with its exact capability", async () => {
+    const scope = workspaceNameForUser("user_alpha", process.env.VERCEL_ENV ?? "development");
+    const approval = issueCommandApproval("user_alpha", scope, "rm old.txt", "/workspace");
+    const response = await callShell({ command: "rm old.txt", commandApproval: approval.token });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ result: { command: "rm old.txt", exitCode: 0 } });
   });
 
   it("runs a real bash command with synced files and preserves its exit status", async () => {
@@ -218,17 +264,19 @@ describe("POST /api/cloud-sandbox/shell", () => {
     );
   });
 
-  it("returns the post-command cwd and applies validated deletion syncs", async () => {
+  it("returns the post-command cwd and applies approved deletion syncs", async () => {
     state.readFile.mockResolvedValue(Buffer.from("/workspace/src"));
+    const approval = issueDeleteApproval("user_alpha", ["old.js"]);
     const response = await callShell({
       command: "cd src",
       cwd: "/workspace",
       removeFiles: ["old.js"],
+      deleteApproval: approval.token,
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ result: { cwd: "/workspace/src", exitCode: 0 } });
     expect(state.runCommand).toHaveBeenCalledWith(
-      expect.objectContaining({ cmd: "rm", args: ["-rf", "--", "/workspace/old.js"] }),
+      expect.objectContaining({ cmd: "rm", args: ["-f", "--", "/workspace/old.js"] }),
     );
     const bashCall = state.runCommand.mock.calls.find(([input]) => input.cmd === "bash");
     expect(bashCall?.[0].args).toContain("cd src");
@@ -249,10 +297,7 @@ describe("POST /api/cloud-sandbox/shell", () => {
 });
 
 describe("internal chat-command bridge", () => {
-  const token = (userId: string) =>
-    createHmac("sha256", process.env.AUTH_SECRET ?? "proxima")
-      .update(`proxima:chat-command:${userId}`)
-      .digest("hex");
+  const token = (userId: string) => chatCommandToken(userId);
 
   beforeEach(async () => {
     // The chat bridge requires durable workspaces, not SandboxAPI one-shot mode.
@@ -311,6 +356,28 @@ describe("internal chat-command bridge", () => {
     expect(state.runCommand).toHaveBeenCalledWith(
       expect.objectContaining({ cmd: "bash", args: ["-lc", "pwd"], cwd: "/workspace" }),
     );
+  });
+
+  it("requires a signed capability for model-generated destructive chat commands", async () => {
+    const denied = await call(
+      { command: "rm old.txt", userId: "user_alpha" },
+      { "x-proxima-chat-command": token("user_alpha") },
+    );
+    expect(denied.status).toBe(403);
+    expect(state.getOrCreate).not.toHaveBeenCalled();
+
+    const approval = issueCommandApproval(
+      "user_alpha",
+      workspaceNameForUser("user_alpha", process.env.VERCEL_ENV ?? "development"),
+      "rm old.txt",
+      "/workspace",
+    );
+    const approved = await call(
+      { command: "rm old.txt", userId: "user_alpha", commandApproval: approval.token },
+      { "x-proxima-chat-command": token("user_alpha") },
+    );
+    expect(approved.status).toBe(200);
+    expect(state.runCommand).toHaveBeenCalledWith(expect.objectContaining({ cmd: "bash" }));
   });
 
   it("syncs conversation files into the real workspace before executing cat", async () => {

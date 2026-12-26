@@ -4,17 +4,11 @@
   ||  Sujan Shrestha.         ||
 */
 import { z } from "zod";
-import { SandboxConfigurationError, SandboxNotConfiguredError } from "@/lib/cloud/sandbox/config";
-import { WorkspacePathError } from "@/lib/cloud/sandbox/path";
-import {
-  executePersistentShellCommand,
-  getPersistentCloudSandboxProvider,
-} from "@/lib/cloud/sandbox/service";
+import { shellRequiresApproval } from "@/lib/execution/permission";
+import { executeShellTool, registerDevelopmentTools } from "./development-tools";
 import type { AgentToolContext, AgentToolDefinition, AgentToolExecution, AgentToolResult } from "./types";
 
 const MAX_DEFAULT_OUTPUT = 8_000;
-/** Real commands stay under the default 25s agent step budget. */
-const REAL_COMMAND_TIMEOUT_MS = 20_000;
 
 /**
  * Sandboxed, Zod-validated Tool Registry.
@@ -336,7 +330,7 @@ function convertUnits(value: number, fromRaw: string, toRaw: string): string {
 
 /** Creates the default read-only safe tool registry for PROXIMA's agent loop. */
 export function createDefaultToolRegistry(): AgentToolRegistry {
-  return new AgentToolRegistry()
+  const registry = new AgentToolRegistry()
     .register({
       name: "calculate",
       description: "Evaluate a safe numeric arithmetic expression (+, -, *, /, ^, parentheses).",
@@ -456,8 +450,9 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
       name: "run_command",
       description:
         "Execute a command in PROXIMA's own persistent Linux workspace (real bash with real stdout/stderr/exit codes, real files, git, node, npm, python3, pipes, redirects, chaining). Results carry source \"real-linux\". If no real shell is available the tool fails honestly — never claim or imagine command output.",
-      permission: "read-only",
+      permission: "workspace-write",
       requiresApproval: false,
+      requiresApprovalFor: ({ command }) => shellRequiresApproval(command),
       schema: z
         .object({
           command: z.string().min(1).max(2_000),
@@ -469,6 +464,8 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
                   path: z.string().min(1).max(240),
                   content: z.string().max(100_000),
                   language: z.string().max(32).optional(),
+                  expectedSha256: z.string().regex(/^[a-f0-9]{64}$/i).nullable().optional(),
+                  expectedExists: z.boolean().optional(),
                 })
                 .strict(),
             )
@@ -476,59 +473,9 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
             .optional(),
         })
         .strict(),
-      execute: async ({ command, cwd, files }, ctx) => {
-        const workspaceFiles = (files ?? []).map((f) => ({
-          path: f.path,
-          content: f.content,
-          language: f.language ?? f.path.split(".").pop() ?? "txt",
-        }));
-        try {
-          // PROXIMA's own real persistent Linux shell — the only executor.
-          const { result, cwd: actualCwd } = await executePersistentShellCommand(
-            ctx.userId,
-            { command, cwd, timeoutMs: REAL_COMMAND_TIMEOUT_MS },
-            ctx.signal,
-            workspaceFiles,
-          );
-          return JSON.stringify({
-            exitCode: result.exitCode,
-            cwd: actualCwd,
-            stdout: result.stdout,
-            stderr: result.stderr,
-            durationMs: result.durationMs,
-            timedOut: result.timedOut,
-            truncated: result.truncated,
-            fileCount: workspaceFiles.length,
-            provider: getPersistentCloudSandboxProvider().id,
-            source: "real-linux",
-          });
-        } catch (error) {
-          // A misconfigured workspace path is deterministic: report it so the
-          // model fixes the cwd instead of retrying the same failure.
-          if (error instanceof WorkspacePathError) {
-            return {
-              output: "",
-              ok: false,
-              error: error.message,
-              code: "invalid_cwd",
-              retryable: false,
-            };
-          }
-          // No simulated fallback exists anywhere: a real-shell configuration
-          // problem or runtime failure is reported honestly.
-          const configured = error instanceof SandboxConfigurationError || error instanceof SandboxNotConfiguredError;
-          return {
-            output: "",
-            ok: false,
-            error: configured
-              ? "No real Linux shell is configured on this deployment. Enable PROXIMA_LOCAL_SHELL=true (Proxima's own built-in shell) on a Linux host. No simulated output was used."
-              : `The real Linux shell could not complete the command: ${
-                  error instanceof Error ? error.message : String(error)
-                }. No simulated output was used.`,
-            code: configured ? "sandbox_not_configured" : "sandbox_failed",
-            retryable: configured ? false : true,
-          };
-        }
-      },
+      execute: ({ command, cwd, files }, ctx) => executeShellTool({ command, cwd, files }, ctx),
     });
+
+  registerDevelopmentTools(registry);
+  return registry;
 }

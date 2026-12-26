@@ -93,6 +93,7 @@ class RemoteSandboxHandle implements CloudSandboxHandle {
         cwd: input.cwd,
         timeoutMs: input.timeoutMs,
         env: input.env,
+        trustedEnv: input.trustedEnv,
       },
       input.signal,
     );

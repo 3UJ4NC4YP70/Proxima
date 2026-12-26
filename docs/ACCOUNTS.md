@@ -202,5 +202,4 @@ credentials are set in `.env.local` (local) or **Vercel → Settings → Environ
    ```
 
 > If you sign in with Google first and later try GitHub with the same email,
-> Auth.js asks you to use the original method (`OAuthAccountNotLinked`). That is expected —
-> each email is tied to one sign-in provider.
+> GitHub is linked to the existing PROXIMA account. You can then use either sign-in method.

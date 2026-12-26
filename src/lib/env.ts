@@ -28,6 +28,12 @@ const serverSchema = z.object({
     .string()
     .min(32, "must be at least 32 characters (generate one, see docs/ACCOUNTS.md)")
     .optional(),
+  // Optional GitHub repository connector. Dedicated values can override the
+  // GitHub login OAuth app; the callback URL must be registered with GitHub.
+  GITHUB_CONNECTOR_CLIENT_ID: z.string().optional(),
+  GITHUB_CONNECTOR_CLIENT_SECRET: z.string().optional(),
+  GITHUB_CONNECTOR_REDIRECT_URI: z.string().url().optional(),
+  GITHUB_CONNECTOR_SCOPE: z.string().max(200).optional(),
   // Phase 3: AI engine (all optional — sensible defaults).
   // Any value is accepted: mistakes are handled (with a tip) in src/lib/ai/settings.ts.
   AI_PROVIDER: z.string().optional(),

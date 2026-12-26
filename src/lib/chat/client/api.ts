@@ -7,6 +7,7 @@ import type { ImageDTO } from "@/lib/image/types";
 import type { ChatMessageDTO, EngineStatus, MessagesPage, Profile, SessionSummary } from "../types";
 import type { SkillState } from "@/lib/skills/catalog";
 import type { SkillMutation } from "@/lib/skills/validation";
+import type { GithubConnectorStatus, GithubRepository } from "@/lib/connectors/types";
 
 /** Which engine answered, and anything honest to say about the result. */
 export type ImageEngineInfo = {
@@ -126,6 +127,13 @@ export const api = {
     request<{ ai: { status: Exclude<EngineStatus, "checking">; latencyMs: number | null }; version: string }>(
       `/api/status`,
     ),
+  /** GitHub repository connector status (never includes credentials). */
+  githubConnector: () =>
+    request<{ connector: GithubConnectorStatus }>("/api/connectors/github"),
+  listGithubRepositories: () =>
+    request<{ repositories: GithubRepository[] }>("/api/connectors/github/repositories"),
+  disconnectGithubConnector: () =>
+    request<{ connected: false }>("/api/connectors/github", { method: "DELETE" }),
   /** Discover the app-owned catalog and this account's install/selection state. */
   listSkills: () => request<{ skills: SkillState[] }>("/api/skills"),
   /** Install/uninstall a skill, change its enabled state, or select it in Settings. */

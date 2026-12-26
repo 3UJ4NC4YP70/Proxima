@@ -10,6 +10,7 @@ import {
   CaretLeft,
   CaretRight,
   DownloadSimple,
+  GithubLogo,
   List,
   MagnifyingGlass,
   NotePencil,
@@ -76,6 +77,11 @@ const VoiceMenuContent = dynamic(
   },
 );
 
+const GithubConnectorDialog = dynamic(
+  () => import("@/components/connectors/github-connector-dialog").then((mod) => mod.GithubConnectorDialog),
+  { ssr: false },
+);
+
 const VibeMenuContent = dynamic(
   () => import("@/components/chat/composer-vibes").then((mod) => mod.VibeMenuContent),
   {
@@ -134,6 +140,7 @@ export const ChatHeader = memo(function ChatHeader({
   const theme = useOptionalTheme()?.theme;
   const [vibes] = useComposerVibes();
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
   const [panelView, setPanelView] = useState<PanelView>("main");
   const [direction, setDirection] = useState<1 | -1>(1);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
@@ -318,6 +325,16 @@ export const ChatHeader = memo(function ChatHeader({
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:size-10 lg:hidden"
           >
             <NotePencil weight="bold" className="size-4.5" aria-hidden />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGithubOpen(true)}
+            aria-label="GitHub connector"
+            title="Connect GitHub repositories"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:size-10"
+          >
+            <GithubLogo weight="fill" className="size-4.5" aria-hidden />
           </button>
 
           {/* Unified liquid-morphing frosted glass hub: Controls ↔ Sound & Voice ↔ Themes ↔ Export */}
@@ -730,6 +747,9 @@ export const ChatHeader = memo(function ChatHeader({
           </div>
         </div>
       </header>
+      {githubOpen && (
+        <GithubConnectorDialog open onClose={() => setGithubOpen(false)} />
+      )}
     </div>
   );
 });

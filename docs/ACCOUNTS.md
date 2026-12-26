@@ -203,3 +203,30 @@ credentials are set in `.env.local` (local) or **Vercel → Settings → Environ
 
 > If you sign in with Google first and later try GitHub with the same email,
 > GitHub is linked to the existing PROXIMA account. You can then use either sign-in method.
+
+---
+
+## F. GitHub repository connector (optional)
+
+The **Settings → Connectors** section and the chat’s GitHub button let a signed-in user connect
+GitHub and list repositories they can access. This is separate from GitHub login.
+
+1. In the GitHub OAuth app from section E (or a dedicated connector app), add this as an
+   **additional authorization callback URL**—do not replace the login callback:
+   `https://YOUR-SITE/api/connectors/github/callback`
+   For local development, use `http://localhost:3000/api/connectors/github/callback`.
+2. Repository access uses the `repo` scope so both public and private repositories are available.
+   The default scope also requests `offline_access` for expiring-token refresh. If your OAuth app
+   does not support expiring tokens, set `GITHUB_CONNECTOR_SCOPE="repo read:user"` instead.
+3. The connector uses `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` by default. To use a separate app,
+   set both `GITHUB_CONNECTOR_CLIENT_ID` and `GITHUB_CONNECTOR_CLIENT_SECRET` (they are not mixed
+   with the login app's credentials), and optionally set the exact `GITHUB_CONNECTOR_REDIRECT_URI`
+   to the callback above.
+4. Apply the database migration and redeploy:
+   ```bash
+   npm run db:deploy
+   ```
+
+GitHub access and refresh tokens are encrypted with `AUTH_SECRET` and are never returned to the
+browser. Disconnecting removes Proxima’s stored connection; it does not revoke the user’s GitHub
+authorization in GitHub’s own settings.

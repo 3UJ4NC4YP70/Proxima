@@ -16,7 +16,7 @@ PROXIMA's `/skills` page is a user-facing marketplace for the app's bundled, tru
 - The Settings page selects default chat skills. Selected skills guide each new reply automatically; they are not chosen per message.
 - `POST /api/chat` resolves requested IDs against the static catalog and the signed-in user's enabled and selected rows before building a bounded system-prompt section. The browser cannot submit skill instructions, code, permissions, or tool implementations.
 
-The skill context is an opt-in text-only prompt capability. PROXIMA currently exposes no executable skill tools, internet browsing, shell, filesystem, calendar, or external-account access. This keeps untrusted skill sources from executing and avoids claiming integrations the app does not have. Web research helps assess sources the person supplies; it does not browse the live web. Image understanding requires an attached image and a configured vision-capable provider.
+The skill context is an opt-in text-only prompt capability. PROXIMA currently exposes no executable skill tools, internet browsing, shell, filesystem, or calendar. Optional GitHub repository connections in Settings/chat are a separate, explicitly user-authorized integration: they let the signed-in user connect GitHub and list repositories visible to that account. They do not make skills executable or grant skills access to repository credentials. This keeps untrusted skill sources from executing and avoids claiming integrations the app does not have. Web research helps assess sources the person supplies; it does not browse the live web. Image understanding requires an attached image and a configured vision-capable provider.
 
 ## Standard and design references
 

@@ -12,7 +12,12 @@ import { requireApiUserId } from "@/lib/auth/api";
 import { sandboxConfigurationResponse } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError } from "@/lib/cloud/sandbox/errors";
 import { WorkspacePathError } from "@/lib/cloud/sandbox/path";
-import { executeUserCommand, getCloudSandboxProvider } from "@/lib/cloud/sandbox/service";
+import {
+  executePersistentUserCommand,
+  executeUserCommand,
+  getCloudSandboxProvider,
+  getPersistentCloudSandboxProvider,
+} from "@/lib/cloud/sandbox/service";
 import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { workspaceCommandSchema } from "@/lib/cloud/sandbox/validation";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -25,10 +30,20 @@ const MAX_CHAT_COMMAND_CHARS = 2_000;
 const MAX_CHAT_OUTPUT_CHARS = 12_000;
 const CHAT_COMMAND_TIMEOUT_MS = 90_000;
 
-const internalChatCommandSchema = z.object({
-  command: z.string().min(1).max(MAX_CHAT_COMMAND_CHARS),
-  userId: z.string().min(1),
-});
+const internalChatFileSchema = z
+  .object({
+    path: z.string().min(1).max(512),
+    content: z.string().max(1024 * 1024),
+  })
+  .strict();
+
+const internalChatCommandSchema = z
+  .object({
+    command: z.string().min(1).max(MAX_CHAT_COMMAND_CHARS),
+    userId: z.string().min(1),
+    files: z.array(internalChatFileSchema).max(40).optional(),
+  })
+  .strict();
 
 function chatCommandToken(userId: string): string {
   return createHmac("sha256", process.env.AUTH_SECRET ?? "proxima")
@@ -55,7 +70,7 @@ export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await requireApiUserId();
   await enforceRateLimit(`sandbox:user:${userId}`, RATE_LIMITS.sandbox);
-  const body = await readJson(request);
+  const body = await readJson(request, 8 * 1024 * 1024);
 
   // Internal bridge used by /api/chat for PROXIMA's real-shell coding agent.
   // Requires both the caller's signed-in session and an HMAC over that user id,
@@ -64,11 +79,11 @@ export const POST = withApi(async (request: Request) => {
     if (!hasValidChatCommandToken(userId, request.headers.get("x-proxima-chat-command"))) {
       throw apiErrors.forbidden("Cross-site requests are not allowed.");
     }
-    const { command, userId: expectedUserId } = internalChatCommandSchema.parse(body);
+    const { command, userId: expectedUserId, files = [] } = internalChatCommandSchema.parse(body);
     if (userId !== expectedUserId) throw apiErrors.forbidden("Cross-site requests are not allowed.");
     const started = Date.now();
     try {
-      const result = await executeUserCommand(
+      const result = await executePersistentUserCommand(
         userId,
         {
           cmd: "bash",
@@ -78,9 +93,11 @@ export const POST = withApi(async (request: Request) => {
           signal: request.signal,
         },
         request.signal,
+        "",
+        files,
       );
       return json({
-        provider: getCloudSandboxProvider().id,
+        provider: getPersistentCloudSandboxProvider().id,
         result: {
           command,
           cwd: WORKSPACE_ROOT,
@@ -88,9 +105,13 @@ export const POST = withApi(async (request: Request) => {
           stderr: clip(result.stderr),
           exitCode: result.exitCode,
           durationMs: Math.max(1, result.durationMs || Date.now() - started),
+          timedOut: result.timedOut,
+          truncated: result.truncated || result.stdout.length > MAX_CHAT_OUTPUT_CHARS || result.stderr.length > MAX_CHAT_OUTPUT_CHARS,
+          source: "real-linux",
         },
       });
     } catch (error) {
+      if (error instanceof WorkspacePathError) throw apiErrors.badRequest(error.message);
       if (error instanceof SandboxOperationError) {
         console.error("[cloud-sandbox] chat command failed:", error);
         throw new ApiError(

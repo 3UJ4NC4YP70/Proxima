@@ -5,7 +5,7 @@
 */
 import { z } from "zod";
 import { runProximaCommand } from "@/lib/sandbox/server-command";
-import type { AgentToolContext, AgentToolDefinition, AgentToolResult } from "./types";
+import type { AgentToolContext, AgentToolDefinition, AgentToolExecution, AgentToolResult } from "./types";
 
 const MAX_DEFAULT_OUTPUT = 8_000;
 
@@ -144,19 +144,30 @@ export class AgentToolRegistry {
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await Promise.race<string>([
+      const result = await Promise.race<string | AgentToolExecution>([
         Promise.resolve(tool.execute(parsed.data, ctx)),
         new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => reject(new Error(`Tool "${toolName}" timed out after ${timeoutMs}ms.`)), timeoutMs);
         }),
       ]);
+      const execution: AgentToolExecution = typeof result === "string" ? { output: result, ok: true } : result;
       const bounded =
-        result.length > maxChars ? `${result.slice(0, maxChars)}\n…[truncated ${result.length - maxChars} chars]` : result;
+        execution.output.length > maxChars
+          ? `${execution.output.slice(0, maxChars)}\n…[truncated ${execution.output.length - maxChars} chars]`
+          : execution.output;
+      const ok = execution.ok ?? true;
       return {
         callId,
         toolName,
-        ok: true,
+        ok,
         output: bounded,
+        ...(!ok
+          ? {
+              error: execution.error ?? "Tool execution failed.",
+              code: execution.code ?? "tool_failed",
+              retryable: execution.retryable ?? true,
+            }
+          : {}),
         durationMs: Date.now() - started,
       };
     } catch (error) {
@@ -414,7 +425,7 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
     .register({
       name: "run_command",
       description:
-        "Execute a command in PROXIMA's isolated sandbox command prompt (ls, tree, cat, head, tail, grep, find, wc, mkdir, touch, cp, mv, rm, echo, json, npm, node <file>, node -e \"<code>\", pipes |, redirects > / >>, chaining && / ;). Optionally pass workspace files.",
+        "Execute a command in PROXIMA's simulated command prompt, not a real Linux shell (ls, tree, cat, head, tail, grep, find, wc, mkdir, touch, cp, mv, rm, echo, json, npm, node <file>, node -e \"<code>\", pipes |, redirects > / >>, chaining && / ;). Optionally pass workspace files. Label results as simulated.",
       permission: "read-only",
       requiresApproval: false,
       schema: z
@@ -451,6 +462,7 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
           stdout: res.stdout,
           stderr: res.stderr,
           fileCount: res.files.length,
+          source: "virtual",
         });
       },
     });

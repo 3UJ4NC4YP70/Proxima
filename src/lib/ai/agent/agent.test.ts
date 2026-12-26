@@ -12,6 +12,7 @@ import {
   parseToolCallFallback,
   readAgentCheckpoint,
 } from "./index";
+import { AgentToolRegistry } from "./tools";
 
 describe("PROXIMA Universal Agent Architecture", () => {
   it("executes Plan → Act → Observe → Evaluate → Continue → Verify end-to-end", async () => {
@@ -125,6 +126,39 @@ describe("PROXIMA Universal Agent Architecture", () => {
     });
     expect(checkpoint.phase).toBe("failed");
     expect(checkpoint.steps[0].status).toBe("failed");
+  });
+
+  it("re-plans retryable command failures with their real output", async () => {
+    const registry = new AgentToolRegistry().register({
+      name: "repository_command",
+      description: "test repository command",
+      permission: "workspace-write",
+      requiresApproval: false,
+      schema: z.object({ command: z.string() }).strict(),
+      execute: () => ({
+        output: '{"exitCode":1,"stderr":"missing file"}',
+        ok: false,
+        error: "Command failed with exit code 1: missing file",
+        code: "command_failed",
+        retryable: true,
+      }),
+    });
+    let checkpoint = createAgentCheckpoint("Read file", ["Read aayusha.js"], { maxRetriesPerStep: 1 });
+    let resolutions = 0;
+    const resolveAction = () => {
+      resolutions += 1;
+      return { id: `call-${resolutions}`, toolName: "repository_command", args: { command: "cat" } };
+    };
+
+    checkpoint = await executeNextAgentStep({ checkpoint, registry, ctx: { userId: "u1" }, resolveAction });
+    expect(checkpoint.phase).toBe("evaluate");
+    expect(checkpoint.steps[0]?.toolCall).toBeUndefined();
+    expect(checkpoint.steps[0]?.observation).toMatchObject({ ok: false, code: "command_failed" });
+    expect(checkpoint.steps[0]?.observation?.output).toContain("missing file");
+
+    checkpoint = await executeNextAgentStep({ checkpoint, registry, ctx: { userId: "u1" }, resolveAction });
+    expect(checkpoint.phase).toBe("failed");
+    expect(resolutions).toBe(2);
   });
 
   it("parses fallback JSON tool calls for providers without native tool calling", () => {

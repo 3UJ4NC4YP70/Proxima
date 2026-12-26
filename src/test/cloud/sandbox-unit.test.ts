@@ -10,6 +10,7 @@ import {
   getRemoteSandboxConfig,
   getSandboxApiConfig,
   isCloudSandboxConfigured,
+  isPersistentCloudSandboxConfigured,
   resolveVercelSandboxCredentials,
   SandboxConfigurationError,
   SandboxNotConfiguredError,
@@ -120,6 +121,17 @@ describe("Vercel Sandbox configuration", () => {
         VERCEL_OIDC_TOKEN: "oidc-token",
       }),
     ).toBe(false);
+  });
+
+  it("excludes ephemeral SandboxAPI mode from durable chat workspaces", () => {
+    expect(isPersistentCloudSandboxConfigured({ SANDBOXAPI_KEY: "legacy-key" })).toBe(false);
+    expect(
+      isPersistentCloudSandboxConfigured({
+        SANDBOX_API_URL: "https://sandbox.example.com",
+        SANDBOX_API_SECRET: "secret",
+      }),
+    ).toBe(true);
+    expect(isPersistentCloudSandboxConfigured({ VERCEL: "1" })).toBe(true);
   });
 });
 

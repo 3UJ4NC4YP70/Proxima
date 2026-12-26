@@ -204,6 +204,9 @@ export async function executeNextAgentStep(options: {
 
   if (observation.retryable !== false && step.attempts <= checkpoint.budget.maxRetriesPerStep) {
     step.status = "pending";
+    // Re-plan this step with the failed observation instead of blindly repeating
+    // the same tool call. The observation remains on the step for the prompt.
+    step.toolCall = undefined;
     step.evaluation = `Attempt ${step.attempts} failed (${observation.error ?? "error"}); eligible for retry.`;
     return {
       ...checkpoint,

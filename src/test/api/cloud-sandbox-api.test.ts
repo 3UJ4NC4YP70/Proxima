@@ -5,7 +5,7 @@
 */
 // @vitest-environment node
 import { createHmac } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import { req } from "./helpers";
 
@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   userId: null as string | null,
   getOrCreate: vi.fn(),
   runCommand: vi.fn(),
+  writeFile: vi.fn(),
+  readFile: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -30,6 +32,7 @@ vi.mock("@/lib/cloud/sandbox/vercel", () => ({
 }));
 
 import { POST as postCommand } from "@/app/api/cloud-sandbox/command/route";
+import { POST as postShell } from "@/app/api/cloud-sandbox/shell/route";
 import { workspaceNameForUser } from "@/lib/cloud/sandbox/service";
 import { SandboxNotConfiguredError } from "@/lib/cloud/sandbox/config";
 import { SandboxOperationError } from "@/lib/cloud/sandbox/errors";
@@ -41,6 +44,11 @@ const call = (body: Record<string, unknown>, headers?: Record<string, string>) =
     params: Promise.resolve({}),
   });
 
+const callShell = (body: Record<string, unknown>, headers?: Record<string, string>) =>
+  postShell(req("/api/cloud-sandbox/shell", { method: "POST", body, headers }), {
+    params: Promise.resolve({}),
+  });
+
 beforeAll(async () => {
   tdb = await createTestDb();
   state.db = tdb.prisma;
@@ -48,7 +56,11 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   state.userId = "user_alpha";
-  state.getOrCreate.mockReset().mockResolvedValue({ runCommand: state.runCommand });
+  state.getOrCreate.mockReset().mockResolvedValue({
+    runCommand: state.runCommand,
+    writeFile: state.writeFile,
+    readFile: state.readFile,
+  });
   state.runCommand.mockReset().mockResolvedValue({
     cmd: "printf",
     args: ["hello"],
@@ -60,6 +72,8 @@ beforeEach(async () => {
     timedOut: false,
     truncated: false,
   });
+  state.writeFile.mockReset().mockResolvedValue(undefined);
+  state.readFile.mockReset().mockResolvedValue(null);
   await tdb.prisma.rateLimit.deleteMany();
 });
 
@@ -142,6 +156,98 @@ describe("POST /api/cloud-sandbox/command", () => {
   });
 });
 
+describe("POST /api/cloud-sandbox/shell", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL", "1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("requires a signed-in user and same-origin request", async () => {
+    state.userId = null;
+    expect((await callShell({ command: "pwd" })).status).toBe(401);
+    state.userId = "user_alpha";
+    expect((await callShell({ command: "pwd" }, { origin: "https://evil.example" })).status).toBe(403);
+    expect(state.getOrCreate).not.toHaveBeenCalled();
+  });
+
+  it("runs a real bash command with synced files and preserves its exit status", async () => {
+    state.runCommand.mockResolvedValue({
+      cmd: "bash",
+      args: ["-lc", "cat aayusha.js"],
+      cwd: "/workspace",
+      exitCode: 1,
+      stdout: "partial",
+      stderr: "missing file",
+      durationMs: 9,
+      timedOut: false,
+      truncated: false,
+    });
+    const response = await callShell({
+      command: "cat aayusha.js",
+      files: [{ path: "aayusha.js", content: "export const name = 'Aayusha';" }],
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      provider: "vercel",
+      result: {
+        command: "cat aayusha.js",
+        cwd: "/workspace",
+        exitCode: 1,
+        stdout: "partial",
+        stderr: "missing file",
+        source: "real-linux",
+      },
+    });
+    expect(state.writeFile).toHaveBeenCalledWith(
+      "/workspace/aayusha.js",
+      "export const name = 'Aayusha';",
+      expect.any(AbortSignal),
+    );
+    expect(state.runCommand).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cmd: "bash",
+        args: expect.arrayContaining(["cat aayusha.js"]),
+        cwd: "/workspace",
+      }),
+    );
+    expect(state.writeFile.mock.invocationCallOrder[0]).toBeLessThan(
+      state.runCommand.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("returns the post-command cwd and applies validated deletion syncs", async () => {
+    state.readFile.mockResolvedValue(Buffer.from("/workspace/src"));
+    const response = await callShell({
+      command: "cd src",
+      cwd: "/workspace",
+      removeFiles: ["old.js"],
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ result: { cwd: "/workspace/src", exitCode: 0 } });
+    expect(state.runCommand).toHaveBeenCalledWith(
+      expect.objectContaining({ cmd: "rm", args: ["-rf", "--", "/workspace/old.js"] }),
+    );
+    const bashCall = state.runCommand.mock.calls.find(([input]) => input.cmd === "bash");
+    expect(bashCall?.[0].args).toContain("cd src");
+    expect(bashCall?.[0].args[1]).toContain("trap");
+    expect(state.readFile).toHaveBeenCalledWith(expect.stringMatching(/\.proxima-shell-.*\.cwd$/), expect.any(AbortSignal));
+  });
+
+  it("rejects workspace path escapes without executing the shell", async () => {
+    const response = await callShell({
+      command: "cat aayusha.js",
+      files: [{ path: "../outside.js", content: "secret" }],
+    });
+    expect(response.status).toBe(400);
+    expect(state.writeFile).not.toHaveBeenCalled();
+    expect(state.runCommand).not.toHaveBeenCalled();
+    expect(state.getOrCreate).not.toHaveBeenCalled();
+  });
+});
+
 describe("internal chat-command bridge", () => {
   const token = (userId: string) =>
     createHmac("sha256", process.env.AUTH_SECRET ?? "proxima")
@@ -149,7 +255,13 @@ describe("internal chat-command bridge", () => {
       .digest("hex");
 
   beforeEach(async () => {
+    // The chat bridge requires durable workspaces, not SandboxAPI one-shot mode.
+    vi.stubEnv("VERCEL", "1");
     await tdb.prisma.rateLimit.deleteMany();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("rejects a bad internal token without touching the sandbox", async () => {
@@ -188,10 +300,53 @@ describe("internal chat-command bridge", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.result).toMatchObject({ command: "pwd", cwd: "/workspace", exitCode: 0, durationMs: 7 });
+    expect(body.result).toMatchObject({
+      command: "pwd",
+      cwd: "/workspace",
+      exitCode: 0,
+      durationMs: 7,
+      source: "real-linux",
+    });
     expect(body.result.stdout.length).toBeLessThan(13_000);
     expect(state.runCommand).toHaveBeenCalledWith(
       expect.objectContaining({ cmd: "bash", args: ["-lc", "pwd"], cwd: "/workspace" }),
     );
+  });
+
+  it("syncs conversation files into the real workspace before executing cat", async () => {
+    const response = await call(
+      {
+        command: "cat aayusha.js",
+        userId: "user_alpha",
+        files: [{ path: "aayusha.js", content: "export const name = 'Aayusha';" }],
+      },
+      { "x-proxima-chat-command": token("user_alpha") },
+    );
+    expect(response.status).toBe(200);
+    expect(state.writeFile).toHaveBeenCalledWith(
+      "/workspace/aayusha.js",
+      "export const name = 'Aayusha';",
+      expect.any(AbortSignal),
+    );
+    expect(state.runCommand).toHaveBeenCalledWith(
+      expect.objectContaining({ cmd: "bash", args: ["-lc", "cat aayusha.js"] }),
+    );
+    expect(state.writeFile.mock.invocationCallOrder[0]).toBeLessThan(
+      state.runCommand.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("rejects file-sync path escapes without running a command", async () => {
+    const response = await call(
+      {
+        command: "cat aayusha.js",
+        userId: "user_alpha",
+        files: [{ path: "../outside.js", content: "secret" }],
+      },
+      { "x-proxima-chat-command": token("user_alpha") },
+    );
+    expect(response.status).toBe(400);
+    expect(state.writeFile).not.toHaveBeenCalled();
+    expect(state.runCommand).not.toHaveBeenCalled();
   });
 });

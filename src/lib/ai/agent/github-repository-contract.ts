@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { GithubRepositoryReference } from "@/lib/connectors/types";
-import type { AgentToolContext } from "./types";
+import type { AgentToolContext, AgentToolExecution } from "./types";
 import type { AgentToolRegistry } from "./tools";
 
 /**
@@ -273,7 +273,7 @@ export type RepositoryToolExecutor = (
   toolName: RepositoryToolName,
   args: unknown,
   ctx: AgentToolContext,
-) => Promise<string> | string;
+) => Promise<string | AgentToolExecution> | string | AgentToolExecution;
 
 /** Register the same schemas and approval gates for local or remote execution. */
 export function registerGithubRepositoryTools(

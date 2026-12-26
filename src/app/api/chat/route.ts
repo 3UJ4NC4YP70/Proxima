@@ -42,6 +42,7 @@ import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
 import { assertSameOrigin, hashedClientId } from "@/lib/api/security";
+import { isPersistentCloudSandboxConfigured } from "@/lib/cloud/sandbox/config";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
 import { getApiUserId } from "@/lib/auth/api";
 import { attachmentMeta, composePrompt, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
@@ -98,17 +99,9 @@ const HEARTBEAT_MS = 15_000;
  * sandbox packaging/runtime problem can never break page or API routes that
  * share the same serverless runtime.
  */
-/** Mirror of `isCloudSandboxConfigured()` without importing the sandbox SDK. */
+/** Chat commands require durable files, so ephemeral SandboxAPI mode is excluded. */
 function hasCloudSandboxEnv(): boolean {
-  const clean = (value: string | undefined) => value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
-  return Boolean(
-    clean(process.env.SANDBOXAPI_KEY) ||
-      (clean(process.env.SANDBOX_API_URL) && clean(process.env.SANDBOX_API_SECRET)) ||
-      clean(process.env.VERCEL_OIDC_TOKEN) ||
-      (clean(process.env.VERCEL_TOKEN) &&
-        (clean(process.env.VERCEL_TEAM_ID) || clean(process.env.VERCEL_ORG_ID)) &&
-        clean(process.env.VERCEL_PROJECT_ID)),
-  );
+  return isPersistentCloudSandboxConfigured();
 }
 
 function chatCommandToken(userId: string): string {
@@ -120,38 +113,62 @@ function chatCommandToken(userId: string): string {
 /**
  * Calls the dedicated cloud-sandbox command route (already isolated from the
  * chat runtime) to run one real shell command in the user's persistent Linux
- * workspace. Any failure degrades gracefully to the virtual command prompt.
+ * workspace. Failures never fall back to the virtual command prompt: callers
+ * must be able to distinguish a real exit code from a simulated result.
  */
 async function executeRealShellCommand(
   request: Request,
   command: string,
   userId: string,
   signal?: AbortSignal,
+  files: readonly { path: string; content: string }[] = [],
 ): Promise<ExecutedCommandRun> {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") ?? "https";
-  const origin = host ? `${proto}://${host}` : new URL(request.url).origin;
-  const url = new URL("/api/cloud-sandbox/command", origin);
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "x-proxima-chat-command": chatCommandToken(userId),
-  };
-  const cookie = request.headers.get("cookie");
-  if (cookie) headers.cookie = cookie;
-  const response = await fetch(url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ command, userId }),
-    signal,
-    cache: "no-store",
-  });
-  const body = (await response.json().catch(() => null)) as
-    | { result?: ExecutedCommandRun; error?: { message?: string } }
-    | null;
-  if (!response.ok || !body?.result) {
-    throw new Error(body?.error?.message ?? `Cloud command failed (${response.status})`);
+  try {
+    // Never use a forwarded host for an internal capability call. The request
+    // URL is the deployment origin; forwarded headers are client-controlled.
+    const url = new URL("/api/cloud-sandbox/command", new URL(request.url).origin);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "x-proxima-chat-command": chatCommandToken(userId),
+    };
+    const cookie = request.headers.get("cookie");
+    if (cookie) headers.cookie = cookie;
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        command,
+        userId,
+        ...(files.length > 0
+          ? { files: files.map(({ path, content }) => ({ path, content })) }
+          : {}),
+      }),
+      signal,
+      cache: "no-store",
+    });
+    const body = (await response.json().catch(() => null)) as
+      | { result?: ExecutedCommandRun; error?: { message?: string } }
+      | null;
+    const result = body?.result;
+    if (
+      !response.ok ||
+      !result ||
+      typeof result.exitCode !== "number" ||
+      typeof result.stdout !== "string" ||
+      typeof result.stderr !== "string" ||
+      typeof result.cwd !== "string" ||
+      result.source !== "real-linux"
+    ) {
+      throw new Error(body?.error?.message ?? `Cloud command failed (${response.status})`);
+    }
+    return { ...result, source: "real-linux" };
+  } catch (error) {
+    if (signal?.aborted || error instanceof AiProviderError) throw error;
+    throw new AiProviderError(
+      "The real Linux shell could not complete the command. No simulated fallback was used.",
+      "sandbox_failed",
+    );
   }
-  return body.result;
 }
 
 function formatRepositoryApprovalCommand(command: string, args: unknown): string {
@@ -175,6 +192,8 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   bad_response: "The engine sent an unexpected answer. Please try again.",
   repository_failed:
     "The repository workspace could not complete that operation. Your checkpoint is saved; check the repository connection or try again.",
+  sandbox_failed:
+    "The real Linux shell could not complete that command. No simulated output was used; check the sandbox connection and try again.",
   aborted: "The request was cancelled.",
 };
 
@@ -593,24 +612,37 @@ export const POST = withApi(async (request: Request) => {
        * Explicit agent/shell requests additionally get coding-agent guidance
        * and a longer autonomous command loop.
        */
-      const realShellAvailable = Boolean(
-        globalConfig.features.codingAgentEnabled &&
-          hasCloudSandboxEnv() &&
-          userId &&
-          !temporary &&
-          !fileByFile,
+      const realShellEligible = Boolean(
+        globalConfig.features.codingAgentEnabled && userId && !temporary && !fileByFile,
       );
+      const realShellAvailable = Boolean(realShellEligible && hasCloudSandboxEnv());
       const realShellTask = Boolean(
         !repositoryMode &&
           realShellAvailable &&
           (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
+      );
+      const virtualShellNotice = Boolean(
+        !directSlashCommand &&
+          !realShellAvailable &&
+          userId &&
+          !temporary &&
+          !repositoryMode &&
+          (explicitAgentIntent || hasCommandPromptIntent(input.message)),
       );
       if (realShellTask) {
         sse.send("status", {
           state: "thinking",
           message: "Coding Agent · real Linux workspace ready",
         });
+      } else if (virtualShellNotice) {
+        sse.send("status", {
+          state: "thinking",
+          message: "Cloud Linux shell is not configured; agent tools are simulated.",
+        });
       }
+      const virtualShellInstructions = virtualShellNotice
+        ? "The available command tools are simulated, not a real Linux shell. Never claim real shell execution or real filesystem changes."
+        : "";
       const runAgentLoop = Boolean(
         !realShellTask &&
           !directSlashCommand &&
@@ -630,17 +662,19 @@ export const POST = withApi(async (request: Request) => {
           receivedAny = true;
           sse.send("status", { state: "thinking", message: `$ ${directSlashCommand}` });
           let runs;
-          if (realShellAvailable && userId) {
-            try {
-              runs = [await executeRealShellCommand(request, directSlashCommand, userId, signal)];
-            } catch (error) {
-              console.warn("[chat] cloud sandbox unavailable; using virtual command prompt", error);
-              const workspaceFiles = extractWorkspaceFilesFromHistory(history);
-              ({ runs } = await executeChatCommands([directSlashCommand], workspaceFiles));
+          const directWorkspaceFiles = extractWorkspaceFilesFromHistory(history);
+          if (userId) {
+            if (!globalConfig.features.codingAgentEnabled) {
+              throw new AiProviderError(
+                "The real Linux shell is disabled for this chat. No simulated fallback was used.",
+                "sandbox_failed",
+              );
             }
+            runs = [await executeRealShellCommand(request, directSlashCommand, userId, signal, directWorkspaceFiles)];
           } else {
-            const workspaceFiles = extractWorkspaceFilesFromHistory(history);
-            ({ runs } = await executeChatCommands([directSlashCommand], workspaceFiles));
+            // Guest demos are explicitly virtual; signed-in users never receive
+            // simulated output in place of a real direct shell command.
+            ({ runs } = await executeChatCommands([directSlashCommand], directWorkspaceFiles));
           }
           const cards = runs.map((r) => formatTerminalToolBlock(r, { expanded: true })).join("\n\n");
           raw = cards;
@@ -870,7 +904,10 @@ export const POST = withApi(async (request: Request) => {
                 conversationId,
                 completedSteps: nextCheckpoint.currentStepIndex,
                 totalSteps: nextCheckpoint.steps.length,
-                retry: false,
+                // A failed step stays at the same index while the model gets a
+                // chance to correct its action. Mark that as a retry so the
+                // client does not mistake it for a stalled checkpoint.
+                retry: nextCheckpoint.currentStepIndex === stepIndex,
               });
               return;
             }
@@ -906,7 +943,7 @@ export const POST = withApi(async (request: Request) => {
           // mode detour HTML/CSS/JS requests through `cat << 'EOF'` heredocs.
           const allowCommandExecution =
             globalConfig.features.commandPromptEnabled &&
-            (realShellTask || answerMode !== "coding" || hasCommandPromptIntent(input.message));
+            (realShellAvailable || answerMode !== "coding" || hasCommandPromptIntent(input.message));
           const MAX_COMMAND_ROUNDS = allowCommandExecution
             ? realShellTask
               ? Math.max(6, Math.min(12, globalConfig.features.maxCommandRounds + 6))
@@ -918,18 +955,24 @@ export const POST = withApi(async (request: Request) => {
               : "";
           const workspaceFiles = extractWorkspaceFilesFromHistory(history);
           let workspaceState = createCommandPromptState(workspaceFiles);
+          let realWorkspaceSynced = false;
           const loopHistory: AiHistoryMessage[] = [...history];
           let currentPrompt = `${prompt}${resumeInstruction}`;
           let currentImages = providerPictures;
 
           const codingAgentInstructions = realShellTask
             ? [
-                "You are PROXIMA's Coding Agent with a REAL persistent Linux workspace at `/workspace` (bash, git, npm, node, python3, curl, pip, full filesystem).",
+                "You are PROXIMA's Coding Agent with a REAL persistent Linux VM workspace at `/workspace` (bash, git, npm, node, python3, curl, pip). Keep project work inside the isolated /workspace; never claim access to the user's personal computer.",
                 "Work like a hands-on engineer: inspect the repo (`pwd`, `ls -la`, `git status`, `cat`, `grep`), make real edits (`python3 - <<'PY'`, `cat > file`), install dependencies, run builds/tests, read failures, and fix them.",
                 "Emit each shell command in `<proxima_cmd>EXACT_COMMAND</proxima_cmd>` (one tag per command, up to 4 per round). Never fake output or claim a change you did not run.",
                 "Keep commands focused and bounded; do not run interactive commands or infinite servers. When the task is verified, answer plainly with what changed and the exact test/build results.",
               ].join("\n")
-            : "";
+            : realShellAvailable
+              ? [
+                  "A real persistent Linux shell is available at `/workspace` for this signed-in chat. When inspection, execution, tests, or file edits would help, emit `<proxima_cmd>EXACT_COMMAND</proxima_cmd>` instead of guessing the result.",
+                  "After each command, read its source, exit code, stdout, and stderr. Continue with another command when needed; never claim success unless the real exit code is zero.",
+                ].join("\n")
+              : "";
 
           for (let round = 0; round < MAX_COMMAND_ROUNDS; round += 1) {
             const isFinalRound = round === MAX_COMMAND_ROUNDS - 1;
@@ -938,8 +981,11 @@ export const POST = withApi(async (request: Request) => {
                 ? [
                     system,
                     codingAgentInstructions,
+                    virtualShellInstructions,
                     workspaceFiles.length > 0
-                      ? `Workspace files currently in /workspace: ${workspaceFiles.map((f) => f.path).join(", ")}.`
+                      ? realShellAvailable
+                        ? `Conversation files will be synced into the real /workspace before the first command: ${workspaceFiles.map((f) => f.path).join(", ")}.`
+                        : `Virtual workspace files: ${workspaceFiles.map((f) => f.path).join(", ")}.`
                       : "",
                   ]
                     .filter(Boolean)
@@ -947,9 +993,10 @@ export const POST = withApi(async (request: Request) => {
                 : [
                     system,
                     codingAgentInstructions,
+                    virtualShellInstructions,
                     isFinalRound
-                      ? "You have completed your command prompt runs. Now write a clear, accurate, well-structured final answer grounded strictly in the real command outputs above. Do NOT emit `<proxima_cmd>` again."
-                      : "You just received real output from your Proxima Command Prompt (`proxima-sh`). If you need another command (e.g., to inspect a file, fix an error, or run tests), emit `<proxima_cmd>EXACT_COMMAND</proxima_cmd>`. Otherwise, write your clear, well-structured final answer grounded strictly in the real command output. Never repeat raw huge outputs verbatim.",
+                      ? "You have completed your command prompt runs. Now write a clear, accurate, well-structured final answer grounded strictly in the command outputs above. Do NOT emit `<proxima_cmd>` again."
+                      : "You just received output from your Proxima Command Prompt. Check each source label: REAL LINUX means a real shell; SIMULATED means a virtual workspace. If you need another command (e.g., to inspect a file, fix an error, or run tests), emit `<proxima_cmd>EXACT_COMMAND</proxima_cmd>`. Otherwise, write a clear final answer grounded strictly in the command output. Never repeat raw huge outputs verbatim.",
                   ]
                     .filter(Boolean)
                     .join("\n\n");
@@ -1052,24 +1099,22 @@ export const POST = withApi(async (request: Request) => {
             };
             let runs;
             if (realShellAvailable && userId) {
-              try {
-                runs = [];
-                for (const command of commands) {
-                  commandCallbacks.onCommandStart(command);
-                  if (commandCallbacks.stepDelayMs > 0) {
-                    await new Promise((resolve) => setTimeout(resolve, commandCallbacks.stepDelayMs));
-                  }
-                  const run = await executeRealShellCommand(request, command, userId, signal);
-                  runs.push(run);
-                  commandCallbacks.onCommandFinish(run);
+              runs = [];
+              for (const command of commands) {
+                commandCallbacks.onCommandStart(command);
+                if (commandCallbacks.stepDelayMs > 0) {
+                  await new Promise((resolve) => setTimeout(resolve, commandCallbacks.stepDelayMs));
                 }
-              } catch (error) {
-                console.warn("[chat] cloud sandbox unavailable; using virtual command prompt", error);
-                ({ runs, state: workspaceState } = await executeChatCommandsWithState(
-                  commands,
-                  workspaceState,
-                  commandCallbacks,
-                ));
+                const run = await executeRealShellCommand(
+                  request,
+                  command,
+                  userId,
+                  signal,
+                  realWorkspaceSynced ? [] : workspaceFiles,
+                );
+                realWorkspaceSynced = true;
+                runs.push(run);
+                commandCallbacks.onCommandFinish(run);
               }
             } else {
               ({ runs, state: workspaceState } = await executeChatCommandsWithState(
@@ -1095,7 +1140,10 @@ export const POST = withApi(async (request: Request) => {
               .join("\n");
             loopHistory.push({ role: "user", content: currentPrompt });
             loopHistory.push({ role: "assistant", content: assistantSummary });
-            currentPrompt = `Real Command Prompt execution results:\n\n${formatToolObservationForModel(runs)}\n\nContinue helping the user with their original request: "${input.message}"`;
+            const commandSource = runs.every((run) => run.source === "real-linux")
+              ? "Real Linux shell execution results"
+              : "Simulated command prompt execution results (not a real Linux shell)";
+            currentPrompt = `${commandSource}:\n\n${formatToolObservationForModel(runs)}\n\nContinue helping the user with their original request: "${input.message}"`;
             currentImages = [];
           }
         }

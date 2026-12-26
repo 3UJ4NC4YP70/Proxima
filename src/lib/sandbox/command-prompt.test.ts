@@ -15,6 +15,7 @@ import {
   extractWorkspaceFilesFromHistory,
   formatTerminalToolBlock,
   formatTerminalTranscript,
+  formatToolObservationForModel,
   hasCommandPromptIntent,
   parseSlashCommand,
 } from "./chat-command-bridge";
@@ -133,6 +134,8 @@ describe("Proxima Command Prompt engine", () => {
     const { runs } = await executeChatCommands(["node src/hi.js"], historyFiles);
     expect(runs[0]!.exitCode).toBe(0);
     expect(runs[0]!.stdout).toBe("from-history");
+    expect(runs[0]!.source).toBe("virtual");
+    expect(formatToolObservationForModel(runs)).toContain("source: SIMULATED");
     expect(formatTerminalTranscript(runs)).toContain("proxima@sandbox:/workspace$ node src/hi.js");
   });
 
@@ -221,5 +224,34 @@ describe("Proxima Command Prompt engine", () => {
     });
     expect(card).toContain("```proxima-terminal");
     expect(extractGeneratedFiles(card)).toEqual([]);
+  });
+
+  it("labels real Linux and simulated command observations explicitly", () => {
+    const observation = formatToolObservationForModel([
+      {
+        command: "cat aayusha.js",
+        cwd: "/workspace",
+        stdout: "export const name = 'Aayusha';",
+        stderr: "",
+        exitCode: 0,
+        durationMs: 8,
+        source: "real-linux",
+      },
+      {
+        command: "cat missing.js",
+        cwd: "/workspace",
+        stdout: "",
+        stderr: "missing file",
+        exitCode: 1,
+        durationMs: 4,
+        source: "virtual",
+        truncated: true,
+      },
+    ]);
+    expect(observation).toContain("source: REAL LINUX");
+    expect(observation).toContain("outcome: success");
+    expect(observation).toContain("source: SIMULATED");
+    expect(observation).toContain("outcome: failed");
+    expect(observation).toContain("output was truncated");
   });
 });

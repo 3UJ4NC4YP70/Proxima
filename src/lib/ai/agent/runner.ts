@@ -119,6 +119,12 @@ export async function resolveAgentAction(
         : `- ${s.title} -> ${s.evaluation ?? "done"}`,
     )
     .join("\n");
+  const currentFailure =
+    step.observation && !step.observation.ok
+      ? `- Current step failed: ${step.observation.error ?? "unknown error"}${
+          step.observation.output ? `\nOutput: ${step.observation.output.slice(0, 2_000)}` : ""
+        }`
+      : null;
 
   const actionSystem = [
     req.system,
@@ -137,6 +143,7 @@ export async function resolveAgentAction(
     message: [
       `Goal: ${checkpoint.goal}`,
       priorNotes ? `Completed steps:\n${priorNotes}` : null,
+      currentFailure,
       `Current step (${step.id}): ${step.title}`,
     ]
       .filter(Boolean)

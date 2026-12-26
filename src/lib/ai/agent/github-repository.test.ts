@@ -5,7 +5,11 @@ import { z } from "zod";
 vi.mock("@/lib/db", () => ({ db: {} }));
 import { createAgentCheckpoint, executeNextAgentStep, readAgentCheckpoint } from "./index";
 import { AgentToolRegistry } from "./tools";
-import { createGithubRepositoryToolRegistry, githubRepositoryCommandPolicy } from "./github-repository";
+import {
+  createGithubRepositoryToolRegistry,
+  githubRepositoryCommandPolicy,
+  toRepositoryCommandExecution,
+} from "./github-repository";
 import type { GithubRepositoryReference } from "@/lib/connectors/types";
 
 const repository: GithubRepositoryReference = { fullName: "octocat/proxima" };
@@ -24,6 +28,28 @@ describe("GitHub repository agent policy", () => {
     expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash"]))).toBe(true);
     expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash", "list"]))).toBe(false);
     expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash", "show", "-p"]))).toBe(false);
+  });
+
+  it("preserves real command output while marking nonzero exits and timeouts as failures", () => {
+    const base = {
+      cmd: "cat",
+      args: ["missing.js"],
+      cwd: "/workspace",
+      stdout: "",
+      stderr: "missing file",
+      durationMs: 5,
+      timedOut: false,
+      truncated: false,
+    };
+    expect(toRepositoryCommandExecution({ ...base, exitCode: 0 })).toMatchObject({ ok: true });
+    const failed = toRepositoryCommandExecution({ ...base, exitCode: 1 });
+    expect(failed).toMatchObject({ ok: false, code: "command_failed", retryable: true });
+    expect(JSON.parse(failed.output ?? "{}")).toMatchObject({ exitCode: 1, stderr: "missing file" });
+    expect(toRepositoryCommandExecution({ ...base, exitCode: 137, timedOut: true })).toMatchObject({
+      ok: false,
+      code: "command_timeout",
+      retryable: true,
+    });
   });
 
   it("allows read-only inspection and ordinary staging without approval", () => {

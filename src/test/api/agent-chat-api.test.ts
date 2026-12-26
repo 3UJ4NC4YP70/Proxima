@@ -8,7 +8,7 @@
  * Integration tests for Phase 10: Universal Autonomous Agent persistence &
  * resumable checkpoints inside POST /api/chat (real PGlite Postgres + fake AI).
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiProviderError } from "@/lib/ai/types";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import { readSse, replyText, req } from "./helpers";
@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   responses: [] as (string | Error)[],
   providerModes: [] as (string | undefined)[],
   requestModes: [] as (string | undefined)[],
+  requests: [] as { message?: string; system?: string }[],
   repository: {
     id: 1,
     name: "proxima",
@@ -53,8 +54,9 @@ vi.mock("@/lib/ai", async (importOriginal) => {
       return {
         id: "fake-agent",
         label: "Fake Agent AI",
-        async *stream(request: { mode?: string }) {
+        async *stream(request: { mode?: string; message?: string; system?: string }) {
           state.requestModes.push(request.mode);
+          state.requests.push({ message: request.message, system: request.system });
           const next = state.responses.shift();
           if (next instanceof Error) throw next;
           yield { type: "text" as const, text: next ?? "" };
@@ -86,8 +88,14 @@ beforeEach(async () => {
   state.responses = [];
   state.providerModes = [];
   state.requestModes = [];
+  state.requests = [];
   await tdb.prisma.conversation.deleteMany({ where: { userId } });
   await tdb.prisma.rateLimit.deleteMany();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
@@ -190,6 +198,31 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     const done = events3.find((e) => e.event === "done");
     expect(done).toBeDefined();
     expect((done?.data as { text: string }).text).toContain("sum is 20");
+  });
+
+  it("retries a failed agent action at the same checkpoint without stalling", async () => {
+    state.responses = [
+      '{"steps":["Compute ratio"]}',
+      '{"tool":"calculate","args":{"expression":"10 / 0"}}',
+      '{"tool":"calculate","args":{"expression":"10 / 2"}}',
+      "The corrected ratio is 5.",
+    ];
+
+    const first = await callChat({ message: "/agent Compute ratio" });
+    const firstEvents = await readSse(first);
+    const continuation = firstEvents.find((event) => event.event === "agent-continue");
+    expect(continuation?.data).toMatchObject({ completedSteps: 0, retry: true });
+    const conversationId = (continuation?.data as { conversationId: string }).conversationId;
+
+    const second = await callChat({
+      message: "/agent Compute ratio",
+      conversationId,
+      retry: true,
+      agentContinue: true,
+    });
+    const secondEvents = await readSse(second);
+    expect(secondEvents.find((event) => event.event === "done")).toBeDefined();
+    expect(replyText(secondEvents)).toContain("corrected ratio is 5");
   });
 
   it("rejects stale or forged agentContinue requests with 409 stale_checkpoint", async () => {
@@ -306,5 +339,189 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
       },
     });
     expect(state.responses).toHaveLength(0);
+  });
+
+  it("runs a direct shell command in real Linux and returns its output", async () => {
+    vi.stubEnv("VERCEL", "1");
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          result: {
+            command: "cat aayusha.js",
+            cwd: "/workspace",
+            stdout: "export const name = 'Aayusha';",
+            stderr: "",
+            exitCode: 0,
+            durationMs: 12,
+            timedOut: false,
+            truncated: false,
+            source: "real-linux",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await callChat({ message: "/cmd cat aayusha.js" });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const text = replyText(events);
+    expect(text).toContain("real-linux");
+    expect(text).toContain("Aayusha");
+    expect(events.find((event) => event.event === "done")).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(url)).toContain("/api/cloud-sandbox/command");
+    expect(JSON.parse(String(init.body))).toMatchObject({ command: "cat aayusha.js" });
+  });
+
+  it("does not replace a real shell failure with simulated output", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { message: "sandbox unavailable" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const res = await callChat({ message: "/cmd cat aayusha.js" });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    expect(events.find((event) => event.event === "error")?.data).toMatchObject({
+      code: "sandbox_failed",
+      retryable: true,
+    });
+    expect(replyText(events)).not.toContain("proxima-terminal");
+  });
+
+  it("rejects a simulated bridge result instead of relabeling it as real Linux", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            result: {
+              command: "pwd",
+              cwd: "/workspace",
+              stdout: "simulated",
+              stderr: "",
+              exitCode: 0,
+              durationMs: 1,
+              source: "virtual",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    const res = await callChat({ message: "/cmd pwd" });
+    const events = await readSse(res);
+    expect(events.find((event) => event.event === "error")?.data).toMatchObject({ code: "sandbox_failed" });
+    expect(replyText(events)).not.toContain("proxima-terminal");
+  });
+
+  it("feeds a real AI-generated command result into the next model round", async () => {
+    vi.stubEnv("VERCEL", "1");
+    state.responses = [
+      "<proxima_cmd>cat aayusha.js</proxima_cmd>",
+      "The file was read successfully.",
+    ];
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          result: {
+            command: "cat aayusha.js",
+            cwd: "/workspace",
+            stdout: "export const name = 'Aayusha';",
+            stderr: "",
+            exitCode: 0,
+            durationMs: 9,
+            timedOut: false,
+            truncated: false,
+            source: "real-linux",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const conversation = await tdb.prisma.conversation.create({
+      data: {
+        userId,
+        title: "Aayusha file",
+        messages: {
+          create: [
+            { role: "user", content: "Create aayusha.js" },
+            {
+              role: "assistant",
+              content: "```js aayusha.js\nexport const name = 'Aayusha';\n```",
+            },
+          ],
+        },
+      },
+    });
+
+    const res = await callChat({
+      message: "Read aayusha.js",
+      agentMode: true,
+      conversationId: conversation.id,
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    expect(events.find((event) => event.event === "done")).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(JSON.parse(String(init.body)).files).toEqual([
+      { path: "aayusha.js", content: "export const name = 'Aayusha';" },
+    ]);
+    expect(state.requests).toHaveLength(2);
+    expect(state.requests[1]?.message).toContain("Real Linux shell execution results");
+    expect(state.requests[1]?.message).toContain("source: REAL LINUX");
+    expect(state.requests[1]?.message).toContain("outcome: success");
+    expect(state.requests[1]?.message).toContain("Aayusha");
+  });
+
+  it("does not simulate a signed-in temporary direct command", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { message: "not configured" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const res = await callChat({ message: "/cmd pwd", temporary: true });
+    const events = await readSse(res);
+    expect(events.find((event) => event.event === "error")?.data).toMatchObject({ code: "sandbox_failed" });
+    expect(replyText(events)).not.toContain("proxima-terminal");
+  });
+
+  it("does not simulate a signed-in direct command when no persistent provider is configured", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { message: "not configured" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const res = await callChat({ message: "/cmd cat aayusha.js" });
+    const events = await readSse(res);
+    expect(events.find((event) => event.event === "error")?.data).toMatchObject({
+      code: "sandbox_failed",
+    });
+    expect(replyText(events)).not.toContain("proxima-terminal");
   });
 });

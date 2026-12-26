@@ -20,6 +20,9 @@ type TerminalCardPayload = {
   stdout?: string;
   stderr?: string;
   expanded?: boolean;
+  source?: "real-linux" | "virtual";
+  timedOut?: boolean;
+  truncated?: boolean;
 };
 
 /**
@@ -49,7 +52,9 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
     ) : null;
   }
 
-  const ok = (payload.exitCode ?? 0) === 0;
+  const ok = !payload.timedOut && (payload.exitCode ?? 0) === 0;
+  const sourceLabel =
+    payload.source === "real-linux" ? "REAL LINUX" : payload.source === "virtual" ? "SIMULATED" : "COMMAND";
   const outputText = [payload.stdout, payload.stderr ? `[stderr]\n${payload.stderr}` : ""]
     .filter(Boolean)
     .join("\n\n");
@@ -81,11 +86,24 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
         </code>
         <span
           className={cn(
+            "hidden shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold sm:inline",
+            payload.source === "real-linux"
+              ? "bg-emerald-500/15 text-emerald-500"
+              : payload.source === "virtual"
+                ? "bg-amber-500/15 text-amber-500"
+                : "bg-white/10 text-subtle",
+          )}
+          title={payload.source === "virtual" ? "Browser-simulated command output" : "Command execution source"}
+        >
+          {sourceLabel}
+        </span>
+        <span
+          className={cn(
             "shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold",
             ok ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500",
           )}
         >
-          {ok ? "✓" : `exit ${payload.exitCode}`}
+          {payload.timedOut ? "timeout" : ok ? "✓" : `exit ${payload.exitCode}`}
         </span>
         {typeof payload.durationMs === "number" && (
           <span className="hidden shrink-0 font-mono text-[10px] text-subtle sm:inline">
@@ -134,9 +152,16 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
         ) : null}
         {!payload.stdout && !payload.stderr && (
           <p className="text-[11px] text-subtle italic">
-            {ok ? "(completed with no output)" : `(exited with code ${payload.exitCode})`}
+            {payload.timedOut
+              ? "(command timed out)"
+              : ok
+                ? "(completed with no output)"
+                : `(exited with code ${payload.exitCode})`}
           </p>
         )}
+        {payload.truncated ? (
+          <p className="mt-2 text-[10px] text-amber-500">Output was truncated; run a narrower command for the rest.</p>
+        ) : null}
       </div>
     </details>
   );

@@ -213,7 +213,8 @@ export function useChat({
           retry: retryOf ? true : undefined,
           agentMode: agentMode || undefined,
           agentContinue: approvedStepId ? true : undefined,
-          githubRepository: githubRepository ? { fullName: githubRepository.fullName } : undefined,
+          githubRepository:
+            agentMode && githubRepository ? { fullName: githubRepository.fullName } : undefined,
           approvedStepId,
           showReasoning,
           mode: answerMode,

@@ -210,6 +210,9 @@ export const POST = withApi(async (request: Request) => {
     }
   }
 
+  if (input.githubRepository && input.agentMode !== true) {
+    throw apiErrors.badRequest("Turn on Agent mode before selecting a GitHub repository.");
+  }
   if (temporary && input.githubRepository) {
     throw apiErrors.badRequest("Repository workspaces require a saved, signed-in chat.");
   }
@@ -719,6 +722,10 @@ export const POST = withApi(async (request: Request) => {
             );
           }
         } else if (runAgentLoop) {
+          // Repository tasks make several structured planning/tool calls. Use
+          // the full model for those calls instead of the compact Fast model;
+          // ordinary Fast chat keeps its existing low-latency path.
+          const agentProvider = selectedGithubRepository ? getAiProvider("thinking") : provider;
           const registry =
             repositoryMode && selectedGithubRepository && userId
               ? (await import("@/lib/ai/agent/github-repository")).createGithubRepositoryToolRegistry(
@@ -734,7 +741,7 @@ export const POST = withApi(async (request: Request) => {
             signal,
             history,
             showReasoning: false,
-            mode: answerMode,
+            mode: selectedGithubRepository ? "thinking" : answerMode,
             images: providerPictures,
             system: agentSystem,
           };
@@ -742,7 +749,7 @@ export const POST = withApi(async (request: Request) => {
           if (!agentCheckpoint) {
             receivedAny = true;
             sse.send("status", { state: "thinking", message: "Planning task steps…" });
-            const steps = await planAgentSteps(provider, agentRequest, registry);
+            const steps = await planAgentSteps(agentProvider, agentRequest, registry);
             agentCheckpoint = createAgentCheckpoint(
               stripAgentPrefix(input.message),
               steps,
@@ -778,7 +785,7 @@ export const POST = withApi(async (request: Request) => {
               registry,
               ctx: { userId: userId ?? "guest", signal },
               resolveAction: (step, cp) =>
-                resolveAgentAction(provider, agentRequest, step, cp, registry),
+                resolveAgentAction(agentProvider, agentRequest, step, cp, registry),
               approvedStepId: input.approvedStepId,
             });
 
@@ -855,7 +862,7 @@ export const POST = withApi(async (request: Request) => {
           }
 
           sse.send("status", { state: "thinking", message: "Verifying & summarizing final answer…" });
-          const summary = await synthesizeAgentAnswer(provider, agentRequest, agentCheckpoint);
+          const summary = await synthesizeAgentAnswer(agentProvider, agentRequest, agentCheckpoint);
           const finalSegment = raw ? `\n${summary}` : summary;
           raw += finalSegment;
           sentText = raw;

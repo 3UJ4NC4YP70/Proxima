@@ -189,6 +189,11 @@ function ChatScreen({
   const [listenSignal, setListenSignal] = useState(0);
   const [agentMode, setAgentMode] = useState(false);
   const [githubRepository, setGithubRepository] = useState<GithubRepository | null>(null);
+  const changeAgentMode = useCallback((enabled: boolean) => {
+    setAgentMode(enabled);
+    // A repository selection is meaningful only while Agent mode is active.
+    if (!enabled) setGithubRepository(null);
+  }, []);
 
   const chat = useChat({
     initialSessions,
@@ -597,7 +602,7 @@ function ChatScreen({
         label: agentMode ? "Turn off autonomous agent mode" : "Turn on autonomous agent mode",
         icon: <Sparkle weight={agentMode ? "fill" : "bold"} className="size-4" />,
         keywords: "agent autonomous multi-step tools plan verify",
-        run: () => setAgentMode((v) => !v),
+        run: () => changeAgentMode(!agentMode),
       },
       {
         id: "image",
@@ -643,6 +648,7 @@ function ChatScreen({
     ],
     [
       agentMode,
+      changeAgentMode,
       copyLastReply,
       desktopCollapsed,
       newChat,
@@ -836,11 +842,13 @@ function ChatScreen({
             </m.div>
           </AnimatePresence>
 
-          <GithubRepositoryPicker
-            value={githubRepository}
-            onChange={setGithubRepository}
-            disabled={chat.isStreaming}
-          />
+          {agentMode && (
+            <GithubRepositoryPicker
+              value={githubRepository}
+              onChange={setGithubRepository}
+              disabled={chat.isStreaming}
+            />
+          )}
 
           <Composer
             onSend={send}
@@ -855,7 +863,7 @@ function ChatScreen({
             mode={mode}
             onModeChange={setMode}
             agentMode={agentMode}
-            onAgentModeChange={setAgentMode}
+            onAgentModeChange={changeAgentMode}
             voice={composerVoice}
             onVoiceInputChange={setSpeechInput}
           />

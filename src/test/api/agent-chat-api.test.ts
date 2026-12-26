@@ -526,6 +526,32 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     expect(replyText(events)).not.toContain("proxima-terminal");
   });
 
+  it("reports a missing durable shell without mislabeling it as an AI response", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+    vi.stubEnv("VERCEL_TOKEN", "");
+    vi.stubEnv("VERCEL_TEAM_ID", "");
+    vi.stubEnv("VERCEL_ORG_ID", "");
+    vi.stubEnv("VERCEL_PROJECT_ID", "");
+    vi.stubEnv("PROXIMA_LOCAL_SHELL", "");
+    vi.stubEnv("PROXIMA_REAL_SHELL_PROVIDER", "");
+    vi.stubEnv("SANDBOX_API_URL", "");
+    vi.stubEnv("SANDBOX_API_SECRET", "");
+
+    const res = await callChat({ message: "run ls", agentMode: true });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const error = events.find((event) => event.event === "error")?.data as {
+      code?: string;
+      message?: string;
+      retryable?: boolean;
+    };
+    expect(error).toMatchObject({ code: "sandbox_not_configured", retryable: false });
+    expect(error?.message).toContain("No durable real Linux shell is configured");
+    expect(error?.message).not.toContain("unexpected answer");
+    expect(state.requests).toHaveLength(0);
+  });
+
   it("surfaces redacted root-cause detail when a repository tool fails", async () => {
     vi.stubEnv("AUTH_SECRET", "test-secret");
     vi.stubGlobal(

@@ -19,7 +19,7 @@ import type {
 type RemoteError = { error?: { message?: string } };
 
 export class RemoteSandboxProvider implements CloudSandboxProvider {
-  readonly id = "vercel" as const;
+  readonly id = "proxima-linux-real-shell" as const;
 
   constructor(private readonly config: RemoteSandboxConfig) {}
 
@@ -75,7 +75,7 @@ export class RemoteSandboxProvider implements CloudSandboxProvider {
 }
 
 class RemoteSandboxHandle implements CloudSandboxHandle {
-  readonly provider = "vercel" as const;
+  readonly provider = "proxima-linux-real-shell" as const;
   readonly status = "remote";
 
   constructor(

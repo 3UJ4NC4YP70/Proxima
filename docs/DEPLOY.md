@@ -249,42 +249,29 @@ The real cloud-workspace adapter is server-only and currently exposes one narrow
 `POST /api/cloud-sandbox/command`. The existing `/sandbox` browser demo remains simulated until the real
 execution proof passes and the agent tools are connected.
 
-PROXIMA supports three server-side providers. `SANDBOXAPI_KEY` selects SandboxAPI first; otherwise
-`SANDBOX_API_URL` plus `SANDBOX_API_SECRET` select the separate service; otherwise PROXIMA uses Vercel
-directly. Partial remote configuration is rejected.
+PROXIMA uses its own `ProximaLinuxRealShell` engine. On a dedicated Linux host or in Docker, enable the
+in-process provider with `PROXIMA_LOCAL_SHELL=true`. For a Vercel deployment, run the same engine as
+`Shell/ProximaLinuxRealShell/server.mjs` on a persistent Linux host or Docker container and connect it
+with `SANDBOX_API_URL` plus `SANDBOX_API_SECRET`. Partial remote configuration is rejected.
 
-### SandboxAPI
+### Proxima's own remote Linux shell
 
-Create a Direct key in the [SandboxAPI dashboard](https://sandboxapi.dev/docs/), then set this
-server-only value in the PROXIMA Vercel project and redeploy:
-
-```env
-SANDBOXAPI_KEY="sbx_..."
-```
-
-PROXIMA calls `https://api.sandboxapi.dev/v1/execute` with the bearer key. Normal commands are translated
-into safe Bash source and run as one-shot gVisor executions, so files do not persist between ordinary
-commands. The genuine proof uses short-lived SandboxAPI sessions to verify file upload, command-created
-files, and byte-for-byte download. Never expose the key in a `NEXT_PUBLIC_*` variable.
-
-### Separate Docker sandbox API
-
-The current `proxima-sandbox-api` repository is a Docker-based service. It cannot run on Vercel
-Functions because it mounts `/var/run/docker.sock`. Deploy it on a Docker host behind HTTPS, then set
-these server-only values in the PROXIMA Vercel project and redeploy:
+The own-shell server is not a hosted execution service. Deploy `server.mjs` on a Docker host or Linux
+VPS behind HTTPS, then set these server-only values in the PROXIMA project and redeploy:
 
 ```env
-SANDBOX_API_URL="https://sandbox.example.com"
+SANDBOX_API_URL="https://your-shell-host.example"
 SANDBOX_API_SECRET="the-same-long-random-secret-used-by-the-api"
 ```
 
-The API must be reachable from PROXIMA's server and protected by the shared bearer secret. Do not expose
-it as a public unauthenticated API or put the secret in a `NEXT_PUBLIC_*` variable. The Docker socket is
-root-equivalent access to the host, so restrict network ingress and patch the service.
+The server must be reachable from PROXIMA and protected by the shared bearer secret. Do not expose it as
+a public unauthenticated API or put the secret in a `NEXT_PUBLIC_*` variable. Workspaces and files are
+persistent on that Linux host; commands run as real Bash with the isolation described in
+`Shell/ProximaLinuxRealShell/README.md`.
 
 ### Direct Vercel Sandbox fallback
 
-If the separate API is not configured, link the PROXIMA project and pull OIDC credentials:
+If the own-shell server is not configured, link the PROXIMA project and pull OIDC credentials:
 
 ```bash
 npx vercel link
@@ -303,16 +290,17 @@ npm run sandbox:proof
 ```
 
 On Vercel, sign in and open `/sandbox/proof`, then tap **Run cloud sandbox proof**. The proof uses the
-same configured provider as command execution. SandboxAPI uses one-shot runtime checks plus a temporary
-session for file CRUD; the separate Docker API uses its normal create, execute, file, and delete routes
-and does not need a `/api/proof` endpoint.
+same configured provider as command execution. Proxima's own remote shell uses its normal create,
+execute, file, and delete routes and does not need a `/api/proof` endpoint.
 
 Success prints `CLOUD_SANDBOX_PROOF=...` with Linux, Bash/Node/npm/Python versions, real stdout, stderr,
 exit code 7, and two file read-backs with SHA-256 hashes. Missing credentials must fail with
-`CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`; a mocked or local process is not proof.
+`CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`. A mocked result or local-process proof is not deployed-cloud proof.
+A direct Vercel proof verifies only the Vercel fallback, not Proxima's own-shell deployment; verify the
+own-shell host's authenticated HTTPS execution and persistent files separately.
 
 See [`PROXIMA_AGENT_IMPLEMENTATION.md`](./PROXIMA_AGENT_IMPLEMENTATION.md) for the architecture, security
-model, phase plan, and the gate that must pass before agent integration.
+model, and provider verification requirements.
 
 ---
 

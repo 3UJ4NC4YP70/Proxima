@@ -65,14 +65,9 @@ export function isLocalRealShellEnabled(
     return !["1", "true"].includes(cleanEnv(env.VERCEL).toLowerCase());
   }
 
-  // `next dev` and the local proof command should work without a provider
-  // configuration file. Do not implicitly enable this in tests or production;
-  // those environments must choose an isolated worker or Vercel Sandbox.
-  if (env === process.env) {
-    const nodeEnv = cleanEnv(env.NODE_ENV).toLowerCase();
-    const vercel = ["1", "true"].includes(cleanEnv(env.VERCEL).toLowerCase());
-    if (!vercel && nodeEnv !== "production" && nodeEnv !== "test") return true;
-  }
+  // Local execution must be an explicit choice. In particular, CI and proof
+  // commands must never silently substitute the host process for the configured
+  // remote own-shell server or the direct Vercel fallback.
   return false;
 }
 

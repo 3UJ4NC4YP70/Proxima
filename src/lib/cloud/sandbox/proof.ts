@@ -7,7 +7,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { getRemoteSandboxConfig, getSandboxApiConfig, resolveVercelSandboxCredentials } from "./config";
+import { getRemoteSandboxConfig, resolveVercelSandboxCredentials } from "./config";
 import { SandboxProofError } from "./errors";
 import type {
   CloudSandboxHandle,
@@ -178,13 +178,13 @@ export async function proveVercelSandbox(options: { signal?: AbortSignal } = {})
 
 /** Proof for the provider PROXIMA will actually use in this environment. */
 export async function proveConfiguredSandbox(options: { signal?: AbortSignal } = {}): Promise<SandboxProof> {
-  const sandboxApi = getSandboxApiConfig();
-  if (sandboxApi) {
-    const [{ SandboxApiClient, SandboxApiProvider }, { proveSandboxApi }] = await Promise.all([
-      import("./sandboxapi"),
-      import("./sandboxapi-proof"),
-    ]);
-    return proveSandboxApi(new SandboxApiProvider(new SandboxApiClient(sandboxApi)), options);
+  const { getLocalRealShellConfig } = await import("../../../../Shell/ProximaLinuxRealShell/index");
+  const local = getLocalRealShellConfig();
+  if (local) {
+    const { ProximaLinuxRealShellProvider } = await import(
+      "../../../../Shell/ProximaLinuxRealShell/index"
+    );
+    return proveSandbox(new ProximaLinuxRealShellProvider(local), options);
   }
 
   const remote = getRemoteSandboxConfig();

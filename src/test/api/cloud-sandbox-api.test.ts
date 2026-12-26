@@ -300,7 +300,7 @@ describe("internal chat-command bridge", () => {
   const token = (userId: string) => chatCommandToken(userId);
 
   beforeEach(async () => {
-    // The chat bridge requires durable workspaces, not SandboxAPI one-shot mode.
+    // The chat bridge requires durable workspaces in Proxima's real Linux shell.
     vi.stubEnv("VERCEL", "1");
     await tdb.prisma.rateLimit.deleteMany();
   });

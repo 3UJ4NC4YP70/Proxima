@@ -29,7 +29,7 @@ describe("separate sandbox API provider", () => {
       truncated: false,
     };
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ provider: "vercel", result }), {
+      new Response(JSON.stringify({ provider: "proxima-linux-real-shell", result }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),

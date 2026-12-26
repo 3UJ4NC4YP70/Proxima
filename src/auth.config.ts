@@ -33,7 +33,13 @@ export function isProtectedPath(pathname: string): boolean {
 
 export const authConfig = {
   // Each provider reads AUTH_<ID>_ID + AUTH_<ID>_SECRET from the environment.
-  providers: [Google, GitHub],
+  providers: [
+    Google,
+    // Reuse an existing PROXIMA user when GitHub returns the same email instead
+    // of rejecting the sign-in as OAuthAccountNotLinked. Keep this opt-in
+    // limited to GitHub; other providers retain Auth.js's default protection.
+    GitHub({ allowDangerousEmailAccountLinking: true }),
+  ],
   pages: {
     signIn: "/login",
     error: "/login", // errors show nicely on our own login page

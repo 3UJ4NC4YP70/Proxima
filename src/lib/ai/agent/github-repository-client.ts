@@ -95,11 +95,13 @@ export function createRemoteGithubRepositoryToolRegistry(
     }
     const result = parsed.data.result;
     if (!result.ok) {
-      throw bridgeError(
-        (result.error || "Repository tool execution failed.").slice(0, 1_000),
-        result.code ?? "repository_tool_failed",
-        result.retryable ?? true,
-      );
+      return {
+        output: result.output || result.error || "Repository tool execution failed.",
+        ok: false,
+        error: (result.error || "Repository tool execution failed.").slice(0, 1_000),
+        code: result.code ?? "repository_tool_failed",
+        retryable: result.retryable ?? true,
+      };
     }
     return result.output;
   });

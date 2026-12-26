@@ -20,6 +20,9 @@ export type ExecutedCommandRun = {
   stderr: string;
   exitCode: number;
   durationMs: number;
+  timedOut?: boolean;
+  truncated?: boolean;
+  source?: "real-linux" | "virtual";
 };
 
 export type TerminalCardPayload = {
@@ -30,6 +33,9 @@ export type TerminalCardPayload = {
   stdout: string;
   stderr: string;
   expanded?: boolean;
+  timedOut?: boolean;
+  truncated?: boolean;
+  source?: "real-linux" | "virtual";
 };
 
 const SLASH_CMD_RE = /^\/(?:cmd|sh|terminal|shell|exec)\s+([\s\S]+)$/i;
@@ -299,6 +305,7 @@ export async function executeChatCommandsWithState(
       stderr: res.stderr,
       exitCode: res.exitCode,
       durationMs,
+      source: "virtual",
     };
     runs.push(run);
     options?.onCommandFinish?.(run, i, commands.length);
@@ -341,6 +348,9 @@ export function formatTerminalToolBlock(
     durationMs: run.durationMs,
     stdout: truncateText(run.stdout, MAX_CARD_OUTPUT_CHARS),
     stderr: truncateText(run.stderr, MAX_CARD_OUTPUT_CHARS),
+    ...(run.timedOut !== undefined ? { timedOut: run.timedOut } : {}),
+    ...(run.truncated !== undefined ? { truncated: run.truncated } : {}),
+    ...(run.source ? { source: run.source } : {}),
     ...(options?.expanded ? { expanded: true } : {}),
   };
   // Prevent accidental fence breakage if output contains triple backticks.
@@ -352,12 +362,15 @@ export function formatTerminalToolBlock(
 export function formatToolObservationForModel(runs: readonly ExecutedCommandRun[]): string {
   return runs
     .map((run) => {
+      const outcome = run.timedOut ? "timeout" : run.exitCode === 0 ? "success" : "failed";
+      const executionSource = run.source === "real-linux" ? "REAL LINUX" : run.source === "virtual" ? "SIMULATED" : "COMMAND";
       const parts = [
-        `$ ${run.command}   (cwd: ${run.cwd}, exit: ${run.exitCode}, ${run.durationMs}ms)`,
+        `$ ${run.command}   (source: ${executionSource}, cwd: ${run.cwd}, exit: ${run.exitCode}, outcome: ${outcome}, ${run.durationMs}ms)`,
       ];
       if (run.stdout) parts.push(`STDOUT:\n${truncateText(run.stdout, MAX_MODEL_OUTPUT_CHARS)}`);
       if (run.stderr) parts.push(`STDERR:\n${truncateText(run.stderr, MAX_MODEL_OUTPUT_CHARS)}`);
       if (!run.stdout && !run.stderr) parts.push("(no output)");
+      if (run.truncated) parts.push("(output was truncated; use a narrower command if more output is needed)");
       return parts.join("\n");
     })
     .join("\n\n---\n\n");

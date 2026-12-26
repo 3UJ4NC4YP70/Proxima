@@ -116,6 +116,26 @@ export function isCloudSandboxConfigured(env: Record<string, string | undefined>
   }
 }
 
+/**
+ * Whether a durable Linux workspace is available. SandboxAPI one-shot mode is
+ * intentionally excluded: it can execute bash, but cannot preserve files.
+ */
+export function isPersistentCloudSandboxConfigured(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  try {
+    resolveVercelSandboxCredentials(env);
+    return true;
+  } catch (error) {
+    if (!(error instanceof SandboxNotConfiguredError)) return false;
+    try {
+      return Boolean(getRemoteSandboxConfig(env));
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function sandboxConfigurationResponse(error: unknown): ApiError {
   if (error instanceof SandboxNotConfiguredError) {
     return new ApiError(503, "sandbox_not_configured", error.message, { "Retry-After": "60" });

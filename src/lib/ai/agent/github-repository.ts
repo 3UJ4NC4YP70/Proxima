@@ -18,7 +18,7 @@ import {
   type RepositoryCommand,
   type RepositoryToolName,
 } from "./github-repository-contract";
-import type { AgentToolContext } from "./types";
+import type { AgentToolContext, AgentToolExecution } from "./types";
 import { createDefaultToolRegistry, type AgentToolRegistry } from "./tools";
 
 async function commandWorkspace(
@@ -29,11 +29,27 @@ async function commandWorkspace(
   return ensureGithubRepositoryWorkspace(ctx.userId, repository, ctx.signal);
 }
 
+export function toRepositoryCommandExecution(result: SandboxCommandResult): AgentToolExecution {
+  const output = formatGithubCommandResult(result);
+  if (result.exitCode === 0 && !result.timedOut) return { output, ok: true };
+  const detail = (result.stderr.trim() || result.stdout.trim() || "no output").slice(0, 1_000);
+  return {
+    output,
+    ok: false,
+    error: result.timedOut
+      ? `Command timed out: ${detail}`
+      : `Command failed with exit code ${result.exitCode}: ${detail}`,
+    code: result.timedOut ? "command_timeout" : "command_failed",
+    // Let the planner re-read the failure and choose a corrected action.
+    retryable: true,
+  };
+}
+
 async function runRepositoryCommand(
   input: RepositoryCommand,
   ctx: AgentToolContext,
   repository: GithubRepositoryReference,
-): Promise<string> {
+): Promise<AgentToolExecution> {
   assertCommandAllowed(input, repository);
   const workspace = await commandWorkspace(ctx, repository);
   const cwd = await assertGithubRepositoryPath(workspace, input.cwd ?? ".", { allowRoot: true }, ctx.signal);
@@ -55,7 +71,7 @@ async function runRepositoryCommand(
       signal: ctx.signal,
     });
   }
-  return formatGithubCommandResult(result);
+  return toRepositoryCommandExecution(result);
 }
 
 /** Execute one already-validated tool inside the SDK-backed repository module. */
@@ -64,7 +80,7 @@ async function executeLocalRepositoryTool(
   toolName: RepositoryToolName,
   args: unknown,
   ctx: AgentToolContext,
-): Promise<string> {
+): Promise<string | AgentToolExecution> {
   switch (toolName) {
     case "repository_status": {
       const workspace = await commandWorkspace(ctx, repository);

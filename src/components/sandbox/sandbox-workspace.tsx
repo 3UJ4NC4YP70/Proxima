@@ -35,13 +35,10 @@ import {
   type GeneratedFile,
 } from "@/lib/chat/client/code-bundle";
 import { cn } from "@/lib/cn";
-import { browserSandboxedJsEvaluator } from "@/lib/sandbox/browser-js-runner";
 import {
-  createCommandPromptState,
-  executeCommandLine,
-  formatPromptCwd,
-  type CommandPromptState,
-} from "@/lib/sandbox/command-prompt";
+  executeRealShellCommand,
+  RealShellError,
+} from "@/lib/sandbox/real-shell";
 import { loadSandboxProject, saveSandboxProject } from "@/lib/sandbox/storage";
 import { site } from "@/lib/site";
 
@@ -70,8 +67,9 @@ type TerminalEntry = {
 
 /** Shell-style prompt path: `/workspace/src` → `~/src` (like a real bash prompt). */
 function shellCwd(cwd: string): string {
-  const full = formatPromptCwd(cwd);
-  return full === "/workspace" ? "~" : `~${full.slice("/workspace".length)}`;
+  if (cwd === "/workspace") return "~";
+  if (cwd.startsWith("/workspace/")) return `~${cwd.slice("/workspace".length)}`;
+  return cwd || "/workspace";
 }
 
 function inferLanguage(path: string): string {
@@ -123,17 +121,23 @@ export function SandboxWorkspace() {
   const [terminalCopied, setTerminalCopied] = useState(false);
   const [zipping, setZipping] = useState(false);
 
-  // Terminal state
-  const [promptState, setPromptState] = useState<CommandPromptState>(() =>
-    createCommandPromptState(initialProject.files),
-  );
+  // Terminal state. The editor preview stays local; the terminal is a real,
+  // authenticated Linux shell and never falls back to browser simulation.
+  const [shellCwdPath, setShellCwdPath] = useState("/workspace");
   const [cmdInput, setCmdInput] = useState("");
   const [cmdRunning, setCmdRunning] = useState(false);
+  const [terminalHistory, setTerminalHistory] = useState<string[]>([]);
   const [historyCursor, setHistoryCursor] = useState<number>(-1);
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([
-    { id: 1, kind: "system", text: `Proxima sandbox session — ${site.shortName.toLowerCase()} workspace mounted. Type \`help\` for commands.` },
+    {
+      id: 1,
+      kind: "system",
+      text: "Proxima real Linux shell — persistent /workspace. Commands use actual stdout, stderr, and exit status; no browser simulation is used.",
+    },
   ]);
 
+  const syncedFilesRef = useRef<Map<string, string>>(new Map());
+  const cmdRunningRef = useRef(false);
   const entrySeq = useRef(2);
   const logSeq = useRef(1);
   const runCounterRef = useRef(1);
@@ -290,72 +294,62 @@ export function SandboxWorkspace() {
   const runTerminalCommand = useCallback(
     async (rawCommand: string) => {
       const command = rawCommand.trim();
-      if (!command || cmdRunning) return;
+      if (!command || cmdRunningRef.current) return;
 
-      const promptLabel = `proxima@sandbox:${shellCwd(promptState.cwd)}$`;
+      const promptLabel = `proxima@sandbox:${shellCwd(shellCwdPath)}$`;
+      cmdRunningRef.current = true;
       setCmdInput("");
       setHistoryCursor(-1);
       setCmdRunning(true);
+      setTerminalHistory((prev) => [...prev, command].slice(-100));
 
       setTerminalEntries((prev) => [
         ...prev.slice(-240),
         { id: entrySeq.current++, kind: "cmd", prompt: promptLabel, text: command },
       ]);
 
-      const startedAt = performance.now();
       try {
-        const latestState: CommandPromptState = {
-          ...promptState,
-          files: files.map((f) => ({ ...f })),
-        };
-        const result = await executeCommandLine(command, latestState, browserSandboxedJsEvaluator);
-        const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
-        setPromptState(result.state);
+        const executed = await executeRealShellCommand({
+          command,
+          cwd: shellCwdPath,
+          files: files.map(({ path, content }) => ({ path, content })),
+          syncedFiles: syncedFilesRef.current,
+        });
+        syncedFilesRef.current = executed.syncedFiles;
+        const result = executed.result;
+        setShellCwdPath(result.cwd);
 
-        if (result.filesChanged) {
-          setFiles(result.state.files);
-          if (!result.state.files.some((f) => f.path === activePath)) {
-            const firstVisible = result.state.files.find((f) => !f.path.endsWith(".gitkeep"));
-            if (firstVisible) setActivePath(firstVisible.path);
-          }
+        const added: TerminalEntry[] = [];
+        if (result.stdout) {
+          added.push({ id: entrySeq.current++, kind: "stdout", text: result.stdout });
         }
-
-        if (result.clearScreen) {
-          setTerminalEntries([]);
-        } else {
-          const added: TerminalEntry[] = [];
-          if (result.stdout) {
-            added.push({ id: entrySeq.current++, kind: "stdout", text: result.stdout });
-          }
-          if (result.stderr) {
-            added.push({ id: entrySeq.current++, kind: "stderr", text: result.stderr });
-          }
-          added.push({
-            id: entrySeq.current++,
-            kind: "exit",
-            text: `exit ${result.exitCode} · ${durationMs}ms`,
-            exitCode: result.exitCode,
-            durationMs,
-          });
-          setTerminalEntries((prev) => [...prev.slice(-240), ...added]);
+        if (result.stderr) {
+          added.push({ id: entrySeq.current++, kind: "stderr", text: result.stderr });
         }
-
-        if (result.triggerRunPreview) {
-          const nextRun = runCounterRef.current + 1;
-          runCounterRef.current = nextRun;
-          setConsoleLogs([]);
-          setCompiledFiles(result.state.files);
-          setRunCounter(nextRun);
-        }
-        if (result.triggerDownloadZip) {
-          void handleDownloadZip();
-        }
+        added.push({
+          id: entrySeq.current++,
+          kind: "exit",
+          text: `exit ${result.exitCode} · ${result.durationMs}ms${result.timedOut ? " · timed out" : ""}${result.truncated ? " · output truncated" : ""}`,
+          exitCode: result.exitCode,
+          durationMs: result.durationMs,
+        });
+        setTerminalEntries((prev) => [...prev.slice(-240), ...added]);
+      } catch (error) {
+        const message =
+          error instanceof RealShellError
+            ? error.message
+            : "The real Linux shell could not complete that command. No simulated output was used.";
+        setTerminalEntries((prev) => [
+          ...prev.slice(-240),
+          { id: entrySeq.current++, kind: "stderr", text: message },
+        ]);
       } finally {
+        cmdRunningRef.current = false;
         setCmdRunning(false);
         window.requestAnimationFrame(() => cmdInputRef.current?.focus());
       }
     },
-    [activePath, cmdRunning, files, handleDownloadZip, promptState],
+    [files, shellCwdPath],
   );
 
   const handleTerminalKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -366,22 +360,22 @@ export function SandboxWorkspace() {
     }
     if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (promptState.history.length === 0) return;
-      const nextIdx = historyCursor < 0 ? promptState.history.length - 1 : Math.max(0, historyCursor - 1);
+      if (terminalHistory.length === 0) return;
+      const nextIdx = historyCursor < 0 ? terminalHistory.length - 1 : Math.max(0, historyCursor - 1);
       setHistoryCursor(nextIdx);
-      setCmdInput(promptState.history[nextIdx] ?? "");
+      setCmdInput(terminalHistory[nextIdx] ?? "");
       return;
     }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       if (historyCursor < 0) return;
       const nextIdx = historyCursor + 1;
-      if (nextIdx >= promptState.history.length) {
+      if (nextIdx >= terminalHistory.length) {
         setHistoryCursor(-1);
         setCmdInput("");
       } else {
         setHistoryCursor(nextIdx);
-        setCmdInput(promptState.history[nextIdx] ?? "");
+        setCmdInput(terminalHistory[nextIdx] ?? "");
       }
       return;
     }
@@ -772,7 +766,7 @@ export function SandboxWorkspace() {
           <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#0b0b0d] px-3.5 py-2 font-mono text-xs">
             <span className="shrink-0 whitespace-nowrap">
               <span className="font-semibold text-emerald-400">proxima@sandbox</span>
-              <span className="text-sky-400">:{shellCwd(promptState.cwd)}</span>
+              <span className="text-sky-400">:{shellCwd(shellCwdPath)}</span>
               <span className="text-neutral-400">$</span>
             </span>
             <span className="relative flex min-w-0 flex-1 items-center">

@@ -97,6 +97,14 @@ export type AgentToolContext = {
   approvedStepId?: string;
 };
 
+export type AgentToolExecution = {
+  output: string;
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  retryable?: boolean;
+};
+
 export type AgentToolDefinition<TInput = Record<string, unknown>> = {
   name: string;
   description: string;
@@ -106,5 +114,8 @@ export type AgentToolDefinition<TInput = Record<string, unknown>> = {
   /** Argument-dependent approval for commands that are safe in some forms and destructive in others. */
   requiresApprovalFor?: (args: TInput) => boolean;
   schema: z.ZodType<TInput>;
-  execute: (args: TInput, ctx: AgentToolContext) => Promise<string> | string;
+  execute: (
+    args: TInput,
+    ctx: AgentToolContext,
+  ) => Promise<string | AgentToolExecution> | string | AgentToolExecution;
 };

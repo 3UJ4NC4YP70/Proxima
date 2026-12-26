@@ -16,6 +16,9 @@ export type GithubRepository = {
   updatedAt: string | null;
 };
 
+/** The only repository field needed to bind an isolated workspace operation. */
+export type GithubRepositoryReference = Pick<GithubRepository, "fullName">;
+
 /** Browser-safe connection state; credentials stay on the server. */
 export type GithubConnectorStatus = {
   configured: boolean;

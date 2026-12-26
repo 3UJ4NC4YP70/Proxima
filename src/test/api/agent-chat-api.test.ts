@@ -246,6 +246,53 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     expect(state.requestModes).toEqual(["thinking", "thinking", "thinking"]);
   });
 
+  it("persists only the repository name and the longer step budget for continuation", async () => {
+    state.responses = [
+      '{"steps":["Read the selected repository","Summarize the result"]}',
+      '{"tool":null,"args":{}}',
+    ];
+
+    const res = await callChat({
+      message: "Can you read my repo",
+      agentMode: true,
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const continuation = events.find((event) => event.event === "agent-continue");
+    const conversationId = (continuation?.data as { conversationId?: string } | undefined)?.conversationId;
+    expect(conversationId).toBeDefined();
+
+    const saved = await tdb.prisma.message.findFirst({
+      where: { conversationId, role: "assistant" },
+    });
+    const progress = saved?.generationProgress as {
+      repository?: Record<string, unknown>;
+      budget?: { stepTimeoutMs?: number };
+    } | null;
+    expect(progress?.repository).toEqual({ fullName: "octocat/proxima" });
+    expect(progress?.budget?.stepTimeoutMs).toBe(120_000);
+  });
+
+  it("redacts credentials from destructive command approval details", async () => {
+    state.responses = [
+      '{"steps":["Push the selected repository"]}',
+      '{"tool":"repository_command","args":{"command":"git","args":["push","https://user:secret-token@github.com/octocat/proxima.git","main"]}}',
+    ];
+
+    const res = await callChat({
+      message: "Push my repo",
+      agentMode: true,
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const approval = events.find((event) => event.event === "agent-approval");
+    expect(approval?.data).toMatchObject({ stepId: "step-1", toolName: "repository_command" });
+    expect(JSON.stringify(approval?.data)).not.toContain("secret-token");
+    expect(JSON.stringify(approval?.data)).toContain("[redacted]");
+  });
+
   it("rejects a repository selection when Agent mode is off", async () => {
     const res = await callChat({
       message: "Can you read my repo",

@@ -154,6 +154,18 @@ async function executeRealShellCommand(
   return body.result;
 }
 
+function formatRepositoryApprovalCommand(command: string, args: unknown): string {
+  const redact = (value: string) =>
+    value
+      .replace(/https?:\/\/[^\s/:@]+:[^\s/@]+@/gi, "https://[redacted]@")
+      .replace(/([?&](?:access_token|token|password|secret)=)[^&\s]*/gi, "$1[redacted]")
+      .replace(/((?:authorization|token|password|secret|bearer|basic)\s*[:=]\s*).+$/gi, "$1[redacted]")
+      .replace(/\b(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
+      .slice(0, 256);
+  const values = Array.isArray(args) ? args.filter((arg): arg is string => typeof arg === "string") : [];
+  return [command, ...values.map(redact)].join(" ").slice(0, 500);
+}
+
 const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   timeout: "The engine took too long to answer. Please try again.",
   unavailable: "Couldn't reach the engine. It may be waking up — try again in a few seconds.",
@@ -161,6 +173,8 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   vision_unavailable:
     "NVIDIA's image safety screening is temporarily down, so I can't read pictures right now. Text chat still works — please try the picture again later.",
   bad_response: "The engine sent an unexpected answer. Please try again.",
+  repository_failed:
+    "The repository workspace could not complete that operation. Your checkpoint is saved; check the repository connection or try again.",
   aborted: "The request was cancelled.",
 };
 
@@ -369,6 +383,17 @@ export const POST = withApi(async (request: Request) => {
   } else if (resumeAgentCheckpoint && input.githubRepository) {
     throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run has no repository selection.");
   }
+  if (resumeAgentCheckpoint?.repository) {
+    // Checkpoints created before repository workspaces used the shorter default.
+    // Keep their continuation compatible without weakening the new step budget.
+    resumeAgentCheckpoint = {
+      ...resumeAgentCheckpoint,
+      budget: {
+        ...resumeAgentCheckpoint.budget,
+        stepTimeoutMs: Math.max(resumeAgentCheckpoint.budget.stepTimeoutMs, 120_000),
+      },
+    };
+  }
   if (
     input.approvedStepId &&
     (!input.agentContinue ||
@@ -459,7 +484,9 @@ export const POST = withApi(async (request: Request) => {
   const sessionId = conversationId ?? `demo-${input.demoSessionId ?? crypto.randomUUID()}`;
 
   const clientGone = new AbortController();
-  const timeout = AbortSignal.timeout(answerMode === "coding" ? AI_CODING_TIMEOUT_MS() : AI_TIMEOUT_MS());
+  const timeout = AbortSignal.timeout(
+    selectedGithubRepository || answerMode === "coding" ? AI_CODING_TIMEOUT_MS() : AI_TIMEOUT_MS(),
+  );
   const signal = AbortSignal.any([clientGone.signal, timeout]);
   const interruptedError = () =>
     timeout.aborted
@@ -728,12 +755,13 @@ export const POST = withApi(async (request: Request) => {
           const agentProvider = selectedGithubRepository ? getAiProvider("thinking") : provider;
           const registry =
             repositoryMode && selectedGithubRepository && userId
-              ? (await import("@/lib/ai/agent/github-repository")).createGithubRepositoryToolRegistry(
+              ? (await import("@/lib/ai/agent/github-repository-client")).createRemoteGithubRepositoryToolRegistry(
                   selectedGithubRepository,
+                  request,
                 )
               : createDefaultToolRegistry();
           const agentSystem = selectedGithubRepository
-            ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
+            ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. For inspection requests, call repository_status or repository_read before describing contents. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
             : system;
           const agentRequest = {
             message: prompt,
@@ -753,8 +781,10 @@ export const POST = withApi(async (request: Request) => {
             agentCheckpoint = createAgentCheckpoint(
               stripAgentPrefix(input.message),
               steps,
-              {},
-              selectedGithubRepository ?? undefined,
+              selectedGithubRepository ? { stepTimeoutMs: 120_000 } : {},
+              selectedGithubRepository
+                ? { fullName: selectedGithubRepository.fullName }
+                : undefined,
             );
             await saveIncomplete(raw, agentCheckpoint as unknown as Prisma.InputJsonValue);
           }
@@ -799,16 +829,8 @@ export const POST = withApi(async (request: Request) => {
               let approvalDetail: string | undefined;
               if (approvalCall?.toolName === "repository_command") {
                 const command = approvalCall.args.command;
-                const args = approvalCall.args.args;
                 if (typeof command === "string") {
-                  if (command === "git" && Array.isArray(args)) {
-                    const operation = args.find(
-                      (arg): arg is string => typeof arg === "string" && !arg.startsWith("-"),
-                    );
-                    approvalDetail = operation ? `git ${operation}` : "git command";
-                  } else {
-                    approvalDetail = command;
-                  }
+                  approvalDetail = formatRepositoryApprovalCommand(command, approvalCall.args.args);
                 }
               } else if (approvalCall?.toolName === "repository_delete" && typeof approvalCall.args.path === "string") {
                 approvalDetail = `Delete ${approvalCall.args.path}`;
@@ -855,9 +877,13 @@ export const POST = withApi(async (request: Request) => {
           }
 
           if (agentCheckpoint.phase === "failed") {
+            const failedStep = agentCheckpoint.steps.find((step) => step.status === "failed");
+            const repositoryToolFailed = Boolean(
+              selectedGithubRepository && failedStep?.toolCall?.toolName.startsWith("repository_"),
+            );
             throw new AiProviderError(
               agentCheckpoint.verificationNote ?? "The agent could not complete all steps.",
-              "bad_response",
+              repositoryToolFailed ? "repository_failed" : "bad_response",
             );
           }
 

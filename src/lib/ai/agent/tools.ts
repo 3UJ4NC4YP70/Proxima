@@ -20,6 +20,17 @@ const MAX_DEFAULT_OUTPUT = 8_000;
  * 3. Tool output is bounded (`maxOutputChars`) and execution is timeout-guarded.
  * 4. No tool ever exposes arbitrary shell execution or unrestricted server FS access.
  */
+function isRetryableToolError(error: unknown): boolean {
+  if (error && typeof error === "object" && "retryable" in error) {
+    if (error.retryable === false) return false;
+    if (error.retryable === true) return true;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return !/not configured|AUTH_SECRET|authentication|credentials|unauthori[sz]ed|forbidden|authorization failed|ENOENT|does not exist/i.test(
+    message,
+  );
+}
+
 export class AgentToolRegistry {
   private readonly tools = new Map<string, AgentToolDefinition<unknown>>();
 
@@ -94,6 +105,8 @@ export class AgentToolRegistry {
         ok: false,
         output: "",
         error: `Unknown tool "${toolName}".`,
+        code: "tool_unknown",
+        retryable: false,
         durationMs: Date.now() - started,
       };
     }
@@ -106,6 +119,8 @@ export class AgentToolRegistry {
         ok: false,
         output: "",
         error: `Invalid arguments for "${toolName}": ${parsed.error.issues.map((i) => i.message).join("; ")}`,
+        code: "tool_invalid_args",
+        retryable: false,
         durationMs: Date.now() - started,
       };
     }
@@ -121,6 +136,8 @@ export class AgentToolRegistry {
         ok: false,
         output: "",
         error: `Tool "${toolName}" requires explicit user approval before execution.`,
+        code: "approval_required",
+        retryable: false,
         durationMs: Date.now() - started,
       };
     }
@@ -143,12 +160,15 @@ export class AgentToolRegistry {
         durationMs: Date.now() - started,
       };
     } catch (error) {
+      const retryable = isRetryableToolError(error);
       return {
         callId,
         toolName,
         ok: false,
         output: "",
         error: error instanceof Error ? error.message : "Tool execution failed.",
+        code: typeof error === "object" && error && "code" in error ? String(error.code) : retryable ? "tool_retryable" : "tool_failed",
+        retryable,
         durationMs: Date.now() - started,
       };
     } finally {

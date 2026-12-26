@@ -5,13 +5,13 @@ import { getPersistentUserWorkspace } from "@/lib/cloud/sandbox/service";
 import { resolveWorkspacePath } from "@/lib/cloud/sandbox/path";
 import { WORKSPACE_ROOT, type CloudSandboxHandle, type SandboxCommandResult } from "@/lib/cloud/sandbox/types";
 import { withGithubAccessToken } from "./github";
-import type { GithubRepository } from "./types";
+import type { GithubRepositoryReference } from "./types";
 
 const GIT_TIMEOUT_MS = 120_000;
 const PATH_TIMEOUT_MS = 10_000;
 const repositoryNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
 
-function repositoryScope(repository: GithubRepository): string {
+function repositoryScope(repository: GithubRepositoryReference): string {
   if (!repositoryNamePattern.test(repository.fullName)) {
     throw new ApiError(400, "github_repository_invalid", "The selected GitHub repository is invalid.");
   }
@@ -58,7 +58,7 @@ function safeResult(result: SandboxCommandResult, accessToken?: string): Sandbox
 
 export async function runGithubGitCommand(
   workspace: CloudSandboxHandle,
-  accessToken: string,
+  accessToken: string | undefined,
   args: readonly string[],
   signal?: AbortSignal,
   cwd: string = WORKSPACE_ROOT,
@@ -69,12 +69,12 @@ export async function runGithubGitCommand(
       args: [...args],
       cwd,
       timeoutMs: GIT_TIMEOUT_MS,
-      env: githubGitEnvironment(accessToken),
+      env: accessToken ? githubGitEnvironment(accessToken) : undefined,
       signal,
     });
     return safeResult(result, accessToken);
   } catch (error) {
-    if (error instanceof Error) {
+    if (error instanceof Error && accessToken) {
       const message = redactGithubSecrets(error.message, accessToken);
       if (message !== error.message) throw new Error(message);
     }
@@ -85,7 +85,7 @@ export async function runGithubGitCommand(
 /** Open the persistent, repository-specific workspace or clone it once. */
 export async function ensureGithubRepositoryWorkspace(
   userId: string,
-  repository: GithubRepository,
+  repository: GithubRepositoryReference,
   signal?: AbortSignal,
 ): Promise<CloudSandboxHandle> {
   const workspace = await getPersistentUserWorkspace(userId, signal, repositoryScope(repository));

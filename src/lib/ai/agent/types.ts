@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import type { z } from "zod";
-import type { GithubRepository } from "@/lib/connectors/types";
+import type { GithubRepositoryReference } from "@/lib/connectors/types";
 
 /**
  * PROXIMA Universal Autonomous Agent Architecture
@@ -43,6 +43,10 @@ export type AgentToolResult = {
   ok: boolean;
   output: string;
   error?: string;
+  /** Machine-readable failure category retained in durable checkpoints. */
+  code?: string;
+  /** False for deterministic configuration/authorization failures. */
+  retryable?: boolean;
   durationMs: number;
 };
 
@@ -81,14 +85,16 @@ export type AgentCheckpoint = {
   budget: AgentBudget;
   pendingApprovalStepId: string | null;
   verificationNote: string | null;
-  /** Safe repository metadata binds a checkpoint to one authorized workspace. */
-  repository?: GithubRepository;
+  /** Only the authorized repository name is persisted; credentials/metadata stay server-side. */
+  repository?: GithubRepositoryReference;
   updatedAt: string;
 };
 
 export type AgentToolContext = {
   userId: string;
   signal?: AbortSignal;
+  /** Set only after the checkpoint's explicit approval gate has passed. */
+  approvedStepId?: string;
 };
 
 export type AgentToolDefinition<TInput = Record<string, unknown>> = {

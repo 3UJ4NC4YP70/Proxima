@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { githubGitEnvironment, redactGithubSecrets } from "./github-workspace";
+import type { CloudSandboxHandle, SandboxCommandInput } from "@/lib/cloud/sandbox/types";
+import { githubGitEnvironment, redactGithubSecrets, runGithubGitCommand } from "./github-workspace";
 
 describe("GitHub workspace credential handling", () => {
   it("uses Git config environment instead of putting the token in a URL", () => {
@@ -11,6 +12,27 @@ describe("GitHub workspace credential handling", () => {
     expect(env.GIT_CONFIG_KEY_0).toBe("http.https://github.com/.extraheader");
     expect(env.GIT_CONFIG_VALUE_0).not.toContain("secret-token");
     expect(env.GIT_TERMINAL_PROMPT).toBe("0");
+  });
+
+  it("only attaches GitHub credentials when a caller supplies them", async () => {
+    const runCommand = vi.fn(async (input: SandboxCommandInput) => ({
+      cmd: input.cmd,
+      args: input.args ?? [],
+      cwd: input.cwd ?? "/workspace",
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+      truncated: false,
+    }));
+    const workspace = { runCommand } as unknown as CloudSandboxHandle;
+
+    await runGithubGitCommand(workspace, undefined, ["status"]);
+    expect(runCommand.mock.calls[0]?.[0].env).toBeUndefined();
+
+    await runGithubGitCommand(workspace, "secret-token", ["fetch"]);
+    expect(runCommand.mock.calls[1]?.[0].env?.GIT_CONFIG_VALUE_0).toBeDefined();
   });
 
   it("redacts raw and basic-auth credential forms from output and errors", () => {

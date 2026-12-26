@@ -6,18 +6,9 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 import { createAgentCheckpoint, executeNextAgentStep, readAgentCheckpoint } from "./index";
 import { AgentToolRegistry } from "./tools";
 import { createGithubRepositoryToolRegistry, githubRepositoryCommandPolicy } from "./github-repository";
-import type { GithubRepository } from "@/lib/connectors/types";
+import type { GithubRepositoryReference } from "@/lib/connectors/types";
 
-const repository: GithubRepository = {
-  id: 1,
-  name: "proxima",
-  fullName: "octocat/proxima",
-  private: true,
-  url: "https://github.com/octocat/proxima",
-  description: null,
-  defaultBranch: "main",
-  updatedAt: null,
-};
+const repository: GithubRepositoryReference = { fullName: "octocat/proxima" };
 
 function command(command: string, args: string[] = []) {
   return { command, args };
@@ -30,6 +21,9 @@ describe("GitHub repository agent policy", () => {
     }
     expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["reset", "--hard"]))).toBe(true);
     expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["clean", "-fd"]))).toBe(true);
+    expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash"]))).toBe(true);
+    expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash", "list"]))).toBe(false);
+    expect(githubRepositoryCommandPolicy.needsApproval(command("git", ["stash", "show", "-p"]))).toBe(false);
   });
 
   it("allows read-only inspection and ordinary staging without approval", () => {
@@ -43,6 +37,11 @@ describe("GitHub repository agent policy", () => {
     expect(() => githubRepositoryCommandPolicy.assertAllowed(command("bash", ["-lc", "rm -rf /"]))).toThrow();
     expect(() => githubRepositoryCommandPolicy.assertAllowed(command("git", ["clone", "https://example.com"]))).toThrow();
     expect(() => githubRepositoryCommandPolicy.assertAllowed(command("find", [".", "-exec", "rm", "{}", ";"]))).toThrow();
+    expect(() => githubRepositoryCommandPolicy.assertAllowed(command("git", ["diff", "--ext-diff"]))).toThrow();
+    expect(() => githubRepositoryCommandPolicy.assertAllowed(command("git", ["fetch", "--upload-pack=helper"]))).toThrow();
+    expect(() => githubRepositoryCommandPolicy.assertAllowed(command("git", ["rebase", "--exec", "rm -rf /"]))).toThrow();
+    expect(() => githubRepositoryCommandPolicy.assertAllowed(command("git", ["submodule", "foreach", "rm -rf /"]))).toThrow();
+    expect(() => githubRepositoryCommandPolicy.assertAllowed(command("rg", ["--hostname-bin", "helper"]))).toThrow();
     expect(githubRepositoryCommandPolicy.needsApproval(command("node", ["-e", "process.exit(1)"]))).toBe(true);
   });
 
@@ -77,15 +76,51 @@ describe("GitHub repository agent policy", () => {
     ).toThrow();
   });
 
-  it("round-trips repository-bound checkpoints and rejects malformed scope metadata", () => {
+  it("round-trips repository-bound checkpoints without persisting repository metadata", () => {
     const checkpoint = createAgentCheckpoint("Analyze", ["Read files"], {}, repository);
     expect(readAgentCheckpoint(JSON.parse(JSON.stringify(checkpoint)))?.repository).toEqual(repository);
+    expect(
+      readAgentCheckpoint({
+        ...checkpoint,
+        repository: {
+          ...repository,
+          id: 1,
+          name: "proxima",
+          private: true,
+          url: "https://github.com/octocat/proxima",
+        },
+      })?.repository,
+    ).toEqual(repository);
     expect(
       readAgentCheckpoint({
         ...checkpoint,
         repository: { ...repository, fullName: "not-a-repository" },
       }),
     ).toBeNull();
+  });
+
+  it("fails deterministic workspace errors without retrying", async () => {
+    const registry = new AgentToolRegistry().register({
+      name: "repository_status",
+      description: "test status",
+      permission: "read-only",
+      requiresApproval: false,
+      schema: z.object({}).strict(),
+      execute: () => {
+        throw Object.assign(new Error("Persistent workspace is not configured."), { retryable: false });
+      },
+    });
+    const checkpoint = createAgentCheckpoint("Inspect", ["Inspect repository"]);
+
+    const result = await executeNextAgentStep({
+      checkpoint,
+      registry,
+      ctx: { userId: "user-1" },
+      resolveAction: () => ({ id: "call-1", toolName: "repository_status", args: {} }),
+    });
+    expect(result.phase).toBe("failed");
+    expect(result.steps[0]?.attempts).toBe(1);
+    expect(result.steps[0]?.observation).toMatchObject({ ok: false, retryable: false });
   });
 
   it("pauses an argument-dependent approval before invoking the tool", async () => {

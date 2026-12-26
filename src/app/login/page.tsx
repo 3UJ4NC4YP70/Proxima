@@ -9,9 +9,8 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { safeCallbackUrl } from "@/lib/auth/redirect";
-import { isEmailLoginEnabled } from "@/lib/env";
 import { site } from "@/lib/site";
-import { EmailSignIn, FacebookSignIn, GithubSignIn, GoogleSignIn } from "./login-buttons";
+import { FacebookSignIn, GithubSignIn, GoogleSignIn } from "./login-buttons";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -25,7 +24,6 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Access was denied. If the provider's OAuth app is in Testing mode, only added test users can sign in.",
   OAuthAccountNotLinked:
     "This email is already connected to a different sign-in method. Use that one instead.",
-  Verification: "That sign-in link has expired or was already used. Request a new one.",
   Configuration:
     "That sign-in method isn't set up yet. Add its OAuth Client ID and Secret in Vercel, then redeploy — or use another method below.",
   OAuthSignin: "Couldn't start sign-in with that provider. Please try again or choose another method.",
@@ -38,8 +36,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const callbackUrl = safeCallbackUrl(params.callbackUrl);
   const errorCode = typeof params.error === "string" ? params.error : undefined;
   const errorMessage = errorCode ? (ERROR_MESSAGES[errorCode] ?? DEFAULT_ERROR) : undefined;
-  const emailEnabled = isEmailLoginEnabled();
-
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden pt-safe pr-safe pb-safe pl-safe">
       <div
@@ -90,15 +86,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <GoogleSignIn callbackUrl={callbackUrl} />
             <FacebookSignIn callbackUrl={callbackUrl} />
             <GithubSignIn callbackUrl={callbackUrl} />
-
-            {emailEnabled && (
-              <>
-                <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-subtle uppercase">
-                  <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-                </div>
-                <EmailSignIn callbackUrl={callbackUrl} />
-              </>
-            )}
           </div>
 
           <p className="mt-7 text-xs leading-relaxed text-subtle">

@@ -38,7 +38,6 @@ export const authConfig = {
   pages: {
     signIn: "/login",
     error: "/login", // errors show nicely on our own login page
-    verifyRequest: "/login/verify", // "check your email" (email login, later)
   },
   session: {
     // Encrypted cookie sessions: no database lookup on every page view = faster.

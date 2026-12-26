@@ -59,7 +59,7 @@ it.
     wrong (no account enumeration),
   - on success redirects to the requested admin page (same-origin path
     only, via `safeCallbackUrl`).
-- Regular users keep using `/login` (Google / magic-link). The admin
+- Regular users keep using `/login` (Google). The admin
   credentials provider is invisible there.
 
 ## 4. What is checked, and where

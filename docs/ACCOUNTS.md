@@ -6,7 +6,6 @@
 # Accounts & keys — click-by-click
 
 You need **3 free accounts**: Neon (A), Google Cloud (B), Vercel (C, in Phase 6).
-Section D (email login via Resend) is optional — skip it for now.
 
 When A + B are done, run `npm run env:check` — it checks every value and tells you what to fix.
 
@@ -165,25 +164,6 @@ Click-by-click guide: **[docs/DEPLOY.md](./DEPLOY.md)**. It covers creating the 
 variables, the production Google redirect URL
 (`https://YOUR-SITE.vercel.app/api/auth/callback/google`), publishing the Google app so everyone can
 sign in, and your own domain.
-
----
-
-## D. Email magic-link login (optional, later)
-
-The code is ready; it switches on automatically when both values below exist.
-You need a domain you own (e.g. `proxima.com`) to send email to everyone.
-
-1. Go to **https://resend.com** → **Sign up**.
-2. **Domains** → **Add Domain** → type your domain → follow the DNS steps shown (copy the records
-   into your domain provider's DNS settings) → wait until it says **Verified**.
-3. **API Keys** → **Create API Key** → Name `proxima`, Permission **Sending access** → **Add** →
-   copy the key (starts with `re_`).
-4. Add to `.env.local` (and later Vercel):
-   ```env
-   AUTH_RESEND_KEY="re_xxxxxxxxxxxx"
-   AUTH_EMAIL_FROM="PROXIMA <login@your-domain.com>"
-   ```
-5. Restart `npm run dev`. The login page now shows **“Email me a sign-in link”** under the Google button.
 
 ---
 

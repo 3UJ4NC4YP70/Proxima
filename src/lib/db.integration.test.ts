@@ -150,7 +150,7 @@ describe("Auth.js Prisma adapter (Google sign-in flow)", () => {
     expect(found?.email).toBe("google-user@example.com");
   });
 
-  it("stores and consumes email magic-link tokens once (ready for later)", async () => {
+  it("stores and consumes verification tokens once", async () => {
     const adapter = PrismaAdapter(t.prisma);
     const expires = new Date(Date.now() + 60_000);
     await adapter.createVerificationToken!({ identifier: "a@b.co", token: "tok", expires });

@@ -147,7 +147,7 @@ After that, every merge into `main` goes live automatically. Then run through
 ```
 Proxima/
 ├─ docs/
-│  ├─ ACCOUNTS.md          ← click-by-click: Neon, Google login, Resend
+│  ├─ ACCOUNTS.md          ← click-by-click: Neon, Google login
 │  ├─ API.md               ← every API endpoint, the chat stream format, how to switch AI
 │  ├─ IMAGES.md            ← pictures: upload, AI create/edit, engines, limits, privacy
 │  ├─ VOICE.md             ← natural voice: engines, voices, keys, fallback, privacy
@@ -379,8 +379,8 @@ This was a prior simulated-device snapshot, not a repeatable local Chrome measur
 
 - [x] **Phase 1 — Foundation:** Next.js 16 + TS + Tailwind v4, self-hosted fonts, design tokens,
       no-flash dark/light theme, security headers, ESLint, Prettier, Vitest, bundle-size check
-- [x] **Phase 2 — Database + login:** Prisma 7 + Neon, Auth.js Google login (email magic-link ready
-      but off), `/login`, protected `/app` + `/settings`, setup doctor, DB integration tests
+- [x] **Phase 2 — Database + login:** Prisma 7 + Neon, Auth.js Google login, `/login`,
+      protected `/app` + `/settings`, setup doctor, DB integration tests
 - [x] **Phase 3 — Backend API:** swappable AI provider, identity config, `/api/chat` (SSE streaming,
       cold-start "waking up" status, Postgres rate limits), sessions, export, profile, status, API tests
 - [x] **Phase 4 — `/app` chat:** onboarding, sidebar, streaming markdown + code copy, settings, voice,
@@ -458,7 +458,7 @@ These are incremental upgrades to the existing PROXIMA app; the default face sta
 
 **Honesty note:** this workspace has no Chrome/Lighthouse browser, so no real trace, INP, React Profiler, Lighthouse score or before/after FPS was captured. We won't invent those figures. To get device measurements, use Chrome DevTools → **Performance**: record 10 seconds of scrolling and 10 seconds of streaming; inspect long tasks (over 50ms), frame time (16.7ms budget), and event handlers. In **React DevTools → Profiler**, record a stream and check that earlier message rows do not commit. Run Lighthouse with **Mobile** selected and record Performance + INP. Target: 60fps, INP under 200ms, no typing/streaming task over 50ms.
 
-**Bundle check (production build, gzip):** the optimization pass moved the lightweight pages below their budgets without raising them. Measured before → after: `/login` 206.1→**154.5**/170 KB, `/privacy` 204.1→**152.4**/170 KB, `/terms` 204.1→**152.4**/170 KB, `/settings` 233.8→**182.2**/200 KB, `/settings/memory` 221.3→**169.6**/170 KB. `/login/verify` stays at 141.2/170 KB. The landing page is 213.5→**211.5**/210 KB and `/app` is 291.6→**292.1**/260 KB, so those two still fail (the chat screen keeps the motion and virtual-list code that makes streaming smooth). This is gzip JS size, not a frame-rate metric. The local sandbox cannot download Prisma's schema engine, so these figures came from a production build with a type-only generated-client stub (server-side, no client JavaScript); the budgets were not edited. Optimize/lazy-load further rather than raising a budget just to turn the check green.
+**Bundle check (production build, gzip):** the optimization pass moved the lightweight pages below their budgets without raising them. Measured before → after: `/login` 206.1→**154.5**/170 KB, `/privacy` 204.1→**152.4**/170 KB, `/terms` 204.1→**152.4**/170 KB, `/settings` 233.8→**182.2**/200 KB, `/settings/memory` 221.3→**169.6**/170 KB. The landing page is 213.5→**211.5**/210 KB and `/app` is 291.6→**292.1**/260 KB, so those two still fail (the chat screen keeps the motion and virtual-list code that makes streaming smooth). This is gzip JS size, not a frame-rate metric. The local sandbox cannot download Prisma's schema engine, so these figures came from a production build with a type-only generated-client stub (server-side, no client JavaScript); the budgets were not edited. Optimize/lazy-load further rather than raising a budget just to turn the check green.
 
 ### Optimization pass (November 2026)
 

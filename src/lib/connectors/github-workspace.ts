@@ -56,6 +56,15 @@ function safeResult(result: SandboxCommandResult, accessToken?: string): Sandbox
   };
 }
 
+/** Default commit identity so agent-approved `git commit` never fails with Author identity unknown. */
+export const DEFAULT_GITHUB_COMMIT_ENV: Readonly<Record<string, string>> = Object.freeze({
+  GIT_TERMINAL_PROMPT: "0",
+  GIT_AUTHOR_NAME: "Proxima Agent",
+  GIT_AUTHOR_EMAIL: "agent@proxima.local",
+  GIT_COMMITTER_NAME: "Proxima Agent",
+  GIT_COMMITTER_EMAIL: "agent@proxima.local",
+});
+
 export async function runGithubGitCommand(
   workspace: CloudSandboxHandle,
   accessToken: string | undefined,
@@ -63,13 +72,23 @@ export async function runGithubGitCommand(
   signal?: AbortSignal,
   cwd: string = WORKSPACE_ROOT,
 ): Promise<SandboxCommandResult> {
+  const subcommand = args[0] === "--no-pager" ? args[1] : args[0];
+  const needsCommitIdentity = ["commit", "merge", "revert", "cherry-pick", "rebase"].includes(subcommand ?? "");
+  const env = accessToken
+    ? {
+        ...(needsCommitIdentity ? DEFAULT_GITHUB_COMMIT_ENV : {}),
+        ...githubGitEnvironment(accessToken),
+      }
+    : needsCommitIdentity
+      ? { ...DEFAULT_GITHUB_COMMIT_ENV }
+      : undefined;
   try {
     const result = await workspace.runCommand({
       cmd: "git",
       args: [...args],
       cwd,
       timeoutMs: GIT_TIMEOUT_MS,
-      env: accessToken ? githubGitEnvironment(accessToken) : undefined,
+      env,
       signal,
     });
     return safeResult(result, accessToken);
@@ -99,6 +118,24 @@ export async function ensureGithubRepositoryWorkspace(
   if (gitDirectory.exitCode === 0) return workspace;
   if (gitDirectory.exitCode !== 1) {
     throw new Error(gitDirectory.stderr.trim() || "Could not inspect the repository workspace.");
+  }
+
+  // Guard against leftover partial files from a previously interrupted clone.
+  const entries = await workspace.runCommand({
+    cmd: "ls",
+    args: ["-A", WORKSPACE_ROOT],
+    cwd: WORKSPACE_ROOT,
+    timeoutMs: PATH_TIMEOUT_MS,
+    signal,
+  });
+  if (entries.exitCode === 0 && entries.stdout.trim().length > 0) {
+    await workspace.runCommand({
+      cmd: "find",
+      args: [WORKSPACE_ROOT, "-mindepth", "1", "-maxdepth", "1", "-exec", "rm", "-rf", "--", "{}", "+"],
+      cwd: WORKSPACE_ROOT,
+      timeoutMs: PATH_TIMEOUT_MS,
+      signal,
+    });
   }
 
   const cloneUrl = `https://github.com/${repository.fullName}.git`;

@@ -34,7 +34,7 @@ export class SandboxConfigurationError extends Error {
 export class SandboxNotConfiguredError extends Error {
   constructor() {
     super(
-      "Cloud workspaces are not configured. Set SANDBOXAPI_KEY for SandboxAPI, set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
+      "Cloud workspaces are not configured. Set PROXIMA_LOCAL_SHELL=true for /Shell/ProximaLinuxRealShell, set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, set SANDBOXAPI_KEY for SandboxAPI, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
     );
     this.name = "SandboxNotConfiguredError";
   }
@@ -42,6 +42,16 @@ export class SandboxNotConfiguredError extends Error {
 
 function clean(value: string | undefined): string {
   return value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
+}
+
+/** Explicit opt-in for Proxima's in-process real Linux shell (`/Shell/ProximaLinuxRealShell`). */
+export function isLocalRealShellEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const flag = clean(env.PROXIMA_LOCAL_SHELL).toLowerCase();
+  if (["1", "true", "yes", "on"].includes(flag)) return true;
+  const provider = clean(env.PROXIMA_REAL_SHELL_PROVIDER).toLowerCase();
+  return provider === "local" || provider === "proxima-linux-real-shell";
 }
 
 /** Direct SandboxAPI key documented at https://sandboxapi.dev/docs/. */
@@ -105,8 +115,10 @@ export function getRemoteSandboxConfig(
 
 export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {
   try {
-    // Mirror provider selection: SandboxAPI wins when configured, and a
-    // partial remote configuration is an error rather than a silent fallback.
+    // Mirror provider selection: explicit local shell / SandboxAPI win when
+    // configured, and a partial remote configuration is an error rather than a
+    // silent fallback.
+    if (isLocalRealShellEnabled(env)) return true;
     if (getSandboxApiConfig(env)) return true;
     if (getRemoteSandboxConfig(env)) return true;
     resolveVercelSandboxCredentials(env);
@@ -123,6 +135,7 @@ export function isCloudSandboxConfigured(env: Record<string, string | undefined>
 export function isPersistentCloudSandboxConfigured(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
+  if (isLocalRealShellEnabled(env)) return true;
   try {
     resolveVercelSandboxCredentials(env);
     return true;

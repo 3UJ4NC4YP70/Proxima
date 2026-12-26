@@ -1272,14 +1272,21 @@ export const POST = withApi(async (request: Request) => {
             ? `${code === "timeout" ? "The engine stopped responding or ran out of time while writing" : "Could not finish"} ${codingProgress.currentFile}. ${conversationId ? "Your completed files are saved; retry to resume from this file." : "Retry to start again."}`
             : FRIENDLY_ERRORS[code];
         // Provider-authored, bounded reason (never prompts or responses): exposed
-        // in the payload so a "bad_response" can be diagnosed instead of being a
-        // dead end, and shown with the message so the user sees the actual cause.
-        const detail =
-          error instanceof AiProviderError && error.message ? error.message.slice(0, 160) : undefined;
-        const finalMessage =
-          code === "bad_response" && detail && detail.length <= 140
-            ? `${message} (${detail})`
-            : message;
+        // in the payload so failures can be diagnosed instead of being a dead
+        // end, and shown with the message so the user sees the actual cause.
+        const rawDetail =
+          error instanceof AiProviderError && error.message ? error.message.slice(0, 200) : undefined;
+        const detail = rawDetail
+          ? rawDetail
+              .replace(/https?:\/\/[^\s/:@]+:[^\s/@]+@/gi, "https://[redacted]@")
+              .replace(/\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]+\b/g, "[redacted]")
+              .replace(/\b(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
+          : undefined;
+        const showDetail =
+          (code === "bad_response" || code === "repository_failed" || code === "sandbox_failed") &&
+          detail &&
+          detail.length <= 200;
+        const finalMessage = showDetail ? `${message} (${detail})` : message;
         sse.send("error", {
           code,
           message: finalMessage,

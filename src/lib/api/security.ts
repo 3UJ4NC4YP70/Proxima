@@ -30,8 +30,8 @@ export function isSameOrigin(request: Request): boolean {
   }
   try {
     const { host, origin: normalized } = new URL(origin);
-    const requestHost =
-      request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const requestHost = forwardedHost || request.headers.get("host") || new URL(request.url).host;
     return host === requestHost || allowedOrigins().includes(normalized);
   } catch {
     return false;

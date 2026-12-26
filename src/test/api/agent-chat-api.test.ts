@@ -524,4 +524,48 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     });
     expect(replyText(events)).not.toContain("proxima-terminal");
   });
+
+  it("surfaces redacted root-cause detail when a repository tool fails", async () => {
+    vi.stubEnv("AUTH_SECRET", "test-secret");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            result: {
+              callId: "call-1",
+              toolName: "repository_status",
+              ok: false,
+              output: "",
+              error: "Could not clone octocat/proxima using ghp_secretToken1234567890",
+              code: "tool_failed",
+              retryable: false,
+              durationMs: 1,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    state.responses = [
+      '{"steps":["Check repository"]}',
+      '{"tool":"repository_status","args":{}}',
+    ];
+
+    const res = await callChat({
+      message: "Can you check my repo",
+      agentMode: true,
+      githubRepository: { fullName: "octocat/proxima" },
+    });
+    expect(res.status).toBe(200);
+    const events = await readSse(res);
+    const err = events.find((event) => event.event === "error")?.data as {
+      code?: string;
+      message?: string;
+    };
+    expect(err.code).toBe("repository_failed");
+    expect(err.message).toContain("Could not clone octocat/proxima");
+    expect(err.message).not.toContain("ghp_secretToken1234567890");
+    expect(err.message).toContain("[redacted]");
+  });
 });

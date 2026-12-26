@@ -1,0 +1,50 @@
+# Proxima — self-hosted with Proxima's own real Linux shell.
+#
+#   docker compose up -d --build
+#
+# This runs the entire app on a real Linux host where PROXIMA's built-in
+# real Linux shell (Shell/ProximaLinuxRealShell) executes real bash commands
+# with real persistent files. No external sandbox APIs, no shell servers.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: proxima
+      POSTGRES_PASSWORD: proxima
+      POSTGRES_DB: proxima
+    volumes:
+      - proxima-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proxima"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      # Proxima's OWN real Linux shell — built into the app process.
+      # No SANDBOX_API_URL / SANDBOX_API_SECRET / Vercel Sandbox needed.
+      PROXIMA_LOCAL_SHELL: "true"
+      PROXIMA_LOCAL_SHELL_ROOT: /data/proxima-shell
+      PROXIMA_WORKSPACE: /workspace
+      DATABASE_URL: postgresql://proxima:proxima@db:5432/proxima
+      DIRECT_URL: postgresql://proxima:proxima@db:5432/proxima
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-to-a-long-random-string}
+      # Add your other keys here or via `env_file: .env`:
+      # NVIDIA_API_KEY, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, AUTH_GOOGLE_ID, ...
+    volumes:
+      # Persistent real Linux workspaces survive container restarts.
+      - proxima-shell:/data/proxima-shell
+
+volumes:
+  proxima-db:
+  proxima-shell:

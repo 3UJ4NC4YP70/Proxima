@@ -7,6 +7,20 @@ Real Linux shell engine connected to Proxima's chat commands, `/sandbox` termina
 - **No leaked secrets**: host environment secrets (`AUTH_SECRET`, `DATABASE_URL`, AI keys, OAuth secrets) are never passed to spawned commands. Per-command GitHub tokens are injected only in `GIT_CONFIG_*` environment variables and redacted from output.
 - **Bounded & cancellable**: 64 KiB stdout/stderr caps, 1 MiB file caps, atomic temp-file writes, and process-group timeout termination.
 
+## Option 0 — The whole app in Docker with the shell built in (recommended)
+
+Proxima owns her shell: run the entire app on any Linux machine (or a small VPS)
+and the shell runs inside the app itself — no separate server, no APIs.
+
+```bash
+cp .env.example .env   # add AUTH_SECRET, NVIDIA_API_KEY, auth keys...
+docker compose up -d --build
+```
+
+`docker-compose.yml` sets `PROXIMA_LOCAL_SHELL=true`, `PROXIMA_LOCAL_SHELL_ROOT=/data/proxima-shell`
+(persistent volume), and Postgres. Workspaces persist across restarts; shell
+commands are executed by Proxima directly, with zero external services.
+
 ## Option 1 — Connect directly (self-hosted / local Linux)
 
 Add to `.env.local` (or your server environment):

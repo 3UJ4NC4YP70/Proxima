@@ -24,7 +24,7 @@ import {
   getPersistentCloudSandboxProvider,
 } from "@/lib/cloud/sandbox/service";
 import { isSameOrigin } from "@/lib/api/security";
-import { AgentToolRegistry } from "@/lib/ai/agent/tools";
+import { AgentToolRegistry, createDefaultToolRegistry } from "@/lib/ai/agent/tools";
 import { z } from "zod";
 
 let rootDir: string;
@@ -150,6 +150,55 @@ describe("ProximaLinuxRealShell", () => {
     );
     expect(second.result.exitCode).toBe(0);
     expect(second.result.stdout).toBe("hi");
+  });
+
+  it("agent run_command executes in the real shell when one is configured instead of the virtual prompt", async () => {
+    vi.stubEnv("PROXIMA_LOCAL_SHELL", "true");
+    vi.stubEnv("PROXIMA_LOCAL_SHELL_ROOT", rootDir);
+
+    const registry = createDefaultToolRegistry();
+    const invocation = await registry.invoke({
+      callId: "cmd-real-1",
+      toolName: "run_command",
+      args: { command: "printf 'real-shell-proof' && pwd" },
+      ctx: { userId: "agent_real_user" },
+    });
+
+    expect(invocation.ok).toBe(true);
+    const parsed = JSON.parse(invocation.output) as {
+      source: string;
+      provider: string;
+      stdout: string;
+      cwd: string;
+      exitCode: number;
+    };
+    expect(parsed.source).toBe("real-linux");
+    expect(parsed.provider).toBe(LOCAL_REAL_SHELL_PROVIDER_ID);
+    expect(parsed.stdout).toContain("real-shell-proof");
+    expect(parsed.cwd).toBe("/workspace");
+    expect(parsed.exitCode).toBe(0);
+  });
+
+  it("agent run_command never fakes output when a configured real shell fails", async () => {
+    // A plain file as the shell root makes workspace creation fail (ENOTDIR).
+    const blocker = path.join(rootDir, "not-a-directory");
+    await fs.writeFile(blocker, "blocked");
+    vi.stubEnv("PROXIMA_LOCAL_SHELL", "true");
+    vi.stubEnv("PROXIMA_LOCAL_SHELL_ROOT", blocker);
+
+    const registry = createDefaultToolRegistry();
+    const invocation = await registry.invoke({
+      callId: "cmd-real-fail-1",
+      toolName: "run_command",
+      args: { command: "echo should-never-run" },
+      ctx: { userId: "agent_real_fail_user" },
+    });
+
+    expect(invocation.ok).toBe(false);
+    expect(invocation.code).toBe("sandbox_failed");
+    expect(invocation.output).not.toContain("should-never-run");
+    expect(invocation.output).not.toContain('"virtual"');
+    expect(invocation.error ?? "").toMatch(/real Linux shell/i);
   });
 
   it("normalizes /workspace in command results and never leaks host paths", async () => {

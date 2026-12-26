@@ -4,10 +4,19 @@
   ||  Sujan Shrestha.         ||
 */
 import { z } from "zod";
+import { SandboxConfigurationError, SandboxNotConfiguredError } from "@/lib/cloud/sandbox/config";
+import { WorkspacePathError } from "@/lib/cloud/sandbox/path";
+import {
+  executePersistentShellCommand,
+  getPersistentCloudSandboxProvider,
+} from "@/lib/cloud/sandbox/service";
+import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { runProximaCommand } from "@/lib/sandbox/server-command";
 import type { AgentToolContext, AgentToolDefinition, AgentToolExecution, AgentToolResult } from "./types";
 
 const MAX_DEFAULT_OUTPUT = 8_000;
+/** Real commands stay under the default 25s agent step budget. */
+const REAL_COMMAND_TIMEOUT_MS = 20_000;
 
 /**
  * Sandboxed, Zod-validated Tool Registry.
@@ -448,7 +457,7 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
     .register({
       name: "run_command",
       description:
-        "Execute a command in PROXIMA's simulated command prompt, not a real Linux shell (ls, tree, cat, head, tail, grep, find, wc, mkdir, touch, cp, mv, rm, echo, json, npm, node <file>, node -e \"<code>\", pipes |, redirects > / >>, chaining && / ;). Optionally pass workspace files. Label results as simulated.",
+        "Execute a command in PROXIMA's persistent Linux workspace when a real shell is configured (Vercel Sandbox, remote shell server, or local ProximaLinuxRealShell): full bash with real stdout/stderr/exit codes, real files, ls, cat, grep, node, npm, python3, pipes, redirects, chaining. Results carry source \"real-linux\". Only when NO real shell is configured, results carry source \"virtual\" and are simulated — in that case say so explicitly and never present simulated output as real.",
       permission: "read-only",
       requiresApproval: false,
       schema: z
@@ -469,24 +478,73 @@ export function createDefaultToolRegistry(): AgentToolRegistry {
             .optional(),
         })
         .strict(),
-      execute: async ({ command, cwd, files }) => {
-        const res = await runProximaCommand({
-          command,
-          cwd,
-          files: files?.map((f) => ({
-            path: f.path,
-            content: f.content,
-            language: f.language ?? f.path.split(".").pop() ?? "txt",
-          })),
-        });
-        return JSON.stringify({
-          exitCode: res.exitCode,
-          cwd: res.cwd || "/workspace",
-          stdout: res.stdout,
-          stderr: res.stderr,
-          fileCount: res.files.length,
-          source: "virtual",
-        });
+      execute: async ({ command, cwd, files }, ctx) => {
+        const workspaceFiles = (files ?? []).map((f) => ({
+          path: f.path,
+          content: f.content,
+          language: f.language ?? f.path.split(".").pop() ?? "txt",
+        }));
+        try {
+          // Real persistent Linux shell first — never below the step budget.
+          const { result, cwd: actualCwd } = await executePersistentShellCommand(
+            ctx.userId,
+            { command, cwd, timeoutMs: REAL_COMMAND_TIMEOUT_MS },
+            ctx.signal,
+            workspaceFiles,
+          );
+          return JSON.stringify({
+            exitCode: result.exitCode,
+            cwd: actualCwd,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            durationMs: result.durationMs,
+            timedOut: result.timedOut,
+            truncated: result.truncated,
+            fileCount: workspaceFiles.length,
+            provider: getPersistentCloudSandboxProvider().id,
+            source: "real-linux",
+          });
+        } catch (error) {
+          // A misconfigured workspace path is deterministic: report it so the
+          // model fixes the cwd instead of retrying the same failure.
+          if (error instanceof WorkspacePathError) {
+            return {
+              output: "",
+              ok: false,
+              error: error.message,
+              code: "invalid_cwd",
+              retryable: false,
+            };
+          }
+          // Only the virtual prompt may stand in when NO real shell is
+          // configured at all. A configured real shell that fails mid-run is
+          // reported as a failure — its output is never simulated.
+          if (!(error instanceof SandboxConfigurationError) && !(error instanceof SandboxNotConfiguredError)) {
+            return {
+              output: "",
+              ok: false,
+              error: `The real Linux shell could not complete the command: ${
+                error instanceof Error ? error.message : String(error)
+              }. No simulated output was used.`,
+              code: "sandbox_failed",
+              retryable: true,
+            };
+          }
+          const res = await runProximaCommand({
+            command,
+            cwd,
+            files: workspaceFiles,
+          });
+          return JSON.stringify({
+            exitCode: res.exitCode,
+            cwd: res.cwd || WORKSPACE_ROOT,
+            stdout: res.stdout,
+            stderr: res.stderr,
+            fileCount: res.files.length,
+            source: "virtual",
+            note: "SIMULATED OUTPUT — no real Linux shell is configured on this deployment. Enable PROXIMA_LOCAL_SHELL=true, set SANDBOX_API_URL + SANDBOX_API_SECRET, or enable Vercel Sandbox for real execution. Tell the user this was simulated.",
+          });
+        }
       },
     });
 }

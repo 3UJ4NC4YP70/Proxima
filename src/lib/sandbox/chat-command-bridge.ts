@@ -5,13 +5,6 @@
 */
 import "server-only";
 import { extractGeneratedFiles, type GeneratedFile } from "@/lib/chat/client/code-bundle";
-import {
-  createCommandPromptState,
-  executeCommandLine,
-  formatPromptCwd,
-  type CommandPromptState,
-} from "./command-prompt";
-import { serverCommandRuntime } from "./server-command";
 
 export type ExecutedCommandRun = {
   command: string;
@@ -273,59 +266,6 @@ export function extractWorkspaceFilesFromHistory(
   return [];
 }
 
-/** Executes commands sequentially against an existing persistent workspace state. */
-export async function executeChatCommandsWithState(
-  commands: readonly string[],
-  initialState: CommandPromptState,
-  options?: {
-    onCommandStart?: (command: string, index: number, total: number) => void;
-    onCommandFinish?: (run: ExecutedCommandRun, index: number, total: number) => void;
-    stepDelayMs?: number;
-  },
-): Promise<{ runs: ExecutedCommandRun[]; state: CommandPromptState }> {
-  let state = initialState;
-  const runs: ExecutedCommandRun[] = [];
-  const stepDelayMs = options?.stepDelayMs ?? 0;
-
-  for (let i = 0; i < commands.length; i += 1) {
-    const command = commands[i]!;
-    options?.onCommandStart?.(command, i, commands.length);
-    if (stepDelayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, stepDelayMs));
-    }
-    const cwdBefore = formatPromptCwd(state.cwd);
-    const started = Date.now();
-    const res = await executeCommandLine(command, state, serverCommandRuntime);
-    const durationMs = Math.max(1, Date.now() - started);
-    state = res.state;
-    const run: ExecutedCommandRun = {
-      command,
-      cwd: cwdBefore,
-      stdout: res.stdout,
-      stderr: res.stderr,
-      exitCode: res.exitCode,
-      durationMs,
-      source: "virtual",
-    };
-    runs.push(run);
-    options?.onCommandFinish?.(run, i, commands.length);
-  }
-
-  return { runs, state };
-}
-
-/** Executes one or more commands sequentially in a fresh isolated Proxima workspace. */
-export async function executeChatCommands(
-  commands: readonly string[],
-  initialFiles: readonly GeneratedFile[] = [],
-  options?: {
-    onCommandStart?: (command: string, index: number, total: number) => void;
-    onCommandFinish?: (run: ExecutedCommandRun, index: number, total: number) => void;
-    stepDelayMs?: number;
-  },
-): Promise<{ runs: ExecutedCommandRun[]; state: CommandPromptState }> {
-  return executeChatCommandsWithState(commands, createCommandPromptState(initialFiles), options);
-}
 
 function truncateText(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text;
@@ -363,7 +303,7 @@ export function formatToolObservationForModel(runs: readonly ExecutedCommandRun[
   return runs
     .map((run) => {
       const outcome = run.timedOut ? "timeout" : run.exitCode === 0 ? "success" : "failed";
-      const executionSource = run.source === "real-linux" ? "REAL LINUX" : run.source === "virtual" ? "SIMULATED" : "COMMAND";
+      const executionSource = run.source === "real-linux" ? "REAL LINUX" : "COMMAND";
       const parts = [
         `$ ${run.command}   (source: ${executionSource}, cwd: ${run.cwd}, exit: ${run.exitCode}, outcome: ${outcome}, ${run.durationMs}ms)`,
       ];

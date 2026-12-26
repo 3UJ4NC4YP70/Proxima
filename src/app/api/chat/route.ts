@@ -50,8 +50,6 @@ import { db } from "@/lib/db";
 import { chatImageAttachment, loadChatImages } from "@/lib/image/store";
 import {
   createCommandTagStreamFilter,
-  executeChatCommands,
-  executeChatCommandsWithState,
   extractWorkspaceFilesFromHistory,
   formatTerminalToolBlock,
   formatToolObservationForModel,
@@ -60,7 +58,6 @@ import {
   stripProximaCommandTags,
   type ExecutedCommandRun,
 } from "@/lib/sandbox/chat-command-bridge";
-import { createCommandPromptState } from "@/lib/sandbox/command-prompt";
 import { globalConfig } from "@/lib/global-config";
 import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { cleanIdentityLeaks, identitySystemSection } from "@/lib/identity";
@@ -621,7 +618,7 @@ export const POST = withApi(async (request: Request) => {
           realShellAvailable &&
           (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
       );
-      const virtualShellNotice = Boolean(
+      const shellUnavailableNotice = Boolean(
         !directSlashCommand &&
           !realShellAvailable &&
           userId &&
@@ -634,15 +631,12 @@ export const POST = withApi(async (request: Request) => {
           state: "thinking",
           message: "Coding Agent · real Linux workspace ready",
         });
-      } else if (virtualShellNotice) {
+      } else if (shellUnavailableNotice) {
         sse.send("status", {
           state: "thinking",
-          message: "Cloud Linux shell is not configured; agent tools are simulated.",
+          message: "Proxima's real Linux shell is not configured on this deployment — shell commands are unavailable.",
         });
       }
-      const virtualShellInstructions = virtualShellNotice
-        ? "The available command tools are simulated, not a real Linux shell. Never claim real shell execution or real filesystem changes."
-        : "";
       const runAgentLoop = Boolean(
         !realShellTask &&
           !directSlashCommand &&
@@ -672,9 +666,12 @@ export const POST = withApi(async (request: Request) => {
             }
             runs = [await executeRealShellCommand(request, directSlashCommand, userId, signal, directWorkspaceFiles)];
           } else {
-            // Guest demos are explicitly virtual; signed-in users never receive
-            // simulated output in place of a real direct shell command.
-            ({ runs } = await executeChatCommands([directSlashCommand], directWorkspaceFiles));
+            // There is no simulated shell anywhere: guests get an honest
+            // error instead of fake command output.
+            throw new AiProviderError(
+              "Proxima's real Linux shell requires signing in. No simulated fallback was used.",
+              "sandbox_failed",
+            );
           }
           const cards = runs.map((r) => formatTerminalToolBlock(r, { expanded: true })).join("\n\n");
           raw = cards;
@@ -958,8 +955,7 @@ export const POST = withApi(async (request: Request) => {
           // actually asked for a shell/terminal/scrape task — never let Coding
           // mode detour HTML/CSS/JS requests through `cat << 'EOF'` heredocs.
           const allowCommandExecution =
-            globalConfig.features.commandPromptEnabled &&
-            (realShellAvailable || answerMode !== "coding" || hasCommandPromptIntent(input.message));
+            globalConfig.features.commandPromptEnabled && realShellAvailable;
           const MAX_COMMAND_ROUNDS = allowCommandExecution
             ? realShellTask
               ? Math.max(6, Math.min(12, globalConfig.features.maxCommandRounds + 6))
@@ -970,7 +966,6 @@ export const POST = withApi(async (request: Request) => {
               ? "\n\nThe previous assistant reply was interrupted. Continue from its saved output in the conversation history. Do not repeat completed sections or files, and finish every requested file before claiming the task is complete."
               : "";
           const workspaceFiles = extractWorkspaceFilesFromHistory(history);
-          let workspaceState = createCommandPromptState(workspaceFiles);
           let realWorkspaceSynced = false;
           const loopHistory: AiHistoryMessage[] = [...history];
           let currentPrompt = `${prompt}${resumeInstruction}`;
@@ -997,11 +992,11 @@ export const POST = withApi(async (request: Request) => {
                 ? [
                     system,
                     codingAgentInstructions,
-                    virtualShellInstructions,
-                    workspaceFiles.length > 0
-                      ? realShellAvailable
-                        ? `Conversation files will be synced into the real /workspace before the first command: ${workspaceFiles.map((f) => f.path).join(", ")}.`
-                        : `Virtual workspace files: ${workspaceFiles.map((f) => f.path).join(", ")}.`
+                    realShellAvailable
+                      ? ""
+                      : "No real Linux shell is available in this chat, so shell commands cannot be executed. Never emit <proxima_cmd> tags and never describe command output you have not actually received.",
+                    workspaceFiles.length > 0 && realShellAvailable
+                      ? `Conversation files will be synced into the real /workspace before the first command: ${workspaceFiles.map((f) => f.path).join(", ")}.`
                       : "",
                   ]
                     .filter(Boolean)
@@ -1009,10 +1004,9 @@ export const POST = withApi(async (request: Request) => {
                 : [
                     system,
                     codingAgentInstructions,
-                    virtualShellInstructions,
                     isFinalRound
                       ? "You have completed your command prompt runs. Now write a clear, accurate, well-structured final answer grounded strictly in the command outputs above. Do NOT emit `<proxima_cmd>` again."
-                      : "You just received output from your Proxima Command Prompt. Check each source label: REAL LINUX means a real shell; SIMULATED means a virtual workspace. If you need another command (e.g., to inspect a file, fix an error, or run tests), emit `<proxima_cmd>EXACT_COMMAND</proxima_cmd>`. Otherwise, write a clear final answer grounded strictly in the command output. Never repeat raw huge outputs verbatim.",
+                      : "You just received output from your real Linux shell. Every command here ran in a REAL Linux workspace. If you need another command (e.g., to inspect a file, fix an error, or run tests), emit `<proxima_cmd>EXACT_COMMAND</proxima_cmd>`. Otherwise, write a clear final answer grounded strictly in the command output. Never repeat raw huge outputs verbatim.",
                   ]
                     .filter(Boolean)
                     .join("\n\n");
@@ -1133,11 +1127,9 @@ export const POST = withApi(async (request: Request) => {
                 commandCallbacks.onCommandFinish(run);
               }
             } else {
-              ({ runs, state: workspaceState } = await executeChatCommandsWithState(
-                commands,
-                workspaceState,
-                commandCallbacks,
-              ));
+              // Unreachable: allowCommandExecution already requires a real
+              // shell. Commands are never executed by any simulator.
+              runs = [];
             }
 
             if (signal.aborted) throw interruptedError();
@@ -1158,7 +1150,7 @@ export const POST = withApi(async (request: Request) => {
             loopHistory.push({ role: "assistant", content: assistantSummary });
             const commandSource = runs.every((run) => run.source === "real-linux")
               ? "Real Linux shell execution results"
-              : "Simulated command prompt execution results (not a real Linux shell)";
+              : "Command execution results";
             currentPrompt = `${commandSource}:\n\n${formatToolObservationForModel(runs)}\n\nContinue helping the user with their original request: "${input.message}"`;
             currentImages = [];
           }

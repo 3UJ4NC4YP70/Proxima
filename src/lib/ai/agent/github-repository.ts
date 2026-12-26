@@ -84,13 +84,39 @@ async function executeLocalRepositoryTool(
   switch (toolName) {
     case "repository_status": {
       const workspace = await commandWorkspace(ctx, repository);
-      const result = await runGithubGitCommand(
-        workspace,
-        undefined,
-        ["status", "--short", "--branch"],
-        ctx.signal,
-      );
-      return formatGithubCommandResult(result);
+      const [statusResult, logResult, filesResult] = await Promise.all([
+        runGithubGitCommand(workspace, undefined, ["status", "--short", "--branch"], ctx.signal),
+        runGithubGitCommand(workspace, undefined, ["log", "-n", "5", "--oneline"], ctx.signal).catch(
+          () => null,
+        ),
+        runGithubGitCommand(workspace, undefined, ["ls-files"], ctx.signal).catch(() => null),
+      ]);
+      const files =
+        filesResult && filesResult.exitCode === 0
+          ? filesResult.stdout
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .slice(0, 120)
+          : [];
+      const recentCommits =
+        logResult && logResult.exitCode === 0
+          ? logResult.stdout
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+          : [];
+      return JSON.stringify({
+        repository: repository.fullName,
+        exitCode: statusResult.exitCode,
+        cwd: statusResult.cwd,
+        stdout: statusResult.stdout,
+        stderr: statusResult.stderr,
+        timedOut: statusResult.timedOut,
+        truncated: statusResult.truncated,
+        recentCommits,
+        files,
+      });
     }
     case "repository_read": {
       const { path } = args as { path: string };

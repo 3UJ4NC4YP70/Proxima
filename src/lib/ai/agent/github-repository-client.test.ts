@@ -165,4 +165,28 @@ describe("chat-side GitHub repository registry", () => {
       }),
     ).resolves.toMatchObject({ ok: false, retryable: true });
   });
+
+  it("marks 503 sandbox_not_configured HTTP errors as non-retryable", async () => {
+    vi.stubEnv("AUTH_SECRET", "test-secret");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ error: { code: "sandbox_not_configured", message: "Not configured." } }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          ),
+      ),
+    );
+    const registry = createRemoteGithubRepositoryToolRegistry(repository, request);
+
+    await expect(
+      registry.invoke({
+        callId: "call-1",
+        toolName: "repository_status",
+        args: {},
+        ctx: { userId: "user-1" },
+      }),
+    ).resolves.toMatchObject({ ok: false, code: "sandbox_not_configured", retryable: false });
+  });
 });

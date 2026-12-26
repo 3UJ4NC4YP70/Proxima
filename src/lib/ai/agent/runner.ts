@@ -170,6 +170,7 @@ export async function resolveAgentAction(
   const callId = `call-${step.id}-${step.attempts + 1}`;
   const parsed = parseToolCallFallback(raw, callId);
   if (parsed && registry.get(parsed.toolName)) return parsed;
+  if (isNoToolFallback(raw)) return null;
 
   // One bounded corrective retry: the model either emitted an unusable shape
   // or named a tool that is not registered. Ask again with the exact protocol

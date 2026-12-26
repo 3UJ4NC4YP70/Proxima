@@ -6,7 +6,7 @@
 /** Provider-neutral cloud sandbox contracts. No SDK imports or secrets. */
 
 export const CLOUD_SANDBOX_PROVIDER = "vercel" as const;
-export type CloudSandboxProviderId = "vercel" | "sandboxapi";
+export type CloudSandboxProviderId = "vercel" | "sandboxapi" | "proxima-linux-real-shell";
 
 export const WORKSPACE_ROOT = "/workspace" as const;
 export const MAX_COMMAND_OUTPUT_BYTES = 64 * 1024;

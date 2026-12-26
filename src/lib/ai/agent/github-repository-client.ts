@@ -79,10 +79,12 @@ export function createRemoteGithubRepositoryToolRegistry(
         responseBody && typeof responseBody === "object" && "error" in responseBody
           ? responseBody.error
           : undefined;
+      const code = detail?.code ?? "repository_bridge_http";
+      const isConfigFailure = code === "sandbox_not_configured" || code === "sandbox_misconfigured";
       throw bridgeError(
         detail?.message?.slice(0, 500) || `Repository workspace request failed (${response.status}).`,
-        detail?.code ?? "repository_bridge_http",
-        response.status === 429 || response.status >= 500,
+        code,
+        !isConfigFailure && (response.status === 429 || response.status >= 500),
       );
     }
     const parsed = bridgeResultSchema.safeParse(responseBody);

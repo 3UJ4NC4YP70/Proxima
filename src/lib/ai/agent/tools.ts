@@ -20,13 +20,33 @@ const MAX_DEFAULT_OUTPUT = 8_000;
  * 3. Tool output is bounded (`maxOutputChars`) and execution is timeout-guarded.
  * 4. No tool ever exposes arbitrary shell execution or unrestricted server FS access.
  */
+const NON_RETRYABLE_TOOL_CODES = new Set([
+  "sandbox_not_configured",
+  "sandbox_misconfigured",
+  "github_not_connected",
+  "github_reconnect_required",
+  "github_connector_not_configured",
+  "github_connector_configuration",
+  "github_repository_not_accessible",
+  "github_repository_invalid",
+  "repository_bridge_invalid_response",
+]);
+
 function isRetryableToolError(error: unknown): boolean {
-  if (error && typeof error === "object" && "retryable" in error) {
-    if (error.retryable === false) return false;
-    if (error.retryable === true) return true;
+  if (error && typeof error === "object") {
+    if ("retryable" in error) {
+      if (error.retryable === false) return false;
+      if (error.retryable === true) return true;
+    }
+    if ("code" in error && typeof error.code === "string" && NON_RETRYABLE_TOOL_CODES.has(error.code)) {
+      return false;
+    }
+    if (error instanceof Error && (error.name === "SandboxConfigurationError" || error.name === "SandboxNotConfiguredError")) {
+      return false;
+    }
   }
   const message = error instanceof Error ? error.message : String(error);
-  return !/not configured|AUTH_SECRET|authentication|credentials|unauthori[sz]ed|forbidden|authorization failed|ENOENT|does not exist/i.test(
+  return !/not configured|require(?:s)? vercel sandbox|AUTH_SECRET|authentication|credentials|unauthori[sz]ed|forbidden|authorization failed|connect github|reconnect github|ENOENT|does not exist/i.test(
     message,
   );
 }

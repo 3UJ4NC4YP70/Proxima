@@ -35,6 +35,30 @@ describe("GitHub workspace credential handling", () => {
     expect(runCommand.mock.calls[1]?.[0].env?.GIT_CONFIG_VALUE_0).toBeDefined();
   });
 
+  it("attaches default commit identity for git commit without leaking secrets", async () => {
+    const runCommand = vi.fn(async (input: SandboxCommandInput) => ({
+      cmd: input.cmd,
+      args: input.args ?? [],
+      cwd: input.cwd ?? "/workspace",
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+      truncated: false,
+    }));
+    const workspace = { runCommand } as unknown as CloudSandboxHandle;
+
+    await runGithubGitCommand(workspace, undefined, ["commit", "-m", "Update file"]);
+    expect(runCommand.mock.calls[0]?.[0].env).toMatchObject({
+      GIT_AUTHOR_NAME: "Proxima Agent",
+      GIT_AUTHOR_EMAIL: "agent@proxima.local",
+      GIT_COMMITTER_NAME: "Proxima Agent",
+      GIT_COMMITTER_EMAIL: "agent@proxima.local",
+      GIT_TERMINAL_PROMPT: "0",
+    });
+  });
+
   it("redacts raw and basic-auth credential forms from output and errors", () => {
     const token = "secret-token";
     const basic = Buffer.from(`x-access-token:${token}`).toString("base64");

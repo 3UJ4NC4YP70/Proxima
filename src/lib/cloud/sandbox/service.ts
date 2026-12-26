@@ -6,6 +6,10 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  getLocalRealShellConfig,
+  ProximaLinuxRealShellProvider,
+} from "../../../../Shell/ProximaLinuxRealShell";
+import {
   getRemoteSandboxConfig,
   getSandboxApiConfig,
   resolveVercelSandboxCredentials,
@@ -29,6 +33,11 @@ let provider: CloudSandboxProvider | undefined;
 
 export function getCloudSandboxProvider(): CloudSandboxProvider {
   if (provider) return provider;
+  const localShell = getLocalRealShellConfig();
+  if (localShell) {
+    provider = new ProximaLinuxRealShellProvider(localShell);
+    return provider;
+  }
   const sandboxApi = getSandboxApiConfig();
   if (sandboxApi) {
     provider = new SandboxApiProvider(new SandboxApiClient(sandboxApi));
@@ -40,12 +49,15 @@ export function getCloudSandboxProvider(): CloudSandboxProvider {
 }
 
 /**
- * Repository tools require durable file I/O. Prefer Vercel (including its
- * runtime OIDC context) over the ephemeral SandboxAPI one-shot provider.
+ * Repository tools require durable file I/O. Prefer explicit local real shell
+ * (`/Shell/ProximaLinuxRealShell`) or Vercel (including its runtime OIDC
+ * context) over the ephemeral SandboxAPI one-shot provider.
  */
 export function getPersistentCloudSandboxProvider(
   env: Record<string, string | undefined> = process.env,
 ): CloudSandboxProvider {
+  const localShell = getLocalRealShellConfig(env);
+  if (localShell) return new ProximaLinuxRealShellProvider(localShell);
   try {
     resolveVercelSandboxCredentials(env);
     return new VercelSandboxProvider();
@@ -54,7 +66,7 @@ export function getPersistentCloudSandboxProvider(
       const remote = getRemoteSandboxConfig(env);
       if (remote) return new RemoteSandboxProvider(remote);
       throw new SandboxConfigurationError(
-        "Persistent repository workspaces require Vercel Sandbox with OIDC or a complete Vercel access-token configuration. SandboxAPI one-shot workspaces cannot preserve files.",
+        "Persistent repository workspaces are not configured. Set PROXIMA_LOCAL_SHELL=true for /Shell/ProximaLinuxRealShell, set SANDBOX_API_URL and SANDBOX_API_SECRET for a remote shell server, or configure Vercel Sandbox with OIDC or access tokens.",
       );
     }
     throw error;
@@ -202,7 +214,7 @@ export async function executePersistentShellCommand(
   const script = [
     'cd -- "$2" || exit $?',
     'readonly __proxima_cwd_file="$3"',
-    `trap '__proxima_status=$?; printf "%s" "$PWD" > "$__proxima_cwd_file"; trap - EXIT; exit "$__proxima_status"' EXIT`,
+    `trap '__proxima_status=$?; __proxima_out="$PWD"; if [ "\${PROXIMA_WORKSPACE:-}" = "/workspace" ]; then __proxima_home="\${HOME%/}"; case "$__proxima_out" in "$__proxima_home") __proxima_out="/workspace" ;; "$__proxima_home"/*) __proxima_out="/workspace\${__proxima_out#"$__proxima_home"}" ;; esac; fi; printf "%s" "$__proxima_out" > "$__proxima_cwd_file"; trap - EXIT; exit "$__proxima_status"' EXIT`,
     'eval "$1"',
   ].join("\n");
 
@@ -218,7 +230,13 @@ export async function executePersistentShellCommand(
     try {
       const content = await workspace.readFile(cwdFile, signal);
       const value = content?.toString("utf8").trim();
-      if (value && value.length <= 512 && !/[\0\r\n]/.test(value)) actualCwd = value;
+      if (value && value.length <= 512 && !/[\0\r\n]/.test(value)) {
+        try {
+          actualCwd = resolveWorkspacePath(value);
+        } catch {
+          actualCwd = cwd;
+        }
+      }
     } catch {
       // A command can remove its own cwd marker. The requested cwd is a safe
       // fallback; the command's real output and status are still preserved.

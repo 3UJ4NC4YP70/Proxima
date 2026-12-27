@@ -594,7 +594,7 @@ export function StudioWorkspace({
           <p>
             {engine
               ? engine.offline
-                ? `Offline preview (${engine.label}). Add IMAGE_GENERATION or OPENAI_API_KEY on the server for real artwork — see docs/IMAGES.md.`
+                ? `Offline preview (${engine.label}). Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server for real artwork — see docs/IMAGES.md.`
                 : `Made with ${engine.label}.`
               : "Pictures are private to your account. Older ones are removed automatically once you have 120."}
           </p>

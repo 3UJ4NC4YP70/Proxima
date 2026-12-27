@@ -54,6 +54,8 @@ import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
 import { getApiUserId } from "@/lib/auth/api";
 import { attachmentMeta, composePrompt, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
+import { fitHistoryToBudget, historyBudgetForMode } from "@/lib/chat/runtime/context-builder";
+import { logEvent } from "@/lib/observability/log";
 import { db } from "@/lib/db";
 import { chatImageAttachment, loadChatImages } from "@/lib/image/store";
 import {
@@ -222,6 +224,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
 export const POST = withApi(async (request: Request) => {
   assertSameOrigin(request);
   const userId = await getApiUserId();
+  /** Correlation id + start time for the structured completion log. */
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const input = chatRequestSchema.parse(await readJson(request, 512 * 1024));
   let selectedGithubRepository: GithubRepository | null = null;
   const attachments = input.attachments ?? [];
@@ -468,6 +473,20 @@ export const POST = withApi(async (request: Request) => {
   if (resumedAssistant && !resumeCodingProgress && !resumeAgentCheckpoint && resumedAssistant.content) {
     // A partial non-project reply is context for the resumed request, not a completed turn.
     history.push({ role: "assistant", content: resumedAssistant.content });
+  }
+
+  // Token-budget guardrail: turn-count limits alone don't bound context
+  // size (20 long coding replies can overflow a provider window). Trim
+  // oldest-first beyond the mode budget; typical histories are unaffected.
+  const fittedHistory = fitHistoryToBudget(history, historyBudgetForMode(answerMode));
+  if (fittedHistory.length !== history.length) {
+    logEvent("warn", "chat.history_trimmed", {
+      requestId,
+      mode: answerMode,
+      from: history.length,
+      to: fittedHistory.length,
+    });
+    history.splice(0, history.length, ...fittedHistory);
   }
 
   // Re-read only the most recent image-bearing user turn in this conversation's
@@ -1349,6 +1368,14 @@ export const POST = withApi(async (request: Request) => {
       } finally {
         clearTimeout(waking);
         clearInterval(heartbeat);
+        // One structured line per streamed request: duration + outcome
+        // shape only (mode, abort flag) — never content.
+        logEvent("info", "chat.request", {
+          requestId,
+          mode: answerMode,
+          durationMs: Date.now() - startedAt,
+          aborted: clientGone.signal.aborted,
+        });
       }
     },
     () => clientGone.abort(),

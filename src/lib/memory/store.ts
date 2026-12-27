@@ -108,10 +108,20 @@ export async function relevantMemories(
       const usedB = b.row.lastUsedAt?.getTime() ?? 0;
       if (usedA !== usedB) return usedA - usedB;
       return b.row.createdAt.getTime() - a.row.createdAt.getTime();
-    })
-    .slice(0, limit);
+    });
 
-  const picked = scored.map((entry) => entry.row);
+  // Near-duplicate rows (same fact learned twice with different keys)
+  // must not crowd the prompt: keep the best-scored copy of each text
+  // and backfill with the next distinct memory.
+  const seenTexts = new Set<string>();
+  const picked: MemoryRow[] = [];
+  for (const entry of scored) {
+    const key = entry.row.text.trim().toLowerCase().replace(/\s+/g, " ");
+    if (seenTexts.has(key)) continue;
+    seenTexts.add(key);
+    picked.push(entry.row);
+    if (picked.length >= limit) break;
+  }
 
   if (picked.length > 0) {
     // Best-effort: usage timestamps help prefer fresh memories next time.

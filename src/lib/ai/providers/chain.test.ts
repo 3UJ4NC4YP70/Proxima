@@ -206,3 +206,113 @@ describe("createFallbackProvider", () => {
     );
   });
 });
+
+describe("circuit breaker", () => {
+  const counting = (
+    id: string,
+    behaviour: () => "ok" | "fail",
+    calls: { primary: number; fallback: number },
+  ): { primary: AiProvider; fallback: AiProvider } => ({
+    primary: {
+      id,
+      label: id,
+      async *stream() {
+        calls.primary += 1;
+        if (behaviour() === "fail") throw new Error("down");
+        yield { type: "text" as const, text: "primary answer" };
+      },
+    },
+    fallback: {
+      id: "fallback",
+      label: "fallback",
+      async *stream() {
+        calls.fallback += 1;
+        yield { type: "text" as const, text: "fallback answer" };
+      },
+    },
+  });
+
+  it("opens after the failure threshold and stops calling the primary", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => "fail", calls);
+    const chain = createFallbackProvider({ primary, fallback, failureThreshold: 3, cooldownMs: 60_000 });
+    for (let i = 0; i < 3; i++) await collect(chain.stream!(request));
+    expect(calls).toEqual({ primary: 3, fallback: 3 });
+    // Circuit now open: the 4th request must not touch the primary.
+    const deltas = await collect(chain.stream!(request));
+    expect(calls).toEqual({ primary: 3, fallback: 4 });
+    expect(deltas.map((d) => d.text).join("")).toBe("fallback answer");
+    warn.mockRestore();
+  });
+
+  it("probes half-open after the cooldown and closes on success", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let nowMs = 0;
+    let healthy = false;
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => (healthy ? "ok" : "fail"), calls);
+    const chain = createFallbackProvider({
+      primary,
+      fallback,
+      failureThreshold: 2,
+      cooldownMs: 1000,
+      now: () => nowMs,
+    });
+    await collect(chain.stream!(request));
+    await collect(chain.stream!(request));
+    expect(calls.primary).toBe(2);
+    // Still cooling down: primary untouched.
+    await collect(chain.stream!(request));
+    expect(calls.primary).toBe(2);
+    // Cooldown over: probe goes to the primary, succeeds, circuit closes.
+    nowMs = 1001;
+    healthy = true;
+    const deltas = await collect(chain.stream!(request));
+    expect(deltas.map((d) => d.text).join("")).toBe("primary answer");
+    expect(calls.primary).toBe(3);
+    await collect(chain.stream!(request));
+    expect(calls.primary).toBe(4);
+    warn.mockRestore();
+  });
+
+  it("a failed half-open probe reopens the circuit immediately", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let nowMs = 0;
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => "fail", calls);
+    const chain = createFallbackProvider({
+      primary,
+      fallback,
+      failureThreshold: 2,
+      cooldownMs: 1000,
+      now: () => nowMs,
+    });
+    await collect(chain.stream!(request));
+    await collect(chain.stream!(request));
+    nowMs = 2000;
+    await collect(chain.stream!(request)); // probe fails -> reopen
+    expect(calls.primary).toBe(3);
+    await collect(chain.stream!(request)); // open again: no probe
+    expect(calls.primary).toBe(3);
+    warn.mockRestore();
+  });
+
+  it("success resets the consecutive-failure count", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let healthy = false;
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => (healthy ? "ok" : "fail"), calls);
+    const chain = createFallbackProvider({ primary, fallback, failureThreshold: 3 });
+    await collect(chain.stream!(request)); // fail 1
+    await collect(chain.stream!(request)); // fail 2
+    healthy = true;
+    await collect(chain.stream!(request)); // success -> reset
+    healthy = false;
+    await collect(chain.stream!(request)); // fail 1
+    await collect(chain.stream!(request)); // fail 2
+    // Never reached 3 consecutive: primary still attempted every time.
+    expect(calls.primary).toBe(5);
+    warn.mockRestore();
+  });
+});

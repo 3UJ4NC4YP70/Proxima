@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import "server-only";
+import { logEvent } from "@/lib/observability/log";
 import { generateReply } from "../reply";
 import { AiProviderError, type AiDelta, type AiProvider, type AiRequest } from "../types";
 
@@ -21,24 +22,70 @@ import { AiProviderError, type AiDelta, type AiProvider, type AiRequest } from "
  * it proves the request is alive. Without this, a long coding answer (or a
  * model that thinks for a while) was killed mid-stream at 45 seconds even
  * though it was working perfectly.
+ *
+ * Circuit breaker: a primary that keeps failing pre-answer otherwise taxes
+ * every request with that first-token wait. After `failureThreshold`
+ * consecutive failures the circuit opens for `cooldownMs` and requests go
+ * straight to the fallback; the first request after the cooldown probes the
+ * primary again (half-open) and a single failure reopens it. User aborts
+ * never count — they say nothing about provider health. State is per-chain
+ * instance (one per server process), which is the right granularity here:
+ * a sick primary is sick for everyone until it recovers.
  */
 export function createFallbackProvider({
   primary,
   fallback,
   primaryTimeoutMs = 45_000,
+  failureThreshold = 3,
+  cooldownMs = 60_000,
+  now = () => Date.now(),
   onFallback,
 }: {
   primary: AiProvider;
   fallback: AiProvider;
   primaryTimeoutMs?: number;
+  /** Consecutive pre-answer failures that open the circuit. */
+  failureThreshold?: number;
+  /** How long the circuit stays open before a half-open probe. */
+  cooldownMs?: number;
+  /** Clock, injectable for tests. */
+  now?: () => number;
   /** Called once when we switch, for logs (never with user content). */
   onFallback?: (reason: string) => void;
 }): AiProvider {
+  let consecutiveFailures = 0;
+  let circuitOpenUntil = 0;
+
+  const recordFailure = () => {
+    consecutiveFailures += 1;
+    if (consecutiveFailures >= failureThreshold) {
+      circuitOpenUntil = now() + cooldownMs;
+    }
+  };
+  const recordSuccess = () => {
+    consecutiveFailures = 0;
+    circuitOpenUntil = 0;
+  };
+
   return {
     id: `${primary.id}+${fallback.id}`,
     label: `${primary.label} → ${fallback.label}`,
 
     async *stream(request: AiRequest): AsyncGenerator<AiDelta> {
+      // Circuit open: don't make the user wait on a known-sick primary.
+      if (circuitOpenUntil > now()) {
+        onFallback?.(`${primary.id} circuit open; using ${fallback.id}`);
+        logEvent("warn", "ai.provider_circuit_open", { provider: primary.id, fallback: fallback.id });
+        yield* generateReply(fallback, request);
+        return;
+      }
+      if (circuitOpenUntil > 0) {
+        // Cooldown elapsed: this request is the half-open probe. One more
+        // failure reopens immediately instead of re-counting from zero.
+        circuitOpenUntil = 0;
+        consecutiveFailures = Math.max(consecutiveFailures, failureThreshold - 1);
+      }
+
       let emitted = false;
       let live = false;
 
@@ -64,17 +111,29 @@ export function createFallbackProvider({
           if (delta.type === "text") emitted = true;
           yield delta;
         }
-        if (emitted || request.signal.aborted) return;
+        if (emitted) {
+          recordSuccess();
+          return;
+        }
+        if (request.signal.aborted) return;
         // A primary that ends with zero text (e.g. an empty upstream response)
         // must fall back just like one that threw before answering.
+        recordFailure();
         onFallback?.(`${primary.id} returned an empty answer`);
-        console.warn(`[ai] ${primary.id} returned an empty answer; switching to ${fallback.id}`);
+        logEvent("warn", "ai.provider_empty", { provider: primary.id, fallback: fallback.id });
       } catch (error) {
         if (request.signal.aborted) throw error;
+        // A mid-answer failure still counts against provider health.
+        recordFailure();
         if (emitted) throw error;
         const code = error instanceof AiProviderError ? error.code : "unavailable";
         onFallback?.(`${primary.id} failed (${code})`);
-        console.warn(`[ai] ${primary.id} failed (${code}); switching to ${fallback.id}`);
+        logEvent("warn", "ai.provider_fallback", {
+          provider: primary.id,
+          fallback: fallback.id,
+          code,
+          consecutiveFailures,
+        });
       } finally {
         clearTimeout(timer);
       }

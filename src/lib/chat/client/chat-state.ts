@@ -41,6 +41,13 @@ export type UiMessage = ChatMessageDTO & {
   outgoing?: { name: string; content: string }[];
   /** Pictures kept by id (the bytes stay on the server) so "Try again" can resend them. */
   outgoingImages?: { id: string }[];
+  /**
+   * Assistant placeholder shown while the image engine is creating/editing a
+   * picture: the chat renders an image skeleton (sized like the result)
+   * instead of "Thinking". Replaced by the saved server messages on success,
+   * removed on failure — the picture endpoint saves both messages or neither.
+   */
+  imagePending?: { width: number; height: number };
 };
 
 const INCOMPLETE_REPLY_MESSAGE =
@@ -90,8 +97,9 @@ export type ChatAction =
   | { type: "olderLoading"; key: string }
   | { type: "olderLoaded"; key: string; page: MessagesPage | null }
   | { type: "sendStart"; key: string; user?: UiMessage; assistant: UiMessage; replaceId?: string }
-  | { type: "imageStart"; key: string }
+  | { type: "imageStart"; key: string; user?: UiMessage; assistant?: UiMessage }
   | { type: "imageEnd"; key: string }
+  | { type: "imageFailed"; key: string; userId?: string; assistantId?: string }
   | {
       type: "imageSent";
       key: string;
@@ -99,6 +107,9 @@ export type ChatAction =
       title: string;
       userMessage: ChatMessageDTO;
       assistantMessage: ChatMessageDTO;
+      /** Optimistic placeholder ids to swap for the saved server messages. */
+      pendingUserId?: string;
+      pendingAssistantId?: string;
     }
   | {
       type: "meta";
@@ -245,15 +256,71 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           : { ...c, loadingOlder: false },
       );
 
-    case "imageStart":
-      return { ...state, streamingKey: action.key };
+    case "imageStart": {
+      // Show the request (and the image skeleton waiting underneath it)
+      // straight away instead of leaving the chat empty until the picture
+      // is ready. The placeholders are swapped for the saved server
+      // messages by imageSent, or removed again by imageFailed.
+      const conv = state.conversations[action.key] ?? emptyConversation();
+      const optimistic = [action.user, action.assistant].flatMap((message) =>
+        message && !conv.messages.some((existing) => existing.id === message.id) ? [message] : [],
+      );
+      return {
+        ...state,
+        streamingKey: action.key,
+        conversations: {
+          ...state.conversations,
+          [action.key]: { ...conv, status: "ready", messages: [...conv.messages, ...optimistic] },
+        },
+      };
+    }
 
     case "imageEnd":
       return state.streamingKey === action.key ? { ...state, streamingKey: null } : state;
 
+    case "imageFailed": {
+      // The picture endpoint saves both messages or neither, so a failed
+      // attempt leaves nothing behind: drop the optimistic pair (and with
+      // it the skeleton) and let the caller toast the reason.
+      const next = updateConversation(state, action.key, (conversation) => ({
+        ...conversation,
+        messages: conversation.messages.filter(
+          (message) =>
+            !(
+              (action.userId &&
+                (message.id === action.userId || message.clientKey === action.userId)) ||
+              (action.assistantId &&
+                (message.id === action.assistantId || message.clientKey === action.assistantId)) ||
+              (!action.userId && !action.assistantId && message.imagePending)
+            ),
+        ),
+      }));
+      return { ...next, streamingKey: next.streamingKey === action.key ? null : next.streamingKey };
+    }
+
     case "imageSent": {
       const targetKey = action.conversationId;
       const shouldActivate = state.activeKey === action.key || state.activeKey === targetKey;
+      // The optimistic placeholders live under the *source* key; remember
+      // their clientKeys so the saved messages keep stable list keys.
+      const sourceMessages = state.conversations[action.key]?.messages ?? [];
+      const pendingUser = action.pendingUserId
+        ? sourceMessages.find(
+            (message) => message.id === action.pendingUserId || message.clientKey === action.pendingUserId,
+          )
+        : undefined;
+      const pendingAssistant = action.pendingAssistantId
+        ? sourceMessages.find(
+            (message) =>
+              message.id === action.pendingAssistantId || message.clientKey === action.pendingAssistantId,
+          )
+        : undefined;
+      const savedUser: UiMessage = pendingUser?.clientKey
+        ? { ...action.userMessage, clientKey: pendingUser.clientKey }
+        : action.userMessage;
+      const savedAssistant: UiMessage = pendingAssistant?.clientKey
+        ? { ...action.assistantMessage, clientKey: pendingAssistant.clientKey }
+        : action.assistantMessage;
       let next = state;
       if (action.key !== targetKey) {
         const rest = { ...next.conversations };
@@ -272,11 +339,27 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         };
       }
       const conversation = next.conversations[targetKey] ?? emptyConversation();
-      const existingIds = new Set(conversation.messages.map((message) => message.id));
-      const additions = [action.userMessage, action.assistantMessage].filter(
-        (message) => !existingIds.has(message.id),
+      // Swap the optimistic placeholders for the saved pair. A duplicate
+      // dispatch finds the saved ids already present and changes nothing.
+      const alreadySaved = conversation.messages.some(
+        (message) => message.id === savedUser.id || message.id === savedAssistant.id,
       );
-      const messages = [...conversation.messages, ...additions];
+      const baseMessages = alreadySaved
+        ? conversation.messages
+        : conversation.messages.filter(
+            (message) =>
+              !(
+                (action.pendingUserId &&
+                  (message.id === action.pendingUserId || message.clientKey === action.pendingUserId)) ||
+                (action.pendingAssistantId &&
+                  (message.id === action.pendingAssistantId ||
+                    message.clientKey === action.pendingAssistantId)) ||
+                message.imagePending
+              ),
+          );
+      const existingIds = new Set(baseMessages.map((message) => message.id));
+      const additions = [savedUser, savedAssistant].filter((message) => !existingIds.has(message.id));
+      const messages = [...baseMessages, ...additions];
       const now = new Date().toISOString();
       const existingSession = next.sessions.find((session) => session.id === targetKey);
       const sessions = existingSession
@@ -294,7 +377,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             {
               id: targetKey,
               title: action.title,
-              messageCount: conversation.messages.length + additions.length,
+              messageCount: baseMessages.length + additions.length,
               createdAt: now,
               updatedAt: now,
             },

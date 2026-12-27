@@ -312,6 +312,121 @@ describe("chatReducer", () => {
     expect(s.sessions.find((item) => item.id === "a")?.messageCount).toBe(4);
   });
 
+  it("shows an optimistic image turn, then swaps the placeholders for the saved pair", () => {
+    let s = start();
+    s = chatReducer(s, { type: "select", key: "a" });
+    s = chatReducer(s, {
+      type: "conversationLoaded",
+      key: "a",
+      page: {
+        messages: [msg("old-user", "user"), msg("old-assistant", "assistant")],
+        hasMore: false,
+        nextBefore: null,
+      },
+    });
+    s = chatReducer(s, {
+      type: "imageStart",
+      key: "a",
+      user: msg("tmp-user", "user", "make it snowy", { clientKey: "tmp-user" }),
+      assistant: msg("tmp-ai", "assistant", "", {
+        status: "streaming",
+        complete: false,
+        clientKey: "tmp-ai",
+        imagePending: { width: 1024, height: 1024 },
+      }),
+    });
+    expect(s.conversations.a.messages.map((message) => message.id)).toEqual([
+      "old-user",
+      "old-assistant",
+      "tmp-user",
+      "tmp-ai",
+    ]);
+    expect(s.conversations.a.messages.at(-1)?.imagePending).toEqual({ width: 1024, height: 1024 });
+    expect(s.streamingKey).toBe("a");
+
+    s = chatReducer(s, {
+      type: "imageSent",
+      key: "a",
+      conversationId: "a",
+      title: "a",
+      userMessage: msg("new-user", "user", "make it snowy"),
+      assistantMessage: msg("new-assistant", "assistant", "I edited your image."),
+      pendingUserId: "tmp-user",
+      pendingAssistantId: "tmp-ai",
+    });
+    expect(s.conversations.a.messages.map((message) => message.id)).toEqual([
+      "old-user",
+      "old-assistant",
+      "new-user",
+      "new-assistant",
+    ]);
+    const saved = s.conversations.a.messages.slice(2);
+    expect(saved.map((message) => message.clientKey)).toEqual(["tmp-user", "tmp-ai"]);
+    expect(saved.every((message) => message.imagePending === undefined)).toBe(true);
+    expect(s.sessions.find((item) => item.id === "a")?.messageCount).toBe(4);
+    expect(s.streamingKey).toBeNull();
+  });
+
+  it("carries only the saved pair into a brand-new chat created for an image", () => {
+    let s = start();
+    s = chatReducer(s, {
+      type: "imageStart",
+      key: DRAFT,
+      user: msg("tmp-user", "user", "a red boat", { clientKey: "tmp-user" }),
+      assistant: msg("tmp-ai", "assistant", "", {
+        status: "streaming",
+        complete: false,
+        clientKey: "tmp-ai",
+        imagePending: { width: 1024, height: 1024 },
+      }),
+    });
+    s = chatReducer(s, {
+      type: "imageSent",
+      key: DRAFT,
+      conversationId: "image-chat",
+      title: "A red boat",
+      userMessage: msg("image-user", "user", "a red boat"),
+      assistantMessage: msg("image-assistant", "assistant", "I created an image for you."),
+      pendingUserId: "tmp-user",
+      pendingAssistantId: "tmp-ai",
+    });
+    expect(s.activeKey).toBe("image-chat");
+    expect(s.conversations[DRAFT]).toBeUndefined();
+    expect(s.conversations["image-chat"].messages.map((message) => message.id)).toEqual([
+      "image-user",
+      "image-assistant",
+    ]);
+    expect(s.sessions[0]).toMatchObject({ id: "image-chat", messageCount: 2 });
+  });
+
+  it("removes the optimistic image turn (and its skeleton) when creation fails", () => {
+    let s = start();
+    s = chatReducer(s, { type: "select", key: "a" });
+    s = chatReducer(s, {
+      type: "conversationLoaded",
+      key: "a",
+      page: {
+        messages: [msg("old-user", "user"), msg("old-assistant", "assistant")],
+        hasMore: false,
+        nextBefore: null,
+      },
+    });
+    s = chatReducer(s, {
+      type: "imageStart",
+      key: "a",
+      user: msg("tmp-user", "user", "a red boat", { clientKey: "tmp-user" }),
+      assistant: msg("tmp-ai", "assistant", "", {
+        status: "streaming",
+        complete: false,
+        clientKey: "tmp-ai",
+        imagePending: { width: 1024, height: 1024 },
+      }),
+    });
+    s = chatReducer(s, { type: "imageFailed", key: "a", userId: "tmp-user", assistantId: "tmp-ai" });
+    expect(s.conversations.a.messages.map((message) => message.id)).toEqual(["old-user", "old-assistant"]);
+    expect(s.streamingKey).toBeNull();
+  });
+
   it("records pending approval on approvalRequired and stops streaming cleanly", () => {
     let s = start();
     s = chatReducer(s, {

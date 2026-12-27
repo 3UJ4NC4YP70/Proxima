@@ -336,7 +336,74 @@ export function useChat({
       const controller = new AbortController();
       abortRef.current = controller;
       imagePendingRef.current = true;
-      dispatch({ type: "imageStart", key });
+
+      // Optimistic turn: the prompt lands in the chat immediately, with an
+      // assistant skeleton sized like the picture underneath it — no
+      // "Creating your image…" text above the composer. create-chat-image
+      // clamps the same dimensions, so the skeleton matches the result.
+      const dimension = (value: number) => Math.max(256, Math.min(1536, Math.round(value || 1024)));
+      const width = source ? dimension(source.width) : 1024;
+      const height = source ? dimension(source.height) : 1024;
+      const now = new Date().toISOString();
+      const pendingUserId = tempId("tmp-user");
+      const pendingAssistantId = tempId("tmp-ai");
+      const referenceImages = [
+        ...new Map(
+          [...(input.images ?? []), ...(source ? [source] : [])].map((image) => [image.id, image]),
+        ).values(),
+      ];
+      const fileAttachments = input.attachments ?? [];
+      dispatch({
+        type: "imageStart",
+        key,
+        user: {
+          id: pendingUserId,
+          role: "user",
+          content: input.text,
+          attachments:
+            fileAttachments.length || referenceImages.length
+              ? [
+                  ...fileAttachments.map((attachment) => ({
+                    name: attachment.name,
+                    size: new TextEncoder().encode(attachment.content).length,
+                    language: "",
+                  })),
+                  ...referenceImages.map((image) => ({
+                    kind: "image" as const,
+                    name: image.name,
+                    size: 0,
+                    language: "",
+                    url: image.url,
+                    imageId: image.id,
+                    width: image.width,
+                    height: image.height,
+                  })),
+                ]
+              : null,
+          latencyMs: null,
+          complete: true,
+          createdAt: now,
+          fresh: true,
+          clientKey: pendingUserId,
+          outgoing: fileAttachments.length ? fileAttachments : undefined,
+          outgoingImages: referenceImages.length
+            ? referenceImages.map((image) => ({ id: image.id }))
+            : undefined,
+        },
+        assistant: {
+          id: pendingAssistantId,
+          role: "assistant",
+          content: "",
+          attachments: null,
+          latencyMs: null,
+          complete: false,
+          createdAt: now,
+          status: "streaming",
+          fresh: true,
+          clientKey: pendingAssistantId,
+          imagePending: { width, height },
+        },
+      });
 
       try {
         const { createChatImage } = await import("./create-chat-image");
@@ -352,8 +419,15 @@ export function useChat({
           title: result.title,
           userMessage: result.userMessage,
           assistantMessage: result.assistantMessage,
+          pendingUserId,
+          pendingAssistantId,
         });
         return result;
+      } catch (error) {
+        // Nothing was saved server-side, so take the placeholders (and the
+        // skeleton) back out; the caller toasts the reason.
+        dispatch({ type: "imageFailed", key, userId: pendingUserId, assistantId: pendingAssistantId });
+        throw error;
       } finally {
         imagePendingRef.current = false;
         if (abortRef.current === controller) abortRef.current = null;

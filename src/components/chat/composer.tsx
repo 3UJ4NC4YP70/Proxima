@@ -543,7 +543,7 @@ export const Composer = memo(function Composer({
               <ul className="flex flex-wrap gap-2" aria-label="Pictures to send">
                 {images.map((image) => (
                   <li key={image.key} className="relative">
-                    <div className="size-20 overflow-hidden rounded-2xl border border-line bg-surface-hover">
+                    <div className="size-16 overflow-hidden rounded-2xl border border-line bg-surface-hover sm:size-20">
                       {image.status === "ready" && image.url ? (
                         // Our own endpoint, so a plain <img> is right (and <Image> can't optimise API routes).
                         // eslint-disable-next-line @next/next/no-img-element
@@ -559,7 +559,7 @@ export const Composer = memo(function Composer({
                       )}
                     </div>
                     {image.status === "ready" && (
-                      <span className="mt-1 block max-w-20 truncate text-[10px] font-semibold text-subtle">
+                      <span className="mt-1 block max-w-16 truncate text-[10px] font-semibold text-subtle sm:max-w-20">
                         {formatImageSize(image.size)}
                       </span>
                     )}
@@ -633,7 +633,7 @@ export const Composer = memo(function Composer({
           autoComplete="off"
           spellCheck
           aria-invalid={tooLong || undefined}
-          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[14.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none"
+          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1.5 text-[14.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none sm:px-4 sm:pt-3"
         />
         {interim && (
           <p className="px-4 pb-1 text-xs text-subtle italic" aria-live="polite">

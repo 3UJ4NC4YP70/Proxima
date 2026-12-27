@@ -16,7 +16,7 @@ export type ChatImageIntent = {
 
 const IMAGE_NOUN = String.raw`(?:image|picture|photo|photograph|artwork|illustration|visual|art)`;
 const GENERATE_VERB = String.raw`(?:generate|create|draw|paint|render|design|make)`;
-const EDIT_VERB = String.raw`(?:edit|change|modify|transform|turn|remove|replace|restore|recolou?r|retouch|adjust|add)`;
+const EDIT_VERB = String.raw`(?:edit|change|modify|transform|turn|remove|replace|restore|recolou?r|retouch|adjust|add|put|swap|give)`;
 
 const GENERATE_WITH_IMAGE_NOUN = new RegExp(
   String.raw`\b${GENERATE_VERB}\b[^\n.!?]{0,100}\b${IMAGE_NOUN}\b`,
@@ -38,7 +38,19 @@ const EXPLICIT_IMAGE_EDIT = new RegExp(
   "i",
 );
 const EDIT_VERB_ONLY = new RegExp(String.raw`\b${EDIT_VERB}\b`, "i");
-const EDIT_PHRASE = /\b(?:make\s+(?:it|this|that|the)|turn\s+(?:it|this|that)|edit\s+(?:this|that|it)|change\s+(?:this|that|it))\b/i;
+// “make my suit red”, “make him wear a hat”, “turn her hair blue” — the
+// determiner after “make” is often possessive, not it/this/the.
+const EDIT_PHRASE =
+  /\b(?:make\s+(?:it|this|that|the|my|his|her|their|your|our|him|them)|turn\s+(?:it|this|that)|edit\s+(?:this|that|it)|change\s+(?:this|that|it))\b/i;
+// Colour changes phrased around the word itself: “make my suit colour red”,
+// “change the colour of the car to blue”, “recolor the dress”.
+const COLOUR_CHANGE =
+  /\b(?:make|change|turn|paint|dye|recolou?r|recolor|shift)\b[^.!?\n]{0,80}\bcolou?rs?\b|\bcolou?rs?\b\s*(?:to|into)\b/i;
+// With a picture attached to *this* message, even a fragment (“my suit
+// colour red”) is an instruction about that picture — unless the prompt
+// clearly asks for a brand-new image or is a question/text task.
+const ATTACHED_EDIT_HINT =
+  /\b(?:make|change|turn|put|add|remove|replace|swap|give|wear|edit|modify|transform|adjust|colour|color|red|blue|green|black|white|yellow|pink|purple|orange|brown|golden|silver|grey|gray)\b/i;
 const IMAGE_NOUN_ONLY = new RegExp(String.raw`\b${IMAGE_NOUN}\b`, "i");
 const TEXT_TASK = /\b(?:code|coding|website|web app|app|text|reply|answer|email|essay|story|stories|poem|poetry|article|blog|novel|script|summary)\b/i;
 
@@ -83,7 +95,11 @@ export function findChatImageSource(
 
 export function detectChatImageIntent(
   text: string,
-  { hasImage = false, imageMode = false }: { hasImage?: boolean; imageMode?: boolean } = {},
+  {
+    hasImage = false,
+    hasAttachedImage = false,
+    imageMode = false,
+  }: { hasImage?: boolean; hasAttachedImage?: boolean; imageMode?: boolean } = {},
 ): ChatImageIntent | null {
   const prompt = text.trim();
   if (!prompt) return null;
@@ -108,17 +124,31 @@ export function detectChatImageIntent(
     !isQuestion &&
     hasEditContext &&
     (EXPLICIT_IMAGE_EDIT.test(prompt) ||
-      (!TEXT_TASK.test(prompt) && (EDIT_PHRASE.test(prompt) || EDIT_VERB_ONLY.test(prompt))));
+      (!TEXT_TASK.test(prompt) &&
+        (COLOUR_CHANGE.test(prompt) || EDIT_PHRASE.test(prompt) || EDIT_VERB_ONLY.test(prompt))));
+  // A picture attached to this very message + an instruction-like fragment
+  // that is not a new-image request: treat it as "change this picture".
+  const attachedImageEdit =
+    !isQuestion &&
+    hasAttachedImage &&
+    !generatesImage &&
+    !TEXT_TASK.test(prompt) &&
+    ATTACHED_EDIT_HINT.test(prompt);
 
   if (imageMode) {
-    if (editsImage) return { mode: "edit", forced: true };
+    if (editsImage || attachedImageEdit) return { mode: "edit", forced: true };
     if (generatesImage) return { mode: "generate", forced: true };
     // The explicit action is a useful shortcut: with a source, a short follow-up
     // is an edit; without one, it is a fresh generation.
     return { mode: hasImage ? "edit" : "generate", forced: true };
   }
 
+  // When a source picture exists, an edit request wins even if the wording
+  // also sounds like generation (“create image — make my suit colour red”
+  // must edit the attached suit photo, not invent a new suit). Without a
+  // source, a generation reading is the useful one.
+  if (editsImage && (hasImage || !generatesImage)) return { mode: "edit", forced: false };
+  if (attachedImageEdit) return { mode: "edit", forced: false };
   if (generatesImage) return { mode: "generate", forced: false };
-  if (editsImage) return { mode: "edit", forced: false };
   return null;
 }

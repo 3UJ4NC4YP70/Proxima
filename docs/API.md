@@ -316,6 +316,23 @@ is **signed in only** and rate limited to **6 AI pictures per minute**.
 | `GET /api/images/:id/source?exp=…&sig=…` | Temporary signed link (10 min) so an AI engine can fetch the picture.        |
 | `POST /api/images/generate`              | `{ "prompt": "…", "width"?, "height"?, "style"? }` → a new picture           |
 | `POST /api/images/:id/edit`              | `{ "prompt": "make it snowy", "strength"?: 0.55 }` → an edited copy          |
+| `POST /api/images/import`                | Save a Puter.js result: `{ dataUrl, prompt?, source?, parentId? }`            |
+| `POST /api/chat/image`                   | Create/edit a picture and save a user + assistant chat turn                  |
+
+`import` accepts `source: "generated"` (the default) or `"edited"`. An edited
+import requires `parentId` for an image owned by the same account; a generated
+import must not include a parent. The server validates the decoded image bytes
+and dimensions rather than trusting browser metadata.
+
+`POST /api/chat/image` accepts the same prompt and optional conversation fields,
+plus `mode: "generate" | "edit"`, `sourceImageId`, compact `images: [{ id }]`
+references, text `attachments`, and optional `dataUrl` from Puter.js. Without
+`dataUrl`, it uses the configured server image engine. It returns the saved
+`conversationId`, `title`, `userMessage`, `assistantMessage`, `image`, `engine`,
+and `offline` fields. Picture references are owner-checked and deduplicated;
+the user message is limited to four distinct pictures, including the edit
+source. An explicit `temporary: true` request is rejected; the chat client also
+requires Temporary chat to be off before creating a saved image turn.
 
 Uploads accept **PNG, JPEG and WebP** only (SVG can run scripts, so it's refused),
 are re-checked by their first bytes, and must decode to **4 MB or less**. The

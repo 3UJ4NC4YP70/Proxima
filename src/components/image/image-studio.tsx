@@ -20,10 +20,17 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
-import { api, ClientApiError } from "@/lib/chat/client/api";
+import { api, ClientApiError, type ImageResult } from "@/lib/chat/client/api";
 import { imageFileProblem, shrinkImageFile } from "@/lib/chat/client/images";
 import { cn } from "@/lib/cn";
-import { IMAGE_LIMITS, IMAGE_SIZES, IMAGE_STYLES, findImageSize } from "@/lib/image/limits";
+import type { PuterImageResult } from "@/lib/image/client/puter";
+import {
+  buildImagePrompt,
+  IMAGE_LIMITS,
+  IMAGE_SIZES,
+  IMAGE_STYLES,
+  findImageSize,
+} from "@/lib/image/limits";
 import type { ImageDTO } from "@/lib/image/types";
 
 type Mode = "create" | "edit" | "video";
@@ -46,11 +53,11 @@ const EDIT_EXAMPLES = [
 /**
  * Image studio — create a picture from a prompt, or change one with AI.
  *
- * Everything happens here rather than inside the chat so the conversation
- * stays a conversation: results land in a gallery you can download, edit
- * again, or attach to a message ("Use in chat").
+ * The browser tries Puter.js first, then the configured server engine. Results
+ * land in the same private gallery whether they are created here or in chat;
+ * you can download, edit again, or attach them with "Use in chat".
  *
- * Signed in only: each picture costs an API call and uses storage.
+ * Signed in only: each picture uses storage, and server generation may use an API call.
  */
 export function ImageStudio({
   open,
@@ -69,8 +76,9 @@ export function ImageStudio({
       open={open}
       onClose={onClose}
       title="Image studio"
-      description="Describe a picture. Or upload one and describe the change."
+      description="Describe a picture, or upload one and describe the change."
       className="max-w-3xl"
+      contentClassName="p-4 sm:p-7"
     >
       {open && <StudioWorkspace notify={notify} onUseInChat={onUseInChat} onClose={onClose} />}
     </Dialog>
@@ -162,17 +170,65 @@ export function StudioWorkspace({
     setBusy(true);
     setError(null);
     try {
-      const response =
-        kind === "video"
-          ? await api.generateVideo({ prompt: prompt.trim() })
-          : kind === "create"
-            ? await api.generateImage({
-                prompt: prompt.trim(),
-                width: size.width,
-                height: size.height,
-                style: style ?? undefined,
-              })
-            : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
+      let response: ImageResult;
+      if (kind === "video") {
+        response = await api.generateVideo({ prompt: prompt.trim() });
+      } else {
+        const imagePrompt = buildImagePrompt(prompt.trim(), kind === "create" ? style : undefined);
+        let browserImage: PuterImageResult | null = null;
+
+        if (kind === "create") {
+          try {
+            const { generateWithPuter } = await import("@/lib/image/client/puter");
+            browserImage = await generateWithPuter({
+              prompt: imagePrompt,
+              width: size.width,
+              height: size.height,
+            });
+          } catch {
+            // The configured server engine remains available as a fallback.
+          }
+        } else if (source) {
+          try {
+            const { generateWithPuter } = await import("@/lib/image/client/puter");
+            const sourceResponse = await fetch(source.url, { cache: "no-store" });
+            if (!sourceResponse.ok) throw new Error("The source picture could not be read.");
+            browserImage = await generateWithPuter({
+              prompt: imagePrompt,
+              width: Math.max(256, Math.min(1536, source.width)),
+              height: Math.max(256, Math.min(1536, source.height)),
+              inputImage: await sourceResponse.blob(),
+              strength,
+            });
+          } catch {
+            // If the browser cannot read the source, the server edit route can.
+          }
+        }
+
+        if (browserImage) {
+          const saved = await api.saveImageResult({
+            dataUrl: browserImage.dataUrl,
+            prompt: imagePrompt,
+            source: kind === "create" ? "generated" : "edited",
+            parentId: kind === "edit" ? source!.id : undefined,
+          });
+          response = {
+            image: saved.image,
+            engine: { id: "puter", label: "Puter.js", note: "Created in your browser with Puter.js." },
+            offline: false,
+          };
+        } else {
+          response =
+            kind === "create"
+              ? await api.generateImage({
+                  prompt: prompt.trim(),
+                  width: size.width,
+                  height: size.height,
+                  style: style ?? undefined,
+                })
+              : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
+        }
+      }
 
       setResult(response.image);
       addRecent(response.image);
@@ -236,7 +292,7 @@ export function StudioWorkspace({
             { id: "create", label: "Create", icon: <Sparkle weight="fill" className="size-4" aria-hidden /> },
             {
               id: "edit",
-              label: "Edit a picture",
+              label: "Edit",
               icon: <PencilSimple weight="bold" className="size-4" aria-hidden />,
             },
             {
@@ -251,20 +307,21 @@ export function StudioWorkspace({
             type="button"
             onClick={() => setMode(tab.id)}
             aria-pressed={mode === tab.id}
+            aria-label={tab.id === "edit" ? "Edit a picture" : tab.label}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors duration-200",
+              "inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-xs font-bold transition-colors duration-200 sm:gap-2 sm:px-2 sm:text-sm",
               mode === tab.id ? "bg-inverse text-on-inverse" : "text-muted hover:text-fg",
             )}
           >
-            {tab.icon}
+            <span className="shrink-0">{tab.icon}</span>
             {tab.label}
           </button>
         ))}
       </div>
 
       {mode === "edit" && (
-        <div className="flex items-center gap-3 rounded-2xl border border-line p-2.5">
-          <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface-hover">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line p-2 sm:flex-nowrap sm:gap-3 sm:p-2.5">
+          <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface-hover sm:size-16">
             {source ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={source.url} alt="" className="size-full object-cover" />
@@ -274,7 +331,7 @@ export function StudioWorkspace({
               <ImageSquare weight="bold" className="size-6 text-subtle" aria-hidden />
             )}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <p className="text-sm font-bold">{source ? "Picture to change" : "Choose a picture"}</p>
             <p className="truncate text-xs text-muted">
               {source
@@ -295,8 +352,16 @@ export function StudioWorkspace({
               event.target.value = "";
             }}
           />
-          <Button variant="secondary" onClick={() => uploadRef.current?.click()} disabled={uploading || busy}>
-            <UploadSimple weight="bold" className="size-4" aria-hidden /> Upload
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Upload picture"
+            onClick={() => uploadRef.current?.click()}
+            disabled={uploading || busy}
+            className="shrink-0 px-3 py-2.5"
+          >
+            <UploadSimple weight="bold" className="size-4" aria-hidden />
+            <span className="hidden text-xs sm:inline">Upload</span>
           </Button>
         </div>
       )}
@@ -327,13 +392,13 @@ export function StudioWorkspace({
           }
           className="w-full resize-none rounded-2xl border border-line-strong bg-surface-solid px-4 py-3 text-sm leading-relaxed font-medium placeholder:text-subtle focus:border-fg focus:outline-none"
         />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1">
           {(mode === "edit" ? EDIT_EXAMPLES : EXAMPLES).map((example) => (
             <button
               key={example}
               type="button"
               onClick={() => setPrompt(example)}
-              className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg"
+              className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg"
             >
               {example}
             </button>
@@ -347,7 +412,7 @@ export function StudioWorkspace({
             <legend className="mb-1.5 text-[11px] font-semibold text-subtle">
               Style
             </legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
               {IMAGE_STYLES.map((option) => (
                 <button
                   key={option.id}
@@ -355,7 +420,7 @@ export function StudioWorkspace({
                   onClick={() => setStyle((current) => (current === option.id ? null : option.id))}
                   aria-pressed={style === option.id}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200",
+                    "inline-flex items-center justify-center rounded-full border px-3 py-1.5 text-center text-xs font-bold transition-colors duration-200",
                     style === option.id
                       ? "border-fg/40 bg-inverse text-on-inverse"
                       : "border-line text-muted hover:border-line-strong hover:text-fg",
@@ -371,7 +436,7 @@ export function StudioWorkspace({
             <legend className="mb-1.5 text-[11px] font-semibold text-subtle">
               Shape
             </legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
               {IMAGE_SIZES.map((option) => (
                 <button
                   key={option.id}
@@ -379,7 +444,7 @@ export function StudioWorkspace({
                   onClick={() => setSizeId(option.id)}
                   aria-pressed={sizeId === option.id}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200",
+                    "inline-flex items-center justify-center rounded-full border px-3 py-1.5 text-center text-xs font-bold transition-colors duration-200",
                     sizeId === option.id
                       ? "border-fg/40 bg-inverse text-on-inverse"
                       : "border-line text-muted hover:border-line-strong hover:text-fg",
@@ -391,7 +456,7 @@ export function StudioWorkspace({
             </div>
           </fieldset>
         </>
-      ) : (
+      ) : mode === "edit" ? (
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={strengthId}
@@ -413,14 +478,14 @@ export function StudioWorkspace({
             Low keeps the original closely; high allows bigger changes.
           </p>
         </div>
-      )}
+      ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Button
           size="lg"
           onClick={() => void run(mode)}
           disabled={busy || uploading || prompt.trim().length < 3}
-          className="sm:flex-1"
+          className="w-full sm:flex-1"
         >
           {busy ? (
             <Spinner className="size-4" label="Working" />
@@ -489,7 +554,7 @@ export function StudioWorkspace({
             />
           )}
           <figcaption className="flex flex-wrap items-center gap-1 border-t border-line p-2">
-            <p className="mr-auto min-w-0 flex-1 truncate px-1 text-xs font-semibold text-muted">
+            <p className="mr-auto min-w-0 flex-1 basis-full truncate px-1 text-xs font-semibold text-muted sm:basis-0">
               {result.prompt ?? "Picture"}
             </p>
             <a
@@ -537,7 +602,7 @@ export function StudioWorkspace({
         {recent.length === 0 ? (
           <p className="text-xs text-subtle">Nothing yet. Your creations and uploads appear here.</p>
         ) : (
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:grid-cols-5">
             {recent.map((image) => (
               <li key={image.id} className="group relative">
                 <button

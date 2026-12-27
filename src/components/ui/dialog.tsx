@@ -25,6 +25,7 @@ export function Dialog({
   description,
   children,
   className,
+  contentClassName,
   hideClose,
 }: {
   open: boolean;
@@ -33,6 +34,7 @@ export function Dialog({
   description?: string;
   children: React.ReactNode;
   className?: string;
+  contentClassName?: string;
   hideClose?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -72,7 +74,7 @@ export function Dialog({
       )}
     >
       {open && (
-        <div className="p-6 sm:p-7">
+        <div className={cn("p-6 sm:p-7", contentClassName)}>
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <h2 id={titleId} className="text-lg font-black tracking-tight">

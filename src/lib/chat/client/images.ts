@@ -88,7 +88,7 @@ async function loadImage(file: File | Blob): Promise<Loaded> {
  * server (under 4 MB decoded) and its real size.
  */
 export async function shrinkImageFile(
-  file: File,
+  file: File | Blob,
   /** Chat sends JPEG (the vision endpoints document it); the studio keeps WebP. */
   format: "jpeg" | "webp" = "jpeg",
 ): Promise<{ dataUrl: string; width: number; height: number; bytes: number }> {

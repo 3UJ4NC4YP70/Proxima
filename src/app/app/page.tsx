@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ChatApp } from "@/components/chat/chat-app";
+import { ChatAppLoader } from "@/components/chat/chat-app-loader";
 import { requireUser, toProfile } from "@/lib/auth/session";
 import { getMessagesPage, listSessions } from "@/lib/chat/queries";
 import type { MessagesPage } from "@/lib/chat/types";
@@ -39,7 +39,7 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
   const profile = toProfile(user);
 
   return (
-    <ChatApp
+    <ChatAppLoader
       profile={profile}
       initialSessions={sessions}
       initialNextCursor={nextCursor}

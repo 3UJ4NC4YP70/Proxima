@@ -37,7 +37,8 @@ import { cn } from "@/lib/cn";
 import { DRAFT } from "@/lib/chat/client/chat-state";
 import type { GeneratedFile } from "@/lib/chat/client/code-bundle";
 import { draftFromImage, type DraftImage } from "@/lib/chat/client/images";
-import { useChat } from "@/lib/chat/client/use-chat";
+import { detectChatImageIntent, findChatImageSource } from "@/lib/chat/client/image-intent";
+import { useChat, type ChatImageReference } from "@/lib/chat/client/use-chat";
 import { useChatMode } from "@/lib/chat/client/use-mode";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
@@ -184,6 +185,8 @@ function ChatScreen({
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [chatImageMode, setChatImageMode] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   const [images, setImages] = useState<DraftImage[]>([]);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listenSignal, setListenSignal] = useState(0);
@@ -206,8 +209,17 @@ function ChatScreen({
     selectedSkills: selectedSkillIds,
     githubRepository,
   });
-  const { state, active, newChat: startNewChat, send: sendMessage, select: selectChat } = chat;
+  const {
+    state,
+    active,
+    newChat: startNewChat,
+    send: sendMessage,
+    sendImage: sendChatImage,
+    select: selectChat,
+  } = chat;
   const shownName = profile.displayName ?? profile.name?.split(" ")[0] ?? "Explorer";
+  // Attached pictures win; otherwise a follow-up can edit the latest chat image.
+  const chatImageSource = findChatImageSource(images, active?.messages ?? []);
 
   // Voice mode: speak finished replies, optionally open the mic for the next one.
   const {
@@ -359,7 +371,13 @@ function ChatScreen({
   const engineShown: EngineStatus = chat.lastLatency != null ? "online" : engine;
 
   // Screen-reader announcements for reply progress (the reply text itself isn't read char by char).
-  const announcement = state.streamingKey ? `${site.shortName} is replying…` : hasSent ? "Reply finished." : "";
+  const announcement = imageBusy
+    ? "Creating your image…"
+    : state.streamingKey
+      ? `${site.shortName} is replying…`
+      : hasSent
+        ? "Reply finished."
+        : "";
 
   const newChat = useCallback(() => {
     stopVoice();
@@ -427,17 +445,64 @@ function ChatScreen({
   }, [router]);
 
   const send = useCallback(
-    (
+    async (
       text: string,
       attachments: { name: string; content: string }[] = [],
-      sendableImages: { id: string; url: string; width: number; height: number; name: string }[] = [],
-    ) => {
+      sendableImages: ChatImageReference[] = [],
+    ): Promise<boolean> => {
       stopVoice();
+      const intent = detectChatImageIntent(text, {
+        hasImage: Boolean(chatImageSource),
+        imageMode: chatImageMode,
+      });
+
+      if (intent) {
+        if (intent.mode === "edit" && !chatImageSource) {
+          notify("Attach a picture or generate one first, then describe the change.", "info");
+          return false;
+        }
+        setImageBusy(true);
+        try {
+          const result = await sendChatImage({
+            text,
+            mode: intent.mode,
+            attachments,
+            images: sendableImages,
+            sourceImage: chatImageSource ?? undefined,
+          });
+          if (result) {
+            setHasSent(true);
+            setPinSignal((n) => n + 1);
+            notify(
+              result.offline
+                ? "Offline preview saved. Configure an image engine for a live result."
+                : intent.mode === "edit"
+                  ? "Image edited in chat."
+                  : "Image created in chat.",
+              result.offline ? "info" : "success",
+            );
+          }
+          return Boolean(result);
+        } catch (caught) {
+          const name = (caught as { name?: unknown })?.name;
+          const message = caught instanceof Error ? caught.message : "The image couldn't be created.";
+          if (name === "AbortError" || message === "Request was cancelled") {
+            notify("Image generation stopped.", "info");
+          } else {
+            notify(message, "error");
+          }
+          return false;
+        } finally {
+          setImageBusy(false);
+          setChatImageMode(false);
+        }
+      }
+
       setPinSignal((n) => n + 1);
       setHasSent(true);
       return sendMessage(text, attachments, sendableImages);
     },
-    [sendMessage, stopVoice],
+    [chatImageMode, chatImageSource, notify, sendChatImage, sendMessage, stopVoice],
   );
 
   const quickAction = useCallback(
@@ -451,6 +516,14 @@ function ChatScreen({
     setSettingsOpen(false);
     setSidebarOpen(false);
     setStudioOpen(true);
+  }, []);
+
+  const startChatImage = useCallback(() => {
+    setSettingsOpen(false);
+    setSidebarOpen(false);
+    setStudioOpen(false);
+    setChatImageMode(true);
+    setFocusSignal((n) => n + 1);
   }, []);
 
   const useImageInChat = useCallback(
@@ -850,15 +923,28 @@ function ChatScreen({
             />
           )}
 
+          {imageBusy && (
+            <div
+              role="status"
+              className="mx-auto mb-2 flex w-full max-w-2xl items-center gap-2 px-5 text-xs font-semibold text-muted sm:px-6"
+            >
+              <Sparkle weight="fill" className="size-4 text-[var(--accent-text)]" aria-hidden />
+              Creating your image… you can stop without leaving this chat.
+            </div>
+          )}
+
           <Composer
             onSend={send}
             onStop={chat.stop}
-            streaming={chat.isStreaming}
+            streaming={chat.isStreaming || imageBusy}
             notify={notify}
             focusSignal={focusSignal}
             images={images}
             setImages={setImages}
             onOpenStudio={openStudio}
+            onCreateImage={startChatImage}
+            imageMode={chatImageMode}
+            onImageModeChange={setChatImageMode}
             onTemporaryChange={newChat}
             mode={mode}
             onModeChange={setMode}

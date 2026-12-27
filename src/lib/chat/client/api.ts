@@ -24,6 +24,40 @@ export type ImageResult = {
   offline: boolean;
 };
 
+export type ChatImageReference = {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+  name: string;
+};
+
+export type ChatImageRequest = {
+  prompt: string;
+  conversationId?: string;
+  mode?: "generate" | "edit";
+  sourceImageId?: string;
+  images?: { id: string }[];
+  /** Other attachments saved with the user message. */
+  attachments?: { name: string; content: string }[];
+  /** A validated browser result from Puter.js; omit to use the server engine. */
+  dataUrl?: string;
+  width?: number;
+  height?: number;
+  style?: string;
+  strength?: number;
+};
+
+export type ChatImageResult = {
+  conversationId: string;
+  title: string;
+  userMessage: ChatMessageDTO;
+  assistantMessage: ChatMessageDTO;
+  image: ImageDTO;
+  engine: ImageEngineInfo;
+  offline: boolean;
+};
+
 /**
  * Small typed wrappers around our own API. Errors are thrown as ClientApiError
  * with the server's friendly message, ready to show in a toast.
@@ -154,6 +188,24 @@ export const api = {
     request<ImageResult & { original: string }>(`/api/images/${encodeURIComponent(id)}/edit`, {
       method: "POST",
       body: JSON.stringify(input),
+    }),
+  /** Save a browser-generated picture without changing its generated/edited provenance. */
+  saveImageResult: (input: {
+    dataUrl: string;
+    prompt?: string;
+    source?: "generated" | "edited";
+    parentId?: string;
+  }) =>
+    request<{ image: ImageDTO }>("/api/images/import", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  /** Create a saved image turn directly in the current chat. */
+  chatImage: (input: ChatImageRequest, signal?: AbortSignal) =>
+    request<ChatImageResult>("/api/chat/image", {
+      method: "POST",
+      body: JSON.stringify(input),
+      signal,
     }),
   generateVideo: (input: {
     prompt: string;

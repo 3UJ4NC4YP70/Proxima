@@ -153,6 +153,7 @@ export type ChatImage = {
   mime: string;
   width: number;
   height: number;
+  bytes: Uint8Array;
   dataUrl: string;
 };
 
@@ -175,6 +176,7 @@ export async function loadChatImages(userId: string, ids: string[]): Promise<Cha
       mime: row.mime,
       width: row.width,
       height: row.height,
+      bytes,
       dataUrl: toImageDataUrl(row.mime, encodeBase64(bytes)),
     });
   }

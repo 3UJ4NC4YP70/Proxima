@@ -229,6 +229,89 @@ describe("chatReducer", () => {
     expect(s.sessions[1].title).toBe("Physics notes");
   });
 
+  it("moves a draft image turn into its saved conversation", () => {
+    let s = start();
+    s = chatReducer(s, { type: "imageStart", key: DRAFT });
+    expect(s.streamingKey).toBe(DRAFT);
+    s = chatReducer(s, {
+      type: "imageSent",
+      key: DRAFT,
+      conversationId: "image-chat",
+      title: "A red boat",
+      userMessage: msg("image-user", "user", "a red boat"),
+      assistantMessage: msg("image-assistant", "assistant", "I created an image for you."),
+    });
+    expect(s.activeKey).toBe("image-chat");
+    expect(s.conversations[DRAFT]).toBeUndefined();
+    expect(s.conversations["image-chat"].messages.map((message) => message.id)).toEqual([
+      "image-user",
+      "image-assistant",
+    ]);
+    expect(s.sessions[0]).toMatchObject({ id: "image-chat", messageCount: 2 });
+    expect(s.streamingKey).toBeNull();
+  });
+
+  it("does not carry an unsaved draft into a new image conversation", () => {
+    let s = start();
+    s = chatReducer(s, {
+      type: "sendStart",
+      key: DRAFT,
+      user: msg("unsaved-user", "user", "hello"),
+      assistant: msg("unsaved-assistant", "assistant", "", { status: "streaming" }),
+    });
+    s = chatReducer(s, {
+      type: "failed",
+      key: DRAFT,
+      id: "unsaved-assistant",
+      error: { code: "offline", message: "Offline", retryable: true },
+    });
+    s = chatReducer(s, { type: "imageStart", key: DRAFT });
+    const action = {
+      type: "imageSent" as const,
+      key: DRAFT,
+      conversationId: "image-chat",
+      title: "A red boat",
+      userMessage: msg("image-user", "user", "a red boat"),
+      assistantMessage: msg("image-assistant", "assistant", "I created an image for you."),
+    };
+    s = chatReducer(s, action);
+    expect(s.conversations["image-chat"].messages.map((message) => message.id)).toEqual([
+      "image-user",
+      "image-assistant",
+    ]);
+    expect(s.conversations[DRAFT]).toBeUndefined();
+
+    s = chatReducer(s, action);
+    expect(s.conversations["image-chat"].messages).toHaveLength(2);
+    expect(s.sessions.find((item) => item.id === "image-chat")?.messageCount).toBe(2);
+  });
+
+  it("appends an image turn without losing existing messages", () => {
+    let s = start();
+    s = chatReducer(s, { type: "select", key: "a" });
+    s = chatReducer(s, {
+      type: "conversationLoaded",
+      key: "a",
+      page: { messages: [msg("old-user", "user"), msg("old-assistant", "assistant")], hasMore: false, nextBefore: null },
+    });
+    s = chatReducer(s, { type: "imageStart", key: "a" });
+    s = chatReducer(s, {
+      type: "imageSent",
+      key: "a",
+      conversationId: "a",
+      title: "a",
+      userMessage: msg("new-user", "user", "make it snowy"),
+      assistantMessage: msg("new-assistant", "assistant", "I edited your image."),
+    });
+    expect(s.conversations.a.messages.map((message) => message.id)).toEqual([
+      "old-user",
+      "old-assistant",
+      "new-user",
+      "new-assistant",
+    ]);
+    expect(s.sessions.find((item) => item.id === "a")?.messageCount).toBe(4);
+  });
+
   it("records pending approval on approvalRequired and stops streaming cleanly", () => {
     let s = start();
     s = chatReducer(s, {

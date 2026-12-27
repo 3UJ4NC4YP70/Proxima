@@ -32,11 +32,14 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  // Google profile pictures are shown after login.
-  "img-src 'self' blob: data: https://lh3.googleusercontent.com",
+  // Google profile pictures and Puter's temporary provider-hosted results are
+  // images, not scripts. Puter can use different CDNs for those results.
+  "img-src 'self' blob: data: https://lh3.googleusercontent.com https:",
   "font-src 'self'",
-  // Browser only talks to our own server. The AI API is called server-side.
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  // Server AI providers stay server-side. Puter.js is the explicit browser
+  // exception; keep its API/auth origins narrow instead of allowing every
+  // cross-origin connection from the app.
+  `connect-src 'self' https://api.puter.com https://puter.com https://*.puter.com https://*.puter.site${isDev ? " ws: wss:" : ""}`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

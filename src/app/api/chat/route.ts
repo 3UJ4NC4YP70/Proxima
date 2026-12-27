@@ -5,7 +5,7 @@
 */
 import { AI_CODING_TIMEOUT_MS, AI_TIMEOUT_MS, AiProviderError, getAiProvider } from "@/lib/ai";
 import { LeadingCleanGate, stripFiller } from "@/lib/ai/clean-reply";
-import { resolveChatMode, resolveModeConfig } from "@/lib/ai/modes";
+import { resolveModeConfig } from "@/lib/ai/modes";
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { generateReply } from "@/lib/ai/reply";
@@ -15,7 +15,6 @@ import {
   generateCodingFile,
   isExplicitCodeBuildRequest,
   isFollowUpSingleFileEdit,
-  isMultiFileCodingRequest,
   planCodingTask,
   readCodingTaskProgress,
   type CodingTaskProgress,
@@ -30,7 +29,6 @@ import {
 } from "@/lib/ai/agent";
 import {
   formatAgentStepNote,
-  isAgentTaskRequest,
   planAgentSteps,
   resolveAgentAction,
   stripAgentPrefix,
@@ -54,7 +52,13 @@ import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
 import { getApiUserId } from "@/lib/auth/api";
 import { attachmentMeta, composePrompt, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
-import { fitHistoryToBudget, historyBudgetForMode } from "@/lib/chat/runtime/context-builder";
+import {
+  fitHistoryToBudget,
+  historyBudgetForMode,
+  selectContextImageIds,
+} from "@/lib/chat/runtime/context-builder";
+import { shouldShowErrorDetail, toPublicErrorDetail } from "@/lib/chat/runtime/error-detail";
+import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
 import { logEvent } from "@/lib/observability/log";
 import { db } from "@/lib/db";
 import { chatImageAttachment, loadChatImages } from "@/lib/image/store";
@@ -63,7 +67,6 @@ import {
   extractWorkspaceFilesFromHistory,
   formatTerminalToolBlock,
   formatToolObservationForModel,
-  hasCommandPromptIntent,
   parseSlashCommand,
   stripProximaCommandTags,
   type ExecutedCommandRun,
@@ -233,28 +236,14 @@ export const POST = withApi(async (request: Request) => {
   const imageIds = (input.images ?? []).map((image) => image.id);
   const showReasoning = input.showReasoning === true;
   /** Fast / Thinking / Coding / Analyze — see src/lib/ai/modes.ts. */
-  const mode = resolveChatMode(input.mode);
-  const explicitAgentIntent =
-    isAgentTaskRequest(input.message, input.agentMode) || Boolean(input.githubRepository);
-  const commandPromptIntent = hasCommandPromptIntent(input.message);
-  const multiFileIntent =
-    !explicitAgentIntent &&
-    isMultiFileCodingRequest(
-      [input.message, ...attachments.map((attachment) => attachment.name)].join("\n"),
-    );
-  let answerMode = multiFileIntent ? "coding" : mode;
-  const modeConfig = resolveModeConfig(answerMode);
-  /** Temporary chats are never written to the database and never touch memory. */
-  const temporary = input.temporary === true;
-  if (
-    input.codingContinue &&
-    (!userId || temporary || !input.conversationId || !input.retry || !input.codingStep)
-  ) {
-    throw apiErrors.badRequest("Invalid coding continuation.");
-  }
-  if (input.agentContinue && (!userId || temporary || !input.conversationId || !input.retry)) {
-    throw apiErrors.badRequest("Invalid agent continuation.");
-  }
+  const intent = resolveChatIntent(
+    input,
+    attachments.map((attachment) => attachment.name),
+  );
+  const { explicitAgentIntent, commandPromptIntent, temporary } = intent;
+  const modeConfig = intent.modeConfig;
+  let answerMode = intent.answerMode;
+  assertContinuationShape(input, userId, temporary);
 
   // ── Guest demo rules ──
   if (!userId) {
@@ -492,30 +481,17 @@ export const POST = withApi(async (request: Request) => {
   // Re-read only the most recent image-bearing user turn in this conversation's
   // context window. Never trust browser history for saved chats, and always
   // load bytes with the owner's ID. New attachments take precedence.
-  let contextImageIds: string[] = [];
-  if (userId && !imageIds.length) {
-    if (conversationId && !temporary) {
-      for (const turn of priorMessages) {
-        if (turn.role !== "user" || turn.id === userMessageId || !Array.isArray(turn.attachments)) continue;
-        const ids = turn.attachments
-          .flatMap((item) => {
-            if (!item || typeof item !== "object" || Array.isArray(item)) return [];
-            return item.kind === "image" && typeof item.imageId === "string" ? [item.imageId] : [];
-          })
-          .slice(0, IMAGE_LIMITS.perMessage);
-        if (ids.length) {
-          contextImageIds = ids;
-          break;
-        }
-      }
-    } else if (temporary) {
-      const lastWithImages = input.history
-        ?.slice(-modeConfig.historyLimit)
-        .reverse()
-        .find((turn) => turn.role === "user" && turn.images?.length);
-      contextImageIds = lastWithImages?.images?.map((image) => image.id) ?? [];
-    }
-  }
+  const contextImageIds = selectContextImageIds({
+    userId,
+    hasNewImages: imageIds.length > 0,
+    conversationId,
+    temporary,
+    priorMessages,
+    userMessageId,
+    history: input.history,
+    historyLimit: modeConfig.historyLimit,
+    perMessageLimit: IMAGE_LIMITS.perMessage,
+  });
   const contextPictures =
     userId && contextImageIds.length ? await loadChatImages(userId, contextImageIds) : [];
   const providerPictures = pictures.length ? pictures : contextPictures;
@@ -1343,21 +1319,8 @@ export const POST = withApi(async (request: Request) => {
         // Provider-authored, bounded reason (never prompts or responses): exposed
         // in the payload so failures can be diagnosed instead of being a dead
         // end, and shown with the message so the user sees the actual cause.
-        const rawDetail =
-          error instanceof AiProviderError && error.message ? error.message.slice(0, 200) : undefined;
-        const detail = rawDetail
-          ? rawDetail
-              .replace(/https?:\/\/[^\s/:@]+:[^\s/@]+@/gi, "https://[redacted]@")
-              .replace(/\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]+\b/g, "[redacted]")
-              .replace(/\b(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
-          : undefined;
-        const showDetail =
-          (code === "bad_response" ||
-            code === "repository_failed" ||
-            code === "sandbox_failed" ||
-            code === "sandbox_not_configured") &&
-          detail &&
-          detail.length <= 200;
+        const detail = toPublicErrorDetail(error);
+        const showDetail = shouldShowErrorDetail(code, detail);
         const finalMessage = showDetail ? `${message} (${detail})` : message;
         sse.send("error", {
           code,

@@ -7,7 +7,7 @@
 /**
  * The image API end to end: upload, serve, list, delete, AI generate + edit,
  * and attaching a picture to a chat message.
- * Real Postgres (in memory), the offline image engine, fake login + fake AI.
+ * Real Postgres (in memory), a stubbed Cloudflare Workers AI engine, fake login + fake AI.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "@/test/test-db";
@@ -75,6 +75,16 @@ const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const pngDataUrl = `data:image/png;base64,${PNG_BASE64}`;
 
+/** The real fetch, restored after the suite. The image engine is stubbed at
+ * fetch level: Cloudflare answers with a real 1x1 PNG in its JSON envelope. */
+const realFetch = globalThis.fetch;
+const stubImageFetch = (impl: typeof fetch) => {
+  globalThis.fetch = impl;
+  resetImageProviderCache();
+};
+const cloudflareOk: typeof fetch = async () =>
+  Response.json({ result: { image: PNG_BASE64 } });
+
 let testDb: TestDb;
 let userId: string;
 let otherUserId: string;
@@ -86,20 +96,24 @@ beforeAll(async () => {
   otherUserId = (
     await testDb.prisma.user.create({ data: { email: "two@example.com" }, select: { id: true } })
   ).id;
-  // Offline engine: deterministic, no network, no keys.
-  process.env.IMAGE_PROVIDER = "mock";
+  // Server engine: Cloudflare Workers AI, stubbed at fetch (see below).
+  process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+  process.env.CLOUDFLARE_API_TOKEN = "cf-secret-token";
   // Image engines fetch the source through a signed link, so signing must work.
   process.env.AUTH_SECRET = "test-secret-for-signed-image-links";
 });
 
 afterAll(async () => {
-  delete process.env.IMAGE_PROVIDER;
+  globalThis.fetch = realFetch;
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  delete process.env.CLOUDFLARE_API_TOKEN;
   await testDb.close();
 });
 
 beforeEach(async () => {
   state.userId = userId;
   state.aiCalls = [];
+  stubImageFetch(cloudflareOk);
   await testDb.prisma.rateLimit.deleteMany();
   await testDb.prisma.imageAsset.deleteMany();
 });
@@ -214,7 +228,7 @@ describe("GET /api/images/:id/source (signed link for AI engines)", () => {
 });
 
 describe("POST /api/images/generate", () => {
-  it("creates a picture, says it's the offline engine, and lists it", async () => {
+  it("creates a picture through Cloudflare, names the engine, and lists it", async () => {
     const response = await generate(
       req("/api/images/generate", {
         method: "POST",
@@ -223,13 +237,14 @@ describe("POST /api/images/generate", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.offline).toBe(true);
-    expect(body.engine.id).toContain("mock");
-    expect(body.image).toMatchObject({ source: "generated", width: 512, height: 512 });
+    expect(body.offline).toBe(false);
+    expect(body.engine.id).toBe("cloudflare");
+    // The stubbed Cloudflare engine answers with a real 1x1 PNG.
+    expect(body.image).toMatchObject({ source: "generated", width: 1, height: 1 });
     expect(body.image.prompt).toContain("photorealistic");
 
     const stored = await testDb.prisma.imageAsset.findUniqueOrThrow({ where: { id: body.image.id } });
-    expect(stored.mime).toBe("image/svg+xml");
+    expect(stored.mime).toBe("image/png");
     expect(stored.userId).toBe(userId);
 
     const gallery = await (await list(req("/api/images"))).json();
@@ -296,33 +311,25 @@ describe("POST /api/images/:id/edit", () => {
   });
 });
 
-describe("Pollinations image API integration", () => {
-  const realFetch = globalThis.fetch;
-  beforeEach(() => {
-    process.env.IMAGE_PROVIDER = "auto";
-    process.env.POLLINATIONS_API_KEY = "sk_test";
-    resetImageProviderCache();
-  });
-  afterAll(() => {
-    globalThis.fetch = realFetch;
-    process.env.IMAGE_PROVIDER = "mock";
-    delete process.env.POLLINATIONS_API_KEY;
-    resetImageProviderCache();
-  });
+describe("Cloudflare Workers AI integration", () => {
+  const CF_URL =
+    "https://api.cloudflare.com/client/v4/accounts/test-account/ai/run/@cf/black-forest-labs/flux-2-klein-4b";
 
   it("generates and edits an owned image, storing real output with its parent", async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    stubImageFetch((async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), init });
-      return Response.json({ data: [{ b64_json: PNG_BASE64 }] });
-    }) as typeof fetch;
+      return Response.json({ result: { image: PNG_BASE64 } });
+    }) as typeof fetch);
+
     const generated = await generate(
       req("/api/images/generate", { method: "POST", body: { prompt: "a blue boat" } }),
     );
     expect(generated.status).toBe(200);
     const first = await generated.json();
     expect(first.offline).toBe(false);
-    expect(first.engine.id.startsWith("pollinations")).toBe(true);
+    expect(first.engine.id).toBe("cloudflare");
+
     const edited = await edit(
       req(`/api/images/${first.image.id}/edit`, { method: "POST", body: { prompt: "make it red" } }),
       ctx(first.image.id),
@@ -331,83 +338,32 @@ describe("Pollinations image API integration", () => {
     const second = await edited.json();
     expect(second.offline).toBe(false);
     expect(second.original).toBe(first.image.id);
+
     const saved = await testDb.prisma.imageAsset.findUniqueOrThrow({ where: { id: second.image.id } });
     expect(saved.parentId).toBe(first.image.id);
     expect(saved.userId).toBe(userId);
     expect(saved.mime).toBe("image/png");
-    expect(calls.map((c) => c.url)).toEqual([
-      "https://gen.pollinations.ai/v1/images/generations",
-      "https://gen.pollinations.ai/v1/images/edits",
-    ]);
+
+    expect(calls.map((c) => c.url)).toEqual([CF_URL, CF_URL]);
     const form = calls[1].init!.body as FormData;
-    expect(new Uint8Array(await (form.get("image") as File).arrayBuffer())).toEqual(
-      new Uint8Array(Buffer.from(PNG_BASE64, "base64")),
-    );
+    expect(form.get("prompt")).toBe("make it red");
+    const reference = form.get("input_image_0");
+    expect(reference).toBeInstanceOf(Blob);
+    expect((reference as Blob).type).toBe("image/png");
   });
 
-  it("returns a useful error rather than fake art when Pollinations refuses a request", async () => {
-    process.env.IMAGE_PROVIDER = "pollinations";
-    resetImageProviderCache();
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(new Response("private details", { status: 401 })) as typeof fetch;
+  it("returns a useful error rather than fake art when Cloudflare refuses a request", async () => {
+    stubImageFetch(
+      vi.fn().mockResolvedValue(new Response("private details", { status: 401 })) as typeof fetch,
+    );
     const result = await generate(
       req("/api/images/generate", { method: "POST", body: { prompt: "a boat" } }),
     );
     expect(result.status).toBe(502);
     const body = await result.json();
-    expect(body.error.message).toMatch(/key and permissions|key, credits and permissions/);
-    expect(JSON.stringify(body)).not.toContain("sk_test");
+    expect(body.error.message).toMatch(/Workers AI permission/);
+    expect(JSON.stringify(body)).not.toContain("cf-secret-token");
     expect(JSON.stringify(body)).not.toContain("private details");
-  });
-});
-
-describe("editing through NVIDIA FLUX.1 Kontext", () => {
-  // Stands in for ai.api.nvidia.com: captures the request, answers an artifact.
-  const realFetch = globalThis.fetch;
-  let calls: { url: URL; init?: RequestInit }[] = [];
-
-  beforeEach(() => {
-    calls = [];
-    process.env.IMAGE_PROVIDER = "nvidia";
-    process.env.IMAGE_GENERATION = "gen-test-key";
-    process.env.IMAGE_EDITING = "edit-test-key";
-    resetImageProviderCache();
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({ url: new URL(String(input)), init });
-      return Response.json({ artifacts: [{ base64: PNG_BASE64, finishReason: "SUCCESS" }] });
-    }) as typeof fetch;
-  });
-
-  afterAll(() => {
-    globalThis.fetch = realFetch;
-    process.env.IMAGE_PROVIDER = "mock";
-    delete process.env.IMAGE_GENERATION;
-    delete process.env.IMAGE_EDITING;
-    resetImageProviderCache();
-  });
-
-  it("sends the picture inline to Kontext with the editing key", async () => {
-    const { image } = await (
-      await upload(req("/api/images", { method: "POST", body: { dataUrl: pngDataUrl } }))
-    ).json();
-
-    const response = await edit(
-      req(`/api/images/${image.id}/edit`, { method: "POST", body: { prompt: "make it snowy" } }),
-      ctx(image.id),
-    );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    // The chain reports every engine it could fall back to, in order.
-    expect(body.engine.id.startsWith("nvidia")).toBe(true);
-    expect(body.original).toBe(image.id);
-
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url.pathname).toBe("/v1/genai/black-forest-labs/flux.1-kontext-dev");
-    expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe("Bearer edit-test-key");
-    const payload = JSON.parse(String(calls[0].init?.body));
-    expect(payload.prompt).toContain("snowy");
-    expect(payload.image).toBe(pngDataUrl);
   });
 });
 
@@ -708,9 +664,9 @@ describe("POST /api/chat/image", () => {
     );
     expect(fallbackResponse.status).toBe(201);
     const fallback = await fallbackResponse.json();
-    expect(fallback.offline).toBe(true);
-    expect(fallback.engine.id).toContain("mock");
-    expect(fallback.image.mime).toBe("image/svg+xml");
-    expect(fallback.assistantMessage.content).toMatch(/offline preview/i);
+    expect(fallback.offline).toBe(false);
+    expect(fallback.engine.id).toBe("cloudflare");
+    expect(fallback.image.mime).toBe("image/png");
+    expect(fallback.assistantMessage.content).toMatch(/created an image/i);
   });
 });

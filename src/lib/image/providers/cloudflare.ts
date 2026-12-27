@@ -9,9 +9,9 @@ import { decodeBase64, sniffImageMime } from "../data-url";
 import { IMAGE_LIMITS } from "../limits";
 import { readImageSize } from "../size";
 import {
+  CLOUDFLARE_IMAGE_MODEL,
   cloudflareAccountId,
   cloudflareImageKey,
-  cloudflareImageModel,
 } from "../settings";
 import {
   ImageProviderError,
@@ -45,8 +45,6 @@ type CloudflarePayload = {
   image?: unknown;
   result?: unknown;
 };
-
-const MODEL_PATH = /^@cf\/[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i;
 
 /** The model accepts 256–1920 pixels per side, including small edited sources. */
 const dimension = (value: number) => Math.max(256, Math.min(1920, Math.round(value)));
@@ -140,7 +138,9 @@ export function createCloudflareImageProvider(
 ): ImageProvider {
   const accountId = (options.accountId ?? cloudflareAccountId()).trim();
   const apiKey = (options.apiKey ?? cloudflareImageKey()).trim();
-  const model = options.model ?? cloudflareImageModel();
+  // Fixed in code (settings.ts). `options.model` exists only so tests can
+  // point the provider at a stub; production never overrides it.
+  const model = options.model ?? CLOUDFLARE_IMAGE_MODEL;
   const doFetch = options.fetchImpl ?? fetch;
   const configured = Boolean(accountId && apiKey);
 
@@ -150,9 +150,6 @@ export function createCloudflareImageProvider(
         "Cloudflare Workers AI is not configured; set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN",
         "unavailable",
       );
-    }
-    if (!MODEL_PATH.test(model)) {
-      throw new ImageProviderError("Cloudflare image model is invalid", "unavailable");
     }
   };
 

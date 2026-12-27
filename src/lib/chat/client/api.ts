@@ -207,13 +207,6 @@ export const api = {
       body: JSON.stringify(input),
       signal,
     }),
-  generateVideo: (input: {
-    prompt: string;
-    resolution?: string;
-    numFrames?: number;
-    fps?: number;
-    sourceImageId?: string;
-  }) => request<ImageResult>("/api/images/video", { method: "POST", body: JSON.stringify(input) }),
 };
 
 export const exportUrl = (id: string | null, format: "md" | "json") =>

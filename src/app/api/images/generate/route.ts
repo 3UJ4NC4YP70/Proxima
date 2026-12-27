@@ -19,8 +19,8 @@ import { imageGenerateSchema } from "@/lib/validation";
  * Signed in only: every picture costs an API call and uses storage.
  * Body: { prompt, width?, height?, style? } → { image, engine, offline }
  *
- * `offline: true` means the answer came from the built-in preview (no key
- * configured), so the studio can say so instead of pretending it's real art.
+ * `offline` stays in the response for the studio: it is true only if the
+ * engine answered with an SVG preview rather than a real picture.
  */
 export const maxDuration = 120;
 

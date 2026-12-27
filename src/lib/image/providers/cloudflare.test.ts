@@ -9,7 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   cloudflareImageConfigured,
   cloudflareImageModel,
-  resolveImageSettings,
 } from "../settings";
 import { createCloudflareImageProvider } from "./cloudflare";
 
@@ -148,17 +147,14 @@ describe("Cloudflare Workers AI image engine", () => {
     expect(error.message).not.toContain("private upstream detail");
   });
 
-  it("defaults to the requested model and recognizes a complete configuration", () => {
-    expect(resolveImageSettings({}).id).toBe("cloudflare");
-    expect(cloudflareImageModel({})).toBe(model);
+  it("always uses the fixed code model and recognizes a complete configuration", () => {
+    expect(cloudflareImageModel()).toBe(model);
     expect(
       cloudflareImageConfigured({
         CLOUDFLARE_ACCOUNT_ID: "account-id",
         CLOUDFLARE_API_TOKEN: "token",
       }),
     ).toBe(true);
-    expect(resolveImageSettings({ AI_PROVIDER: "mock", CLOUDFLARE_ACCOUNT_ID: "account", CLOUDFLARE_API_TOKEN: "token" }).id).toBe(
-      "auto",
-    );
+    expect(cloudflareImageConfigured({ CLOUDFLARE_ACCOUNT_ID: "account-id" })).toBe(false);
   });
 });

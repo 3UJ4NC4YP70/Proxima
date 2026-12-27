@@ -28,6 +28,10 @@ export const PROTECTED_PREFIXES = ["/app", "/welcome", "/settings", "/admin", "/
 export function isProtectedPath(pathname: string): boolean {
   // The admin sign-in form must stay reachable (otherwise it redirects to itself).
   if (pathname === "/admin/login") return false;
+  // The key-gated dashboard must stay reachable without an Auth.js session;
+  // its page checks the ADMIN_KEY cookie (or an admin session) itself and
+  // shows no data until one verifies.
+  if (pathname === "/admin/adminkey") return false;
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 

@@ -89,7 +89,30 @@ convenience only — it grants nothing; every admin page and API re-verifies.
   re-hashes with scrypt.
 - **Sign out**: returns to `/admin/login`.
 
-## 6. Endpoints (all behind `requireApiAdmin`)
+## 6. Key dashboard — `/admin/adminkey`
+
+A second, lightweight **read-only overview** that does not need the
+designated admin account: platform totals (accounts, admins, chats,
+messages, pictures by source, memories) plus the most recent accounts,
+chats and pictures.
+
+- **Gate**: the server environment variable `ADMIN_KEY` (≥ 16 characters;
+  generate a long random value, never commit it). Until it is set, the page
+  shows setup instructions and no data.
+- **Unlock**: the key is verified server-side in constant time and
+  rate-limited per IP (5 attempts / 5 minutes). On success an `httpOnly`
+  cookie scoped to `/admin/adminkey` holds only an HMAC-signed expiry token
+  (12 hours) — never the key itself. Rotating `ADMIN_KEY` invalidates all
+  outstanding tokens. **Lock** clears the cookie.
+- **Also accepted**: an existing administrator session (from `/admin/login`)
+  opens the same page without a key.
+- **Read-only**: mutations (promote/demote/delete) stay in the full
+  `/admin` dashboard, whose APIs require the administrator session itself.
+- The route is excluded from the protected-path redirect (like
+  `/admin/login`) so the key form is reachable while signed out; the page
+  itself renders no data until the key cookie or an admin session verifies.
+
+## 7. Endpoints (all behind `requireApiAdmin`)
 
 | Method | Path | Purpose |
 |---|---|---|

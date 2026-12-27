@@ -35,6 +35,12 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/admin/login")).toBe(false);
   });
 
+  it("keeps the key-gated adminkey dashboard reachable without an Auth.js session", () => {
+    expect(isProtectedPath("/admin/adminkey")).toBe(false);
+    // Lookalikes under it stay protected (the page itself gates the data).
+    expect(isProtectedPath("/admin/adminkey/extra")).toBe(true);
+  });
+
   it("does not treat lookalike prefixes as protected", () => {
     expect(isProtectedPath("/application")).toBe(false);
     expect(isProtectedPath("/settings-old")).toBe(false);

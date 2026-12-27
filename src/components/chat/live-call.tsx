@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import { useLiveCall, type LiveCallPhase } from "@/lib/chat/client/use-live-call";
 import type { VoiceChoice, VoiceEngine } from "@/lib/chat/client/voice";
 import { cn } from "@/lib/cn";
-import { site } from "@/lib/site";
 import { VoiceOrb, type VoiceOrbState } from "./voice-orb";
 
 /**
@@ -18,11 +17,12 @@ import { VoiceOrb, type VoiceOrbState } from "./voice-orb";
  * thumb-friendly controls. Mounting it starts the call; unmounting ends it
  * (the session hook owns the mic, recognition, chat and speech engines).
  *
- * Design language: quiet and editorial — an ink-dark stage with a film
- * grain and vignette, small-caps status tracking, the reply set in a
- * book serif (the words you hear, typeset like prose) and your own words
- * in a smaller italic. Colour comes from the theme accent only, kept deep
- * and desaturated so the orb glows like light in glass, not neon.
+ * Design language: the way human-designed call screens work — say almost
+ * nothing. No status labels, no hints, no wordmark: the orb shows the
+ * state (breathing, listening, speaking, muted), the timer sits in one
+ * quiet glass pill at the top like a phone call, and the only words on
+ * screen are the conversation itself, set in a book serif. Errors still
+ * speak up — everything else stays silent.
  */
 
 const SERIF =
@@ -45,23 +45,6 @@ function orbStateFor(phase: LiveCallPhase, muted: boolean): VoiceOrbState {
       return "muted";
     default:
       return "idle";
-  }
-}
-
-function statusFor(phase: LiveCallPhase, muted: boolean, hasTurns: boolean): string {
-  switch (phase) {
-    case "starting":
-      return "Starting your call";
-    case "thinking":
-      return "Thinking";
-    case "speaking":
-      return "Speaking — tap the orb to interrupt";
-    case "muted":
-      return "You’re muted";
-    case "error":
-      return "The call ran into a problem";
-    default:
-      return muted ? "You’re muted" : hasTurns ? "Listening" : "Start talking — I’m listening";
   }
 }
 
@@ -114,10 +97,7 @@ export function LiveCallOverlay({
   const { phase, muted, interim, turns, errorMessage, notice, textOnly } = call;
   const busy = phase === "thinking" || phase === "speaking";
   const lastAssistant = [...turns].reverse().find((turn) => turn.role === "assistant");
-  const lastUser = [...turns].reverse().find((turn) => turn.role === "user");
-  const userCaption = interim || (busy || phase === "muted" ? "" : (lastUser?.text ?? ""));
   const alert = errorMessage ?? notice;
-  const status = alert ?? statusFor(phase, muted, turns.length > 0);
   const orbState = orbStateFor(phase, muted);
 
   const submitTyped = () => {
@@ -139,7 +119,7 @@ export function LiveCallOverlay({
         aria-hidden
         className={cn(
           "pointer-events-none absolute top-[42%] left-1/2 size-[42rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent)] blur-[7rem] transition-opacity duration-1000",
-          phase === "speaking" ? "opacity-16" : phase === "listening" && !muted ? "opacity-12" : "opacity-7",
+          phase === "speaking" ? "opacity-12" : phase === "listening" && !muted ? "opacity-9" : "opacity-5",
         )}
       />
       <div
@@ -152,17 +132,17 @@ export function LiveCallOverlay({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,var(--bg)_100%)] opacity-70"
       />
 
-      {/* Top bar */}
-      <div className="relative flex items-center justify-between gap-3 px-5 pt-[max(1.15rem,env(safe-area-inset-top))] sm:px-7">
-        <div className="flex items-baseline gap-3">
-          <span className="flex items-center gap-2.5 text-[10px] font-bold tracking-[0.32em] text-subtle uppercase">
-            <span className="relative flex size-[7px]" aria-hidden>
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--accent)] opacity-50" />
-              <span className="relative inline-flex size-[7px] rounded-full bg-[var(--accent)]" />
-            </span>
-            {site.shortName} Live
+      {/* Top bar: timer pill centred like a phone call, close at the edge. */}
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center px-5 pt-[max(1.15rem,env(safe-area-inset-top))] sm:px-7">
+        <span aria-hidden />
+        <div className="flex items-center gap-2.5 rounded-full border border-line/60 bg-surface/40 py-1.5 pr-3.5 pl-3 backdrop-blur-md">
+          <span className="relative flex size-[7px]" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--accent)] opacity-50" />
+            <span className="relative inline-flex size-[7px] rounded-full bg-[var(--accent)]" />
           </span>
-          <span className="font-mono text-xs font-medium text-subtle tabular-nums" aria-label="Call duration">
+          <span className="text-[10px] font-bold tracking-[0.28em] text-subtle uppercase">Live</span>
+          <span aria-hidden className="h-3 w-px bg-line/80" />
+          <span className="font-mono text-xs font-medium text-fg/80 tabular-nums" aria-label="Call duration">
             {formatElapsed(elapsed)}
           </span>
         </div>
@@ -170,14 +150,14 @@ export function LiveCallOverlay({
           type="button"
           onClick={onClose}
           aria-label="Close live call"
-          className="tap inline-flex items-center justify-center rounded-full border border-line/70 bg-surface/50 text-muted backdrop-blur-md transition-colors duration-200 hover:text-fg"
+          className="tap inline-flex items-center justify-center justify-self-end rounded-full border border-line/70 bg-surface/50 text-muted backdrop-blur-md transition-colors duration-200 hover:text-fg"
         >
           <X weight="bold" className="size-5" aria-hidden />
         </button>
       </div>
 
-      {/* Orb + status + captions */}
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-7 px-6">
+      {/* Orb + captions */}
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6">
         <div
           className={cn("w-[min(74vw,350px)] sm:w-[min(42vw,390px)]", busy && "cursor-pointer")}
           onClick={busy ? call.interrupt : undefined}
@@ -186,41 +166,29 @@ export function LiveCallOverlay({
           <VoiceOrb state={orbState} getLevel={call.getMicLevel} />
         </div>
 
-        <p
-          aria-live="polite"
-          className={cn(
-            "text-center",
-            alert
-              ? "max-w-sm text-sm leading-relaxed font-medium text-fg/85"
-              : "text-[11px] font-bold tracking-[0.28em] whitespace-nowrap text-subtle uppercase",
-          )}
-        >
-          {status}
-        </p>
+        {alert && (
+          <p aria-live="polite" className="max-w-xs text-center text-sm leading-relaxed font-medium text-fg/85">
+            {alert}
+          </p>
+        )}
 
-        <div className="flex min-h-28 w-full max-w-md flex-col items-center gap-2 text-center">
-          {lastAssistant ? (
+        <div className="flex min-h-24 w-full max-w-md flex-col items-center gap-2 text-center">
+          {lastAssistant && (
             <p
               key={lastAssistant.text}
               style={{ fontFamily: SERIF }}
-              className="line-clamp-4 text-[21px] leading-[1.5] font-normal text-balance text-fg/92 animate-[fade-up_0.45s_var(--ease-premium)_both]"
+              className="line-clamp-4 text-[20px] leading-[1.55] font-normal text-balance text-fg/90 animate-[fade-up_0.45s_var(--ease-premium)_both]"
               aria-live="off"
             >
               {lastAssistant.text}
             </p>
-          ) : userCaption ? null : phase !== "error" ? (
-            <p className="px-4 text-sm leading-relaxed text-subtle/70">
-              {textOnly
-                ? `Type below — ${site.shortName} will answer out loud.`
-                : "Say hello to start. Try interrupting mid-reply, too."}
-            </p>
-          ) : null}
-          {userCaption && (
+          )}
+          {interim && (
             <p
               style={{ fontFamily: SERIF }}
-              className="line-clamp-2 text-[15px] leading-snug text-subtle italic"
+              className="line-clamp-2 text-[15px] leading-snug text-subtle/80 italic"
             >
-              {userCaption}
+              {interim}
             </p>
           )}
           {phase === "error" && errorMessage && (

@@ -54,3 +54,10 @@ next-env.d.ts
 
 # Downloadable clean-source snapshot (generated locally, never commit it)
 /Proxima-clean-source.tar.gz
+
+# Capacitor / Android build outputs
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/

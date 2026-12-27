@@ -31,6 +31,9 @@
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/splash-screen": "^6.0.4",
     "@google/genai": "^3.12.0",
     "@heyputer/puter.js": "^2.6.5",
     "@neondatabase/serverless": "^1.2.1",
@@ -61,6 +64,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
     "@electric-sql/pglite": "^0.5.17",
     "@electric-sql/pglite-socket": "^0.2.20",
     "@tailwindcss/turbopack": "4.3.3",
@@ -81,6 +85,7 @@
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "^5",

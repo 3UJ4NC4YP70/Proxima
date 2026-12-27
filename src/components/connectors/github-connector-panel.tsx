@@ -117,7 +117,7 @@ export function GithubConnectorPanel({
 
   if (loading || !status) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted" role="status">
+      <div className="flex items-center gap-2 text-[13px] text-muted sm:text-sm" role="status">
         <Spinner label="Checking GitHub connection" />
         Checking GitHub connection…
       </div>
@@ -125,23 +125,23 @@ export function GithubConnectorPanel({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       {error && (
-        <p role="alert" className="rounded-2xl border border-red-500/20 bg-red-500/10 p-3 text-sm font-semibold text-red-700 dark:text-red-300">
+        <p role="alert" className="rounded-2xl border border-red-500/20 bg-red-500/10 p-2.5 text-[13px] font-semibold text-red-700 dark:text-red-300 sm:p-3 sm:text-sm">
           {error}
         </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-hover">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-hover sm:size-10 sm:rounded-2xl">
             <GithubLogo weight="fill" className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="font-extrabold">
+            <p className="text-sm font-extrabold sm:text-base">
               {status.connected ? "GitHub connected" : "GitHub not connected"}
             </p>
-            <p className="text-sm text-muted">
+            <p className="text-[13px] text-muted sm:text-sm">
               {status.connected
                 ? `@${status.login ?? "github-user"}`
                 : "Connect GitHub to use repository tools in Agent mode."}
@@ -149,7 +149,7 @@ export function GithubConnectorPanel({
           </div>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-xs font-bold ${
+          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold sm:px-3 sm:py-1 sm:text-xs ${
             status.connected
               ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
               : "border-line bg-surface-hover text-muted"

@@ -63,24 +63,24 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
     <section
       id="settings-skills"
       aria-labelledby="settings-skills-heading"
-      className="glass-panel animate-fade-up scroll-mt-24 rounded-3xl p-5 sm:p-7"
+      className="glass-panel animate-fade-up scroll-mt-24 rounded-3xl p-4 sm:p-7"
     >
-      <div className="mb-5 flex items-start gap-3">
+      <div className="mb-3.5 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
         <span
           aria-hidden
-          className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-line"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line sm:size-9 sm:rounded-xl"
         >
-          <Sparkle weight="bold" className="size-5" />
+          <Sparkle weight="bold" className="size-4 sm:size-5" />
         </span>
         <div>
-          <h2 id="settings-skills-heading" className="text-lg font-extrabold tracking-tight">
+          <h2 id="settings-skills-heading" className="text-base font-extrabold tracking-tight sm:text-lg">
             Skills for every reply
           </h2>
-          <p className="text-sm text-muted">Choose up to three enabled skills to guide your chats.</p>
+          <p className="text-[13px] leading-snug text-muted sm:text-sm">Choose up to three enabled skills to guide your chats.</p>
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted sm:mb-4">
         <p>These settings apply automatically to new replies on every device.</p>
         <span
           className="glass-pill rounded-full px-2.5 py-1 font-bold tabular-nums"
@@ -91,7 +91,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
       </div>
 
       {installed.length ? (
-        <div className="flex flex-col gap-2">
+        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {installed.map((skill) => {
             const atLimit = !skill.selected && selectedCount >= MAX_SELECTED_SKILLS;
             const disabled =
@@ -101,6 +101,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
               (addingSelection && !skill.selected);
             return (
               <SwitchRow
+                bare
                 key={skill.id}
                 id={`${idPrefix}-${skill.id}`}
                 title={skill.displayName}
@@ -117,14 +118,14 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
           })}
         </div>
       ) : (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-sm leading-relaxed text-muted">
+        <p className="rounded-2xl border border-dashed border-line p-3 text-[13px] leading-snug text-muted sm:p-4 sm:text-sm sm:leading-relaxed">
           You haven&apos;t installed any skills yet. Browse the built-in library to add skills you&apos;d like
           to use.
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="max-w-md text-xs leading-relaxed text-subtle">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-line pt-3 sm:mt-4 sm:pt-4">
+        <p className="max-w-md text-[11px] leading-snug text-subtle sm:text-xs sm:leading-relaxed">
           Only app-owned skills that are installed, enabled, and selected here can guide a reply.
         </p>
         <ButtonLink href="/skills" variant="secondary" className="shrink-0">

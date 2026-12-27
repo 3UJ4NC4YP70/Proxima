@@ -129,9 +129,8 @@ More detail: [SKILLS.md](SKILLS.md).
 ## `POST /api/cloud-sandbox/command`: run a real Linux command
 
 **Signed in only.** This is the first real cloud-workspace endpoint. It runs in the authenticated
-user's isolated Vercel Sandbox MicroVM, not in the browser and not on the Next.js host. The existing
-`/sandbox` page remains a simulated demo until the real execution proof passes and agent tools are
-connected.
+user's isolated `ProximaLinuxRealShell` workspace on a Linux host, or in the direct Vercel Sandbox
+fallback. It never runs in the browser and does not use simulated command output.
 
 **Body**
 
@@ -153,7 +152,7 @@ not allowed in `cmd`, although callers may intentionally invoke a shell such as 
 
 ```json
 {
-  "provider": "vercel",
+  "provider": "proxima-linux-real-shell",
   "result": {
     "cmd": "node",
     "args": ["--version"],
@@ -175,8 +174,8 @@ error details are not returned to the browser.
 Setup and the mandatory real-Linux/file proof are documented in
 [PROXIMA_AGENT_IMPLEMENTATION.md](PROXIMA_AGENT_IMPLEMENTATION.md). Without any provider credentials
 the endpoint returns `503 sandbox_not_configured`; partial access-token or remote-API setup returns
-`503 sandbox_misconfigured`. `provider` is `sandboxapi` when `SANDBOXAPI_KEY` is configured, otherwise
-`vercel`.
+`503 sandbox_misconfigured`. `provider` is `proxima-linux-real-shell` for Proxima's own local or remote
+Linux shell, or `vercel` for the direct Vercel fallback.
 
 ## `POST /api/cloud-sandbox/proof`: verify real cloud execution
 
@@ -192,7 +191,7 @@ SHA-256 hashes, and deletes the sandbox.
 
 ```json
 {
-  "provider": "sandboxapi",
+  "provider": "proxima-linux-real-shell",
   "proof": {
     "sandboxName": "proxima-proof-…",
     "linux": "Linux …",
@@ -204,8 +203,9 @@ SHA-256 hashes, and deletes the sandbox.
 ```
 
 The endpoint is limited to one proof per user per hour and one global proof every five minutes.
-On Vercel it uses automatic OIDC, so no GitHub or Vercel access-token secrets are required for this
-page.
+The direct Vercel fallback uses automatic OIDC. When Proxima's own remote Linux shell is configured,
+the proof instead uses that server's authenticated HTTPS connection. A direct Vercel proof verifies
+only that fallback; it does not verify Proxima's own-shell deployment.
 
 ## `POST /api/speech`: speak one piece of a reply
 

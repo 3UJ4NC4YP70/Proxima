@@ -11,7 +11,6 @@ const state = vi.hoisted(() => ({
   vercelCreated: false,
   deleted: false,
   files: new Map<string, string>(),
-  sandboxApiProof: vi.fn(),
 }));
 
 function fakeHandle() {
@@ -69,7 +68,7 @@ function fakeHandle() {
 
 vi.mock("@/lib/cloud/sandbox/remote", () => ({
   RemoteSandboxProvider: class {
-    id = "vercel" as const;
+    id = "proxima-linux-real-shell" as const;
     constructor() {
       state.remoteCreated = true;
     }
@@ -91,30 +90,13 @@ vi.mock("@/lib/cloud/sandbox/vercel", () => ({
   },
 }));
 
-vi.mock("@/lib/cloud/sandbox/sandboxapi-proof", () => ({
-  proveSandboxApi: state.sandboxApiProof,
-}));
-
 import { proveConfiguredSandbox } from "@/lib/cloud/sandbox/proof";
 
 beforeEach(() => {
-  vi.stubEnv("SANDBOXAPI_KEY", "");
   state.remoteCreated = false;
   state.vercelCreated = false;
   state.deleted = false;
   state.files.clear();
-  state.sandboxApiProof.mockReset().mockResolvedValue({
-    provider: "sandboxapi",
-    sandboxName: "sandboxapi-proof-test",
-    linux: "Linux proof-test",
-    bashVersion: "bash 5",
-    nodeVersion: "v22",
-    npmVersion: "10",
-    pythonVersion: "Python 3",
-    files: [],
-    commands: [],
-    verifiedAt: "2026-12-09T00:00:00.000Z",
-  });
 });
 
 afterEach(() => {
@@ -122,20 +104,7 @@ afterEach(() => {
 });
 
 describe("configured sandbox proof", () => {
-  it("prefers SandboxAPI when its direct key is configured", async () => {
-    vi.stubEnv("SANDBOXAPI_KEY", "sbx_test");
-    vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
-    vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));
-
-    const proof = await proveConfiguredSandbox();
-
-    expect(proof.provider).toBe("sandboxapi");
-    expect(state.remoteCreated).toBe(false);
-    expect(state.vercelCreated).toBe(false);
-    expect(state.sandboxApiProof).toHaveBeenCalledWith(expect.objectContaining({ id: "sandboxapi" }), {});
-  });
-
-  it("runs the genuine proof contract through the separate API when configured", async () => {
+  it("runs the genuine proof contract through Proxima's own remote Linux shell", async () => {
     vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
     vi.stubEnv("SANDBOX_API_SECRET", "s".repeat(32));
 
@@ -143,13 +112,13 @@ describe("configured sandbox proof", () => {
 
     expect(state.remoteCreated).toBe(true);
     expect(state.vercelCreated).toBe(false);
-    expect(proof.provider).toBe("vercel");
+    expect(proof.provider).toBe("proxima-linux-real-shell");
     expect(proof.files).toHaveLength(2);
     expect(proof.files.every((file) => file.readBackMatches)).toBe(true);
     expect(state.deleted).toBe(true);
   });
 
-  it("keeps the direct Vercel fallback when no separate API is configured", async () => {
+  it("keeps the direct Vercel fallback when no own-shell server is configured", async () => {
     vi.stubEnv("SANDBOX_API_URL", "");
     vi.stubEnv("SANDBOX_API_SECRET", "");
     vi.stubEnv("VERCEL_OIDC_TOKEN", "oidc-token");

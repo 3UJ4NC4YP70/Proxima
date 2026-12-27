@@ -1,0 +1,19 @@
+# || Created and Approved ||
+#           BY
+# ||  Sujan Shrestha.         ||
+name: Real Linux Commands
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Python on real Linux
+        run: python3 -c 'print(2 + 2)'
+      - name: Run Bash on real Linux
+        run: bash -c 'printf "real linux\n"'

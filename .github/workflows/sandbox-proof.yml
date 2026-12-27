@@ -3,9 +3,10 @@
 # ||  Sujan Shrestha.         ||
 name: Sandbox Proof
 
-# Use a SandboxAPI direct key, the separate Docker API secret pair, or a Vercel
-# access token. Development OIDC tokens expire after 12 hours and are not
-# suitable for storing as a reusable GitHub Actions secret.
+# Use Proxima's own remote Linux shell secret pair or a Vercel access token.
+# A Vercel-token proof validates only that direct fallback, not the own-shell
+# deployment. Development OIDC tokens expire after 12 hours and are not suitable
+# for storing as a reusable GitHub Actions secret.
 on:
   workflow_dispatch:
 
@@ -24,7 +25,6 @@ jobs:
     steps:
       - name: Check sandbox provider credentials
         env:
-          SANDBOXAPI_KEY: ${{ secrets.SANDBOXAPI_KEY }}
           SANDBOX_API_URL: ${{ secrets.SANDBOX_API_URL }}
           SANDBOX_API_SECRET: ${{ secrets.SANDBOX_API_SECRET }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -32,10 +32,8 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [ -n "${SANDBOXAPI_KEY:-}" ]; then
-            echo "Using the SandboxAPI direct key."
-          elif [ -n "${SANDBOX_API_URL:-}" ] && [ -n "${SANDBOX_API_SECRET:-}" ]; then
-            echo "Using the separate sandbox API credential set."
+          if [ -n "${SANDBOX_API_URL:-}" ] && [ -n "${SANDBOX_API_SECRET:-}" ]; then
+            echo "Using Proxima's own remote Linux shell credential set."
           elif [ -n "${SANDBOX_API_URL:-}" ] || [ -n "${SANDBOX_API_SECRET:-}" ]; then
             echo "::error::Set both SANDBOX_API_URL and SANDBOX_API_SECRET, or remove both to use another provider."
             exit 1
@@ -44,7 +42,7 @@ jobs:
              [ -n "${VERCEL_PROJECT_ID:-}" ]; then
             echo "Using the Vercel access-token credential set."
           else
-            echo "::error::Add SANDBOXAPI_KEY, add SANDBOX_API_URL and SANDBOX_API_SECRET, or add VERCEL_TOKEN, VERCEL_TEAM_ID (or VERCEL_ORG_ID), and VERCEL_PROJECT_ID as GitHub Actions secrets. Do not use a development VERCEL_OIDC_TOKEN; it expires after 12 hours."
+            echo "::error::Add SANDBOX_API_URL and SANDBOX_API_SECRET for Proxima's own Linux shell, or add VERCEL_TOKEN, VERCEL_TEAM_ID (or VERCEL_ORG_ID), and VERCEL_PROJECT_ID as GitHub Actions secrets. Do not use a development VERCEL_OIDC_TOKEN; it expires after 12 hours."
             exit 1
           fi
 
@@ -62,7 +60,6 @@ jobs:
 
       - name: Run real cloud sandbox proof
         env:
-          SANDBOXAPI_KEY: ${{ secrets.SANDBOXAPI_KEY }}
           SANDBOX_API_URL: ${{ secrets.SANDBOX_API_URL }}
           SANDBOX_API_SECRET: ${{ secrets.SANDBOX_API_SECRET }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

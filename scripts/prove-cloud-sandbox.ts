@@ -5,25 +5,31 @@
 */
 import { config } from "dotenv";
 
-import { SandboxConfigurationError, SandboxNotConfiguredError } from "../src/lib/cloud/sandbox/config";
-import { proveConfiguredSandbox } from "../src/lib/cloud/sandbox/proof";
-
-// Match Next.js local environment loading so `vercel env pull` is sufficient.
+// Match Next.js local environment loading. Load provider modules only after
+// dotenv has populated process.env; static ESM imports are initialized first.
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
 async function main(): Promise<void> {
-  const proof = await proveConfiguredSandbox();
-  process.stdout.write(`CLOUD_SANDBOX_PROOF=${JSON.stringify(proof)}\n`);
+  const [{ proveConfiguredSandbox }, { SandboxConfigurationError, SandboxNotConfiguredError }] =
+    await Promise.all([
+      import("../src/lib/cloud/sandbox/proof"),
+      import("../src/lib/cloud/sandbox/config"),
+    ]);
+
+  try {
+    const proof = await proveConfiguredSandbox();
+    process.stdout.write(`CLOUD_SANDBOX_PROOF=${JSON.stringify(proof)}\n`);
+  } catch (error: unknown) {
+    if (error instanceof SandboxNotConfiguredError) {
+      console.error("CLOUD_SANDBOX_PROOF_NOT_CONFIGURED:", error.message);
+    } else if (error instanceof SandboxConfigurationError) {
+      console.error("CLOUD_SANDBOX_PROOF_MISCONFIGURED:", error.message);
+    } else {
+      console.error("CLOUD_SANDBOX_PROOF_FAILED:", error);
+    }
+    process.exitCode = 1;
+  }
 }
 
-main().catch((error: unknown) => {
-  if (error instanceof SandboxNotConfiguredError) {
-    console.error("CLOUD_SANDBOX_PROOF_NOT_CONFIGURED:", error.message);
-  } else if (error instanceof SandboxConfigurationError) {
-    console.error("CLOUD_SANDBOX_PROOF_MISCONFIGURED:", error.message);
-  } else {
-    console.error("CLOUD_SANDBOX_PROOF_FAILED:", error);
-  }
-  process.exitCode = 1;
-});
+main();

@@ -13,7 +13,6 @@ import {
 } from "../../../../Shell/ProximaLinuxRealShell";
 import {
   getRemoteSandboxConfig,
-  getSandboxApiConfig,
   resolveVercelSandboxCredentials,
   SandboxConfigurationError,
   SandboxNotConfiguredError,
@@ -21,7 +20,6 @@ import {
 import { resolveWorkspacePath, WorkspacePathError } from "./path";
 import { SandboxOperationError, WorkspaceWriteConflictError } from "./errors";
 import { RemoteSandboxProvider } from "./remote";
-import { SandboxApiClient, SandboxApiProvider } from "./sandboxapi";
 import { VercelSandboxProvider } from "./vercel";
 import { WORKSPACE_ROOT } from "./types";
 import type {
@@ -41,10 +39,7 @@ export function getCloudSandboxProvider(): CloudSandboxProvider {
     return provider;
   }
 
-  // SandboxAPI's default execution mode is one-shot and ephemeral. It must not
-  // win over a durable provider merely because a legacy key is present: doing
-  // so loses files between commands and makes persistent workspaces appear
-  // broken. Prefer the same durable providers used by repository tools.
+  // Prefer Proxima's own persistent Linux shell server when it is configured.
   const remote = getRemoteSandboxConfig();
   if (remote) {
     provider = new RemoteSandboxProvider(remote);
@@ -58,38 +53,31 @@ export function getCloudSandboxProvider(): CloudSandboxProvider {
     if (!(error instanceof SandboxNotConfiguredError)) throw error;
   }
 
-  const sandboxApi = getSandboxApiConfig();
-  if (sandboxApi) {
-    // Keep the legacy one-shot adapter available only when no durable provider
-    // is configured. Callers requiring persistence still reject this provider.
-    provider = new SandboxApiProvider(new SandboxApiClient(sandboxApi));
-    return provider;
-  }
-
   // Preserve the existing explicit configuration error at execution time.
   provider = new VercelSandboxProvider();
   return provider;
 }
 
 /**
- * Repository tools require durable file I/O. Prefer explicit local real shell
- * (`/Shell/ProximaLinuxRealShell`) or Vercel (including its runtime OIDC
- * context) over the ephemeral SandboxAPI one-shot provider.
+ * Repository tools require durable file I/O. Prefer Proxima's own local or
+ * remote Linux shell, with Vercel Sandbox as the explicit direct-provider fallback.
  */
 export function getPersistentCloudSandboxProvider(
   env: Record<string, string | undefined> = process.env,
 ): CloudSandboxProvider {
   const localShell = getLocalRealShellConfig(env);
   if (localShell) return new ProximaLinuxRealShellProvider(localShell);
+
+  const remote = getRemoteSandboxConfig(env);
+  if (remote) return new RemoteSandboxProvider(remote);
+
   try {
     resolveVercelSandboxCredentials(env);
     return new VercelSandboxProvider();
   } catch (error) {
     if (error instanceof SandboxNotConfiguredError) {
-      const remote = getRemoteSandboxConfig(env);
-      if (remote) return new RemoteSandboxProvider(remote);
       throw new SandboxConfigurationError(
-        "Persistent repository workspaces are not configured. Set PROXIMA_LOCAL_SHELL=true for /Shell/ProximaLinuxRealShell, set SANDBOX_API_URL and SANDBOX_API_SECRET for a remote shell server, or configure Vercel Sandbox with OIDC or access tokens.",
+        "Persistent repository workspaces are not configured. Set PROXIMA_LOCAL_SHELL=true for /Shell/ProximaLinuxRealShell, set SANDBOX_API_URL and SANDBOX_API_SECRET for Proxima's own remote shell server, or configure Vercel Sandbox with OIDC or access tokens.",
       );
     }
     throw error;
@@ -287,8 +275,8 @@ async function syncWorkspaceFiles(
 }
 
 /**
- * Execute in a durable workspace. Chat commands must use this path: SandboxAPI
- * one-shot executions can run bash, but cannot preserve files between turns.
+ * Execute in a durable workspace. Chat commands must use this path so files
+ * persist between turns in Proxima's real Linux workspace.
  */
 export async function executePersistentUserCommand(
   userId: string,

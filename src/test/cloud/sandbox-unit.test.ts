@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import {
   cloudSandboxNameSchema,
   getRemoteSandboxConfig,
-  getSandboxApiConfig,
   isCloudSandboxConfigured,
   isPersistentCloudSandboxConfigured,
   resolveVercelSandboxCredentials,
@@ -41,13 +40,7 @@ describe("Vercel Sandbox configuration", () => {
 
   it("uses runtime OIDC for persistent workspaces when Vercel is present", () => {
     expect(resolveVercelSandboxCredentials({ VERCEL: "1" })).toEqual({ mode: "oidc" });
-    expect(getPersistentCloudSandboxProvider({ VERCEL: "1", SANDBOXAPI_KEY: "legacy-key" }).id).toBe("vercel");
-  });
-
-  it("rejects ephemeral-only configuration for persistent repository workspaces", () => {
-    expect(() => getPersistentCloudSandboxProvider({ SANDBOXAPI_KEY: "legacy-key" })).toThrow(
-      SandboxConfigurationError,
-    );
+    expect(getPersistentCloudSandboxProvider({ VERCEL: "1" }).id).toBe("vercel");
   });
 
   it("accepts a complete access-token setup with team or org id", () => {
@@ -96,18 +89,6 @@ describe("Vercel Sandbox configuration", () => {
     ).toThrow(SandboxConfigurationError);
   });
 
-  it("resolves a direct SandboxAPI key before other providers", () => {
-    expect(getSandboxApiConfig({})).toBeNull();
-    expect(getSandboxApiConfig({ SANDBOXAPI_KEY: '  "sbx_test"  ' })).toEqual({ key: "sbx_test" });
-    expect(
-      isCloudSandboxConfigured({
-        SANDBOXAPI_KEY: "sbx_test",
-        SANDBOX_API_URL: "https://sandbox.example.com",
-      }),
-    ).toBe(true);
-    expect(isCloudSandboxConfigured({ SANDBOXAPI_KEY: "sbx_test" })).toBe(true);
-  });
-
   it("treats a valid separate API as the configured provider", () => {
     expect(
       isCloudSandboxConfigured({
@@ -123,15 +104,21 @@ describe("Vercel Sandbox configuration", () => {
     ).toBe(false);
   });
 
-  it("excludes ephemeral SandboxAPI mode from durable chat workspaces", () => {
-    expect(isPersistentCloudSandboxConfigured({ SANDBOXAPI_KEY: "legacy-key" })).toBe(false);
+  it("uses Proxima's own remote Linux shell for durable chat workspaces", () => {
+    const env = {
+      VERCEL: "1",
+      SANDBOX_API_URL: "https://sandbox.example.com",
+      SANDBOX_API_SECRET: "secret",
+    };
+    expect(isPersistentCloudSandboxConfigured(env)).toBe(true);
+    expect(getPersistentCloudSandboxProvider(env).id).toBe("proxima-linux-real-shell");
+    expect(isPersistentCloudSandboxConfigured({ VERCEL: "1" })).toBe(true);
     expect(
       isPersistentCloudSandboxConfigured({
+        VERCEL: "1",
         SANDBOX_API_URL: "https://sandbox.example.com",
-        SANDBOX_API_SECRET: "secret",
       }),
-    ).toBe(true);
-    expect(isPersistentCloudSandboxConfigured({ VERCEL: "1" })).toBe(true);
+    ).toBe(false);
   });
 });
 

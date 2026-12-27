@@ -25,7 +25,6 @@ export type VercelSandboxCredentials =
   { mode: "oidc" } | { mode: "token"; token: string; teamId: string; projectId: string };
 
 export type RemoteSandboxConfig = { url: string; secret: string };
-export type SandboxApiConfig = { key: string };
 
 export class SandboxConfigurationError extends Error {
   constructor(message: string) {
@@ -37,7 +36,7 @@ export class SandboxConfigurationError extends Error {
 export class SandboxNotConfiguredError extends Error {
   constructor() {
     super(
-      "Cloud workspaces are not configured. Set PROXIMA_LOCAL_SHELL=true for /Shell/ProximaLinuxRealShell, set SANDBOX_API_URL and SANDBOX_API_SECRET for the separate sandbox API, set SANDBOXAPI_KEY for SandboxAPI, or run `vercel link` and `vercel env pull` (or set VERCEL_TOKEN, VERCEL_TEAM_ID, and VERCEL_PROJECT_ID) for Vercel Sandbox.",
+      "Proxima's Linux shell is not configured. Run the app on a Linux host with PROXIMA_LOCAL_SHELL=true, or set SANDBOX_API_URL and SANDBOX_API_SECRET for the ProximaLinuxRealShell HTTPS server.",
     );
     this.name = "SandboxNotConfiguredError";
   }
@@ -45,14 +44,6 @@ export class SandboxNotConfiguredError extends Error {
 
 function clean(value: string | undefined): string {
   return value?.trim().replace(/^['"]|['"]$/g, "") ?? "";
-}
-
-/** Direct SandboxAPI key documented at https://sandboxapi.dev/docs/. */
-export function getSandboxApiConfig(
-  env: Record<string, string | undefined> = process.env,
-): SandboxApiConfig | null {
-  const key = clean(env.SANDBOXAPI_KEY);
-  return key ? { key } : null;
 }
 
 export function resolveVercelSandboxCredentials(
@@ -88,7 +79,7 @@ export function getRemoteSandboxConfig(
   if (!url && !secret) return null;
   if (!url || !secret) {
     throw new SandboxConfigurationError(
-      "Set SANDBOX_API_URL and SANDBOX_API_SECRET together to use the separate sandbox API.",
+      "Set SANDBOX_API_URL and SANDBOX_API_SECRET together to use Proxima's own Linux shell server.",
     );
   }
 
@@ -108,11 +99,10 @@ export function getRemoteSandboxConfig(
 
 export function isCloudSandboxConfigured(env: Record<string, string | undefined> = process.env): boolean {
   try {
-    // Mirror provider selection: explicit local shell / SandboxAPI win when
-    // configured, and a partial remote configuration is an error rather than a
-    // silent fallback.
+    // Mirror provider selection: explicit local shell or Proxima's own remote
+    // Linux shell wins when configured. Partial remote configuration is an
+    // error rather than a silent fallback.
     if (isLocalRealShellEnabled(env)) return true;
-    if (getSandboxApiConfig(env)) return true;
     if (getRemoteSandboxConfig(env)) return true;
     resolveVercelSandboxCredentials(env);
     return true;
@@ -121,24 +111,21 @@ export function isCloudSandboxConfigured(env: Record<string, string | undefined>
   }
 }
 
-/**
- * Whether a durable Linux workspace is available. SandboxAPI one-shot mode is
- * intentionally excluded: it can execute bash, but cannot preserve files.
- */
+/** Whether a durable Linux workspace is available through a real provider. */
 export function isPersistentCloudSandboxConfigured(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   if (isLocalRealShellEnabled(env)) return true;
   try {
+    if (getRemoteSandboxConfig(env)) return true;
+  } catch {
+    return false;
+  }
+  try {
     resolveVercelSandboxCredentials(env);
     return true;
-  } catch (error) {
-    if (!(error instanceof SandboxNotConfiguredError)) return false;
-    try {
-      return Boolean(getRemoteSandboxConfig(env));
-    } catch {
-      return false;
-    }
+  } catch {
+    return false;
   }
 }
 

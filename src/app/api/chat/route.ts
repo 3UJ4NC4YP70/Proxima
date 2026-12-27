@@ -38,6 +38,11 @@ import {
 } from "@/lib/ai/agent/runner";
 import { Prisma } from "@/generated/prisma/client";
 import type { AiErrorCode, AiHistoryMessage, AiRequest } from "@/lib/ai/types";
+import {
+  DURABLE_SHELL_NOT_CONFIGURED,
+  getSandboxConfigurationFailure,
+  shouldReportMissingDurableShell,
+} from "@/lib/ai/agent/shell-configuration";
 import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { ApiError, apiErrors, readJson, withApi } from "@/lib/api/http";
@@ -101,7 +106,7 @@ const HEARTBEAT_MS = 15_000;
  * sandbox packaging/runtime problem can never break page or API routes that
  * share the same serverless runtime.
  */
-/** Chat commands require durable files, so ephemeral SandboxAPI mode is excluded. */
+/** Chat commands require durable files in Proxima's real Linux workspace. */
 function hasCloudSandboxEnv(): boolean {
   return isPersistentCloudSandboxConfigured();
 }
@@ -209,6 +214,8 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     "The repository workspace could not complete that operation. Your checkpoint is saved; check the repository connection or try again.",
   sandbox_failed:
     "The real Linux shell could not complete that command. No simulated output was used; check the sandbox connection and try again.",
+  sandbox_not_configured:
+    "Proxima's durable real Linux shell is not configured on this deployment. No simulated output was used.",
   aborted: "The request was cancelled.",
 };
 
@@ -224,6 +231,7 @@ export const POST = withApi(async (request: Request) => {
   const mode = resolveChatMode(input.mode);
   const explicitAgentIntent =
     isAgentTaskRequest(input.message, input.agentMode) || Boolean(input.githubRepository);
+  const commandPromptIntent = hasCommandPromptIntent(input.message);
   const multiFileIntent =
     !explicitAgentIntent &&
     isMultiFileCodingRequest(
@@ -634,7 +642,7 @@ export const POST = withApi(async (request: Request) => {
       const realShellTask = Boolean(
         !repositoryMode &&
           realShellAvailable &&
-          (explicitAgentIntent || directSlashCommand || hasCommandPromptIntent(input.message)),
+          (explicitAgentIntent || directSlashCommand || commandPromptIntent),
       );
       const shellUnavailableNotice = Boolean(
         !directSlashCommand &&
@@ -642,7 +650,7 @@ export const POST = withApi(async (request: Request) => {
           userId &&
           !temporary &&
           !repositoryMode &&
-          (explicitAgentIntent || hasCommandPromptIntent(input.message)),
+          (explicitAgentIntent || commandPromptIntent),
       );
       if (realShellTask) {
         sse.send("status", {
@@ -670,6 +678,19 @@ export const POST = withApi(async (request: Request) => {
             : stripFiller(cleanIdentityLeaks(stripProximaCommandTags(raw)));
 
       try {
+        if (
+          shouldReportMissingDurableShell({
+            userId,
+            temporary,
+            directSlashCommand: Boolean(directSlashCommand),
+            fileByFile,
+            realShellAvailable,
+            commandPromptIntent,
+          })
+        ) {
+          throw new AiProviderError(DURABLE_SHELL_NOT_CONFIGURED, "sandbox_not_configured");
+        }
+
         if (directSlashCommand) {
           receivedAny = true;
           sse.send("status", { state: "thinking", message: `$ ${directSlashCommand}` });
@@ -951,6 +972,13 @@ export const POST = withApi(async (request: Request) => {
           // attention — is what failed).
           let failureNote = "";
           if (agentCheckpoint.phase === "failed") {
+            const sandboxConfigurationFailure = getSandboxConfigurationFailure(agentCheckpoint);
+            if (sandboxConfigurationFailure) {
+              throw new AiProviderError(
+                sandboxConfigurationFailure.message,
+                sandboxConfigurationFailure.code,
+              );
+            }
             const completedSteps = agentCheckpoint.steps.filter((s) => s.status === "completed");
             const failedStep = agentCheckpoint.steps.find((step) => step.status === "failed");
             const repositoryToolFailed = Boolean(
@@ -1305,14 +1333,17 @@ export const POST = withApi(async (request: Request) => {
               .replace(/\b(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
           : undefined;
         const showDetail =
-          (code === "bad_response" || code === "repository_failed" || code === "sandbox_failed") &&
+          (code === "bad_response" ||
+            code === "repository_failed" ||
+            code === "sandbox_failed" ||
+            code === "sandbox_not_configured") &&
           detail &&
           detail.length <= 200;
         const finalMessage = showDetail ? `${message} (${detail})` : message;
         sse.send("error", {
           code,
           message: finalMessage,
-          retryable: code !== "aborted",
+          retryable: code !== "aborted" && code !== "sandbox_not_configured",
           ...(detail ? { detail } : {}),
         });
       } finally {

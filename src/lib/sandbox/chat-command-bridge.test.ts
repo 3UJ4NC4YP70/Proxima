@@ -135,7 +135,6 @@ describe("Proxima real-shell chat command bridge", () => {
   it("run_command fails honestly when no real shell is configured — never simulated", async () => {
     vi.stubEnv("PROXIMA_LOCAL_SHELL", "off");
     vi.stubEnv("VERCEL", "");
-    vi.stubEnv("SANDBOXAPI_KEY", "");
 
     const registry = createDefaultToolRegistry();
     const invocation = await registry.invoke({

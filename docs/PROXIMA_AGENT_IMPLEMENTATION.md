@@ -5,36 +5,31 @@
 -->
 # PROXIMA Agent Implementation — Cloud Sandbox Upgrade
 
-Updated: **2026-12-09**
+Updated: **2026-12-26**
 
 ## 1. Status and hard gate
 
-PROXIMA's existing `/sandbox` experience is an offline browser demo: its terminal and filesystem are
-simulated in the browser. The agent foundation is real, but its tools are still deterministic/simulated
-and its checkpoints live in PostgreSQL.
+PROXIMA uses `Shell/ProximaLinuxRealShell` for real Bash execution and persistent workspaces. The
+hosted execution provider and its direct API credential have been removed. Agent and chat shell
+commands use the authenticated, owner-isolated command API and never substitute simulated output.
 
-This upgrade adds the first real cloud execution layer:
+The implementation includes:
 
 - SDK-independent contracts in `src/lib/cloud/sandbox/types.ts`.
-- Server-only Vercel Sandbox configuration and adapter.
+- Local and remote `ProximaLinuxRealShell` providers, plus an explicitly labeled direct Vercel fallback.
 - An authenticated, owner-isolated command API at `POST /api/cloud-sandbox/command`.
 - Bounded command output, command timeouts, workspace path confinement, and file-size limits.
-- Unit, adapter, and PGlite API integration tests.
+- Unit, adapter, API integration, real-Linux, and HTTP-adapter tests.
 - A credential-gated proof command at `npm run sandbox:proof`.
 
-**The genuine Linux proof has not passed yet.** No Vercel OIDC/access credentials are available in the
-current development environment. The proof command fails explicitly with
-`CLOUD_SANDBOX_PROOF_NOT_CONFIGURED`; it never substitutes a local process, `node:vm`, or an iframe for
-a cloud VM.
-
-**Do not connect the agent to this adapter until `npm run sandbox:proof` exits 0 and prints a real
-`CLOUD_SANDBOX_PROOF=...` record.** That record must show Linux, actual stdout/stderr/exit code, and
-byte-for-byte file read-back.
+**Local real-Linux and authenticated HTTP own-shell proofs have passed.** The deployed own-shell proof
+has not: it still requires a persistent Linux host behind HTTPS and authenticated durable execution on
+that host. A local proof or a direct Vercel proof does not satisfy that deployment requirement.
 
 ## 2. Architecture
 
 ```text
-Browser / future agent tool
+Browser / agent tool
              |
              | authenticated JSON request
              v
@@ -46,20 +41,18 @@ POST /api/cloud-sandbox/command
              |
              v
 src/lib/cloud/sandbox/service.ts
-  - derives an opaque workspace name from user id + Vercel environment
-  - never accepts a client-supplied sandbox name
+  - derives an opaque workspace name from user id + deployment environment
+  - never accepts a client-supplied workspace name
              |
              v
 CloudSandboxProvider (provider-neutral interface)
              |
-             v
-VercelSandboxProvider / VercelSandboxHandle
-  - named persistent Linux MicroVM
-  - /workspace root
-  - bounded logs, real exit codes, file API, snapshots
+             +--> ProximaLinuxRealShellProvider (local Linux host)
+             +--> RemoteSandboxProvider (ProximaLinuxRealShell HTTPS server)
+             +--> VercelSandboxProvider (explicit direct fallback)
              |
              v
-Vercel Sandbox
+Real Linux Bash with persistent /workspace files
 ```
 
 ### Preserved foundations
@@ -74,7 +67,7 @@ a new server-only capability behind a narrow interface.
 | ---------------------------------------------------------------- | ------------------------------------------------ |
 | Users, conversations, agent checkpoints, approvals, rate limits  | PostgreSQL                                       |
 | Workspace metadata, command events, job state (future phase)     | PostgreSQL                                       |
-| Project files, installed packages, processes, sandbox filesystem | Vercel Sandbox snapshots                         |
+| Project files, installed packages, processes, workspace filesystem | Selected Linux host or explicit Vercel fallback |
 | Ephemeral process memory                                         | The running VM only; not durable across sessions |
 
 The current command endpoint derives its workspace name deterministically and does not yet persist a
@@ -82,19 +75,19 @@ workspace row. PostgreSQL metadata/event tables are a later phase, after the rea
 
 ## 3. Provider decision
 
-**First provider: Vercel Sandbox `5.2.0`.**
+**Primary provider: Proxima's own `ProximaLinuxRealShell`.**
 
-Reasons:
+Provider selection is explicit and deterministic:
 
-- PROXIMA already deploys to Vercel in `sin1`, close to the user in Nepal.
-- Vercel OIDC avoids managing a second long-lived provider credential.
-- Named persistent sandboxes, snapshots, real Linux commands, file APIs, and exposed ports cover the
-  planned coding-workspace needs.
-- The provider can later be hidden behind the existing `CloudSandboxProvider` interface.
+1. `PROXIMA_LOCAL_SHELL=true` selects the in-process engine on a dedicated Linux host or Docker
+   container. Vercel serverless rejects this option.
+2. `SANDBOX_API_URL` plus `SANDBOX_API_SECRET` selects Proxima's own `server.mjs` HTTPS server on a
+   persistent Linux host.
+3. Direct Vercel Sandbox is used only when neither own-shell option is configured. Its proof verifies
+   only that fallback.
 
-**E2B remains a future adapter candidate.** Its pause/resume model preserves memory as well as the
-filesystem, which may be useful later for long-running interactive agents. It is not installed or
-implemented in this phase.
+Partial remote or access-token configuration is rejected rather than silently selecting another
+provider. Local execution is never enabled implicitly by CI or the proof command.
 
 ## 4. Security and isolation model
 
@@ -102,7 +95,7 @@ implemented in this phase.
 - `POST /api/cloud-sandbox/command` requires Auth.js, rejects cross-site requests, and is rate-limited
   to 20 commands per user per minute.
 - The workspace name is `proxima-<sha256(env + user id)>`; clients cannot choose another user's name.
-- Commands execute as argv inside an isolated Linux MicroVM, not through a host shell.
+- Commands execute as real Bash argv in the selected Linux provider, never as simulated output.
 - `cwd` and file paths are confined to `/workspace`; traversal, host paths, backslashes, and newlines
   are rejected.
 - Command stdout and stderr are each bounded to 64 KiB while all provider output is still drained.
@@ -110,12 +103,13 @@ implemented in this phase.
 - Files written through the adapter are limited to 1 MiB, written to a temporary file, then atomically
   renamed inside `/workspace`.
 - Provider error details are logged server-side but are not returned to the browser.
-- Vercel Sandbox sessions default to 30 minutes, use `sin1`, retain one snapshot for seven days, and
-  expose port 3000 for a future authenticated preview.
+- The own-shell server requires a bearer secret of at least 16 characters and binds to `0.0.0.0` for
+  deployment behind HTTPS. Its workspace root must be persistent storage.
+- Direct Vercel Sandbox uses its SDK's named persistent workspaces and OIDC/token authentication.
 
-Arbitrary commands inside a user's own VM are intentional. The isolation boundary is the cloud MicroVM
-plus account ownership, not a command allowlist. Network policy, concurrency controls, and cost guards
-should be reviewed before broad agent rollout.
+Arbitrary commands inside a user's own workspace are intentional. The isolation boundary is the Linux
+provider plus account ownership, not a command allowlist. Network policy, concurrency controls, host
+patching, and cost guards should be reviewed before broad agent rollout.
 
 ## 5. API contract
 
@@ -138,7 +132,7 @@ Success:
 
 ```json
 {
-  "provider": "vercel",
+  "provider": "proxima-linux-real-shell",
   "result": {
     "cmd": "node",
     "args": ["--version"],
@@ -162,46 +156,52 @@ Errors:
 | 403    | `forbidden`                | Cross-site request                                          |
 | 429    | `rate_limited`             | Per-user command limit exceeded                             |
 | 502    | `sandbox_execution_failed` | Provider/VM command failed; details stay in server logs     |
-| 503    | `sandbox_not_configured`   | No Vercel Sandbox credentials                               |
-| 503    | `sandbox_misconfigured`    | Partial access-token configuration                          |
+| 503    | `sandbox_not_configured`   | No durable real Linux shell configured                     |
+| 503    | `sandbox_misconfigured`    | Partial remote-shell or access-token configuration         |
 
-## 6. Phase plan
+## 6. Implementation and verification status
 
-### Phase A — Contracts, adapter, and narrow API (complete in code)
+Completed in code:
 
-- [x] Pin `@vercel/sandbox@5.2.0` and `tsx@4.23.15`.
-- [x] Require Node `>=22.19.0`; pin/override Zod `4.6.7`; audit reports zero vulnerabilities.
-- [x] Add provider-neutral contracts and safety limits.
-- [x] Add server-only OIDC/token configuration.
-- [x] Add Vercel adapter with named persistence, snapshots, bounded logs, and confined file access.
-- [x] Add authenticated owner-isolated command API and PostgreSQL rate limit.
-- [x] Add unit, mocked-adapter, and PGlite API integration tests.
+- [x] Provider-neutral contracts, safety limits, and server-only configuration.
+- [x] Local and remote `ProximaLinuxRealShell` adapters with persistent workspaces.
+- [x] Authenticated owner-isolated command API and PostgreSQL rate limit.
+- [x] Agent/chat integration with explicit failures instead of simulated output.
+- [x] Unit, mocked-adapter, API integration, real-Linux, and HTTP-adapter tests.
+- [x] Real local own-shell proof and authenticated own-shell HTTP proof.
 
-### Phase B — Genuine execution proof (blocked on credentials)
+Still required for the requested deployed proof:
 
-- [ ] Configure Vercel OIDC or a complete access-token set.
-- [ ] Run `npm run sandbox:proof`.
-- [ ] Confirm exit code 0 and a real `CLOUD_SANDBOX_PROOF` record.
-- [ ] Confirm Linux, Bash/Node/npm/Python, stdout, stderr, nonzero exit code, command-created file,
-      adapter-written file, SHA-256, and byte-for-byte read-back.
-
-### Phase C — Agent integration (not started; gated on Phase B)
-
-- Replace simulated terminal/file tools incrementally with typed cloud tools.
-- Keep approval gates for destructive actions.
-- Persist workspace metadata and command events in PostgreSQL.
-- Add authenticated preview URLs and process/session controls.
-- Add a durable worker/queue for commands that exceed a serverless request lifetime.
-- Add automatic cleanup and cost quotas.
-
-### Phase D — Additional providers (not started)
-
-- Implement E2B behind `CloudSandboxProvider` if memory-preserving pause/resume becomes valuable.
-- Add provider capability metadata and selection without leaking provider SDK types into tools.
+- [ ] Deploy `server.mjs` on a persistent Linux host behind HTTPS.
+- [ ] Configure the Vercel app with that host's `SANDBOX_API_URL` and `SANDBOX_API_SECRET`.
+- [ ] Run authenticated commands through the deployed app and verify durable file read-back after a
+      separate request and host restart.
 
 ## 7. Credential setup
 
-### Recommended: Vercel OIDC
+### Proxima's own remote Linux shell
+
+`Shell/ProximaLinuxRealShell/server.mjs` is Proxima's own self-hosted Linux shell service. Deploy it on
+a persistent Docker host or Linux VPS behind HTTPS, then configure PROXIMA server-side with:
+
+```env
+SANDBOX_API_URL="https://your-shell-host.example"
+SANDBOX_API_SECRET="a-32-plus-character-shared-secret"
+```
+
+When both values are present, command and proof routes use Proxima's own remote shell. Partial remote
+configuration is rejected. The browser never receives either value.
+
+The own-shell API combines workspace lookup and command execution in one `/api/execute` request and
+exposes `/api/files/read`, `/api/files/write`, `/api/sandboxes/create`, `/api/sandboxes/stop`,
+`/api/sandboxes/delete`, and `/health`. PROXIMA runs the genuine proof through those normal routes;
+there is no `/api/proof` endpoint. Workspaces are persistent directories on the Linux host. Command
+isolation, namespace limits, and networking are described in `Shell/ProximaLinuxRealShell/README.md`.
+Delete removes the workspace directory.
+
+### Direct Vercel Sandbox fallback
+
+If neither own-shell option is configured, direct Vercel Sandbox can be enabled with OIDC:
 
 ```bash
 npx vercel link
@@ -210,11 +210,7 @@ npm run sandbox:proof
 ```
 
 `vercel env pull` writes `VERCEL_OIDC_TOKEN` to `.env.local`. On Vercel, OIDC is provided automatically.
-Never prefix these values with `NEXT_PUBLIC_`.
-
-### Alternative: Vercel access token
-
-Set all three server-side values:
+For another host, set all three access-token values instead:
 
 ```env
 VERCEL_TOKEN="..."
@@ -222,57 +218,15 @@ VERCEL_TEAM_ID="..."
 VERCEL_PROJECT_ID="..."
 ```
 
-`VERCEL_ORG_ID` may replace `VERCEL_TEAM_ID`. Partial configuration is rejected deliberately.
+`VERCEL_ORG_ID` may replace `VERCEL_TEAM_ID`. Partial configuration is rejected deliberately. Never
+prefix credentials with `NEXT_PUBLIC_`. A direct Vercel proof verifies only this fallback.
 
-### Mobile: Vercel-hosted proof
+### Mobile: deployed proof
 
-The simplest mobile path is the deployed app itself:
-
-1. Deploy this branch to Vercel.
-2. Sign in to PROXIMA.
-3. Open `/sandbox/proof` (also linked as **Cloud Proof** in the sidebar).
-4. Tap **Run cloud sandbox proof**.
-
-The route runs inside Vercel and uses the configured provider: SandboxAPI when `SANDBOXAPI_KEY` is
-present, otherwise the separate Docker API when its two environment variables are present, otherwise
-direct Vercel Sandbox with automatic OIDC. It is rate limited to one proof per user per hour and one
-global proof every five minutes.
-
-### SandboxAPI
-
-PROXIMA can call the hosted [SandboxAPI](https://sandboxapi.dev/docs/) directly with a server-only key:
-
-```env
-SANDBOXAPI_KEY="sbx_..."
-```
-
-The adapter sends validated commands to `https://api.sandboxapi.dev/v1/execute` as safely quoted Bash
-source. Ordinary executions are one-shot and ephemeral; callers that need durable files must include
-those operations in the submitted code. The proof uses a temporary Bash session and SandboxAPI's file
-upload/download endpoints so file persistence is still tested genuinely. Sessions require plan
-capacity and are deleted in `finally`.
-
-### Separate private sandbox API
-
-The optional `proxima-sandbox-api` repository is a self-hosted Docker service. It maps each PROXIMA
-workspace to a named container and persistent Docker volume, so it must run on a Docker host behind
-HTTPS rather than on Vercel Functions. PROXIMA connects to it server-to-server with:
-
-```env
-SANDBOX_API_URL="https://sandbox.example.com"
-SANDBOX_API_SECRET="a-32-plus-character-shared-secret"
-```
-
-When both values are present, command and proof routes use the separate API. When both are absent,
-PROXIMA keeps the direct provider. Partial remote configuration is rejected. The browser never receives
-either value.
-
-The separate API combines workspace lookup and command execution in one `/api/execute` request and
-exposes `/api/files/read`, `/api/files/write`, `/api/sandboxes/create`, `/api/sandboxes/stop`,
-`/api/sandboxes/delete`, `/api/health`, and `/api/cloud-sandbox/command`. PROXIMA runs the genuine proof
-through those normal routes; there is no `/api/proof` endpoint. Containers run as UID 1000 with no
-network by default, a read-only root filesystem, dropped capabilities, 512 MiB memory, one CPU, and a
-128-process limit. Delete removes both the container and its volume.
+After deploying the selected provider, sign in to PROXIMA, open `/sandbox/proof`, and tap **Run cloud
+sandbox proof**. The route is rate limited to one proof per user per hour and one global proof every
+five minutes. For the requested own-shell deployment, also verify durable commands and files directly
+against the persistent Linux host.
 
 ### Optional: GitHub Actions proof
 
@@ -281,8 +235,7 @@ proof can run without installing a terminal or Vercel CLI on a phone.
 
 In GitHub, open **Settings → Secrets and variables → Actions** and add either:
 
-- `SANDBOXAPI_KEY` for SandboxAPI,
-- `SANDBOX_API_URL` and `SANDBOX_API_SECRET` for the separate Docker API, or
+- `SANDBOX_API_URL` and `SANDBOX_API_SECRET` for Proxima's own remote Linux shell, or
 - `VERCEL_TOKEN`, `VERCEL_TEAM_ID` (or `VERCEL_ORG_ID`), and `VERCEL_PROJECT_ID` for direct Vercel
   Sandbox.
 
@@ -302,13 +255,13 @@ The script:
 
 1. Selects the configured provider and resolves credentials before importing the direct SDK or making
    a network request.
-2. Creates a uniquely named proof workspace or temporary SandboxAPI session; either is always deleted
+2. Creates a uniquely named proof workspace; it is always deleted
    afterward.
 3. Runs `uname -a`, `bash --version`, `node --version`, `npm --version`, and `python3 --version`.
 4. Runs a command that writes distinct stdout and stderr and exits with code 7.
 5. Creates one file with a real Linux command and another through the provider file API.
 6. Reads both files back, checks byte equality, and records SHA-256 hashes.
-7. Prints `CLOUD_SANDBOX_PROOF={...}` and deletes the proof workspace or session.
+7. Prints `CLOUD_SANDBOX_PROOF={...}` and deletes the proof workspace.
 
 Without credentials it must exit nonzero and print one of:
 
@@ -317,8 +270,10 @@ CLOUD_SANDBOX_PROOF_NOT_CONFIGURED: ...
 CLOUD_SANDBOX_PROOF_MISCONFIGURED: ...
 ```
 
-A successful proof is valid only when it contains a real Vercel sandbox name and real command output.
-Mocked adapter tests are useful regressions, but they are **not** execution proof.
+A successful proof must identify the selected provider and contain real Linux command output. Mocked
+adapter tests are useful regressions, but they are **not** execution proof. A local or direct-Vercel
+proof does not prove a deployed Proxima own-shell server; that requires authenticated HTTPS execution
+and durable file read-back on the persistent Linux host.
 
 ## 9. Verification
 
@@ -333,36 +288,18 @@ npx vitest run \
   src/test/cloud/remote-sandbox.test.ts
 ```
 
-Current focused result: **35/35 tests pass** covering credential resolution, path confinement, output
-bounds, request validation, adapter behavior, the separate API client, authentication, CSRF, owner
-isolation, provider errors, the Vercel-hosted proof route, and rate limiting.
+Run the complete automated gate and the selected-provider proof separately:
 
-Post-change full gate result:
-
-```text
-npm run lint          PASS (0 errors, 0 warnings)
-npm run typecheck     PASS
-npm run check         PASS
-  ESLint              PASS
-  TypeScript          PASS
-  Vitest              82/82 files, 695/695 tests
-  Next.js production  PASS; /api/cloud-sandbox/command and /api/cloud-sandbox/proof included
-  Bundle budgets      12/12 pages pass
-npm audit --json      0 vulnerabilities (906 dependencies inspected)
-npm ls zod --all      all resolve to overridden/deduped 4.6.7
-npm run sandbox:proof exits 1 with CLOUD_SANDBOX_PROOF_NOT_CONFIGURED
+```bash
+npm run check
+npm run sandbox:proof
 ```
 
-The full gate is also recorded in
-[`PROXIMA_UPGRADE_PROGRESS.md`](./PROXIMA_UPGRADE_PROGRESS.md). This does not change the Phase B gate:
-the real cloud execution proof is still unproven until credentials are supplied.
+## 10. Deployment verification boundary
 
-## 10. Explicit non-goals for this phase
-
-- No claim that a real cloud VM has run until Phase B passes.
-- No agent/tool integration yet.
-- No replacement of the existing browser demo UI yet.
-- No new PostgreSQL workspace/event tables yet.
-- No durable background worker yet.
-- No E2B implementation yet.
-- No production credentials committed to the repository.
+- Unit and mocked-adapter tests do not prove remote execution.
+- A local `ProximaLinuxRealShell` proof verifies only that Linux host and its persistent directories.
+- A direct Vercel proof verifies only the explicit Vercel fallback, not Proxima's own shell.
+- Verifying the deployed own-shell provider requires authenticated HTTPS commands, a nonzero exit
+  code, and durable file read-back on its persistent Linux host.
+- No production credentials or simulated command output may be used as a substitute for that proof.

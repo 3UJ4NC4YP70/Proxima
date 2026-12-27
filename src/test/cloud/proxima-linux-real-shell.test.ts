@@ -39,6 +39,18 @@ afterEach(async () => {
 });
 
 describe("ProximaLinuxRealShell", () => {
+  it("requires an explicit local opt-in instead of substituting the host in CI", () => {
+    vi.stubEnv("PROXIMA_LOCAL_SHELL", "");
+    vi.stubEnv("PROXIMA_REAL_SHELL_PROVIDER", "");
+    vi.stubEnv("NODE_ENV", "");
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("SANDBOX_API_URL", "https://sandbox.example.com");
+    vi.stubEnv("SANDBOX_API_SECRET", "secret");
+
+    expect(isLocalRealShellEnabled()).toBe(false);
+    expect(isCloudSandboxConfigured()).toBe(true);
+  });
+
   it("executes real Linux commands and preserves stdout, stderr, and exit codes", async () => {
     const provider = new ProximaLinuxRealShellProvider({ rootDir });
     const handle = await provider.getOrCreate({ name: "proxima-test-alpha" });

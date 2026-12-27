@@ -204,9 +204,6 @@ export function useChat({
       const controller = new AbortController();
       abortRef.current = controller;
       let currentKey = key;
-      // Used for "Thought for 4s": time from send to the first visible word.
-      const startedAt = performance.now();
-      let firstWord = false;
 
       await streamChat(
         {
@@ -251,15 +248,6 @@ export function useChat({
           onStatus: (s) =>
             dispatch({ type: "phase", key: currentKey, id: assistantId, phase: s.state, message: s.message }),
           onText: (t) => {
-            if (!firstWord) {
-              firstWord = true;
-              dispatch({
-                type: "thought",
-                key: currentKey,
-                id: assistantId,
-                ms: Math.round(performance.now() - startedAt),
-              });
-            }
             dispatch({ type: "append", key: currentKey, id: assistantId, text: t });
           },
           onFilePreview: (draft) =>

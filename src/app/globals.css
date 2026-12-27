@@ -674,18 +674,6 @@ html.dark .proxima-logo-glow {
   }
 }
 
-/* "Thought for 4s" */
-.thought-line {
-  margin-bottom: 0.35rem;
-  font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 11.5px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: var(--subtle);
-  text-transform: uppercase;
-  animation: fade-up 0.4s var(--ease-premium) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .thinking-label {
     animation: none;

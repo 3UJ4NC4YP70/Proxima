@@ -33,8 +33,6 @@ export type UiMessage = ChatMessageDTO & {
   mode?: ChatMode;
   /** The model's private reasoning (only when Settings → Show reasoning is on). */
   reasoning?: string;
-  /** How long the "Thinking" state was visible before the first word arrived. */
-  thoughtMs?: number;
   /** Memories the answer used (only when Memory is on) — shown as a small chip. */
   usedMemory?: { id: string; text: string }[];
   /** Attached file contents kept in memory so "Try again" can resend them. */
@@ -125,7 +123,6 @@ export type ChatAction =
   | { type: "append"; key: string; id: string; text: string }
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
   | { type: "reasoning"; key: string; id: string; text: string }
-  | { type: "thought"; key: string; id: string; ms: number }
   | {
       type: "done";
       key: string;
@@ -479,11 +476,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...m,
         filePreview: action.text ? { path: action.path, text: action.text } : undefined,
       }));
-
-    case "thought":
-      return updateMessage(state, action.key, action.id, (m) =>
-        m.thoughtMs === undefined ? { ...m, thoughtMs: action.ms } : m,
-      );
 
     case "reasoning":
       return updateMessage(state, action.key, action.id, (m) => ({

@@ -279,10 +279,7 @@ function AssistantMessage({
         ) : waiting ? (
           <Thinking phase={message.phase} message={message.statusMessage} mode={message.mode} />
         ) : (
-          <>
-            {message.thoughtMs ? <ThoughtFor ms={message.thoughtMs} /> : null}
-            {message.content && <Markdown content={message.content} streaming={streaming} />}
-          </>
+          <>{message.content && <Markdown content={message.content} streaming={streaming} />}</>
         )}
 
         {streaming && message.filePreview && (
@@ -643,7 +640,8 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
  * The wait before the first word, in the Arena style: a theme-tinted orb, the
  * word "Thinking" with a light sweeping through it, three softly pulsing dots
  * and a live seconds counter. Screen readers hear one calm sentence instead of
- * the decoration. Once the reply starts it collapses to "Thought for 4s".
+ * the decoration. Once the reply starts this block simply goes away — no
+ * filler status sentences are left behind in the conversation.
  */
 function Thinking({
   phase,
@@ -692,10 +690,6 @@ function Thinking({
         <LiveCommandTicker command={message.slice(2)} />
       ) : waking ? null : message ? (
         <p className="max-w-md text-xs leading-relaxed text-muted">{message}</p>
-      ) : !reduced && seconds >= 10 ? (
-        <p className="max-w-md text-xs leading-relaxed text-muted">
-          Still working on a reply…
-        </p>
       ) : null}
     </div>
   );
@@ -801,16 +795,6 @@ function LiveCommandTicker({ command }: { command: string }) {
         </AnimatePresence>
       </div>
     </div>
-  );
-}
-
-/** "Thought for 4s" — the collapsed version of the block above. */
-function ThoughtFor({ ms }: { ms: number }) {
-  const seconds = Math.max(1, Math.round(ms / 1000));
-  return (
-    <p className="thought-line" title="Time spent thinking before the first word">
-      Thought for {seconds}s
-    </p>
   );
 }
 

@@ -112,15 +112,37 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/you can stop without leaving/i)).toBeNull();
   });
 
-  it("collapses the live thinking state as soon as the first answer text arrives", () => {
+  it("replaces the waiting state with the reply text and leaves no filler text behind", async () => {
     render(
       <MessageItem
-        message={msg({ status: "streaming", content: "Here is the first word.", thoughtMs: 4000 })}
+        message={msg({ status: "streaming", content: "Here is the first word." })}
         onRetry={() => {}}
         canRetry
       />,
     );
-    expect(screen.getByText("Thought for 4s")).toBeInTheDocument();
+    // Markdown loads lazily, so wait for the words themselves to land.
+    expect(await screen.findByText("Here is the first word.")).toBeInTheDocument();
+    expect(screen.queryByText(/thought for/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
+  });
+
+  it("never shows a “Still working on a reply…” filler during a long wait", async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <MessageItem message={msg({ status: "streaming", complete: false })} onRetry={() => {}} canRetry />,
+      );
+      await act(async () => {
+        vi.advanceTimersByTime(11_500);
+      });
+      // The elapsed counter proves we crossed the old 10s threshold…
+      expect(container.textContent).toMatch(/\d+s/);
+      expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
+      // …but the filler sentence is gone for good.
+      expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows which file is being written after earlier content is visible", () => {

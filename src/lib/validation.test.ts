@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { describe, expect, it } from "vitest";
-import { chatImageRequestSchema, imageImportSchema } from "./validation";
+import { chatImageRequestSchema } from "./validation";
 import { LIMITS } from "./limits";
 import { chatRequestSchema, historyMessageSchema } from "./validation";
 
@@ -70,41 +70,26 @@ describe("chat image request validation", () => {
     ).toBe(false);
   });
 
-  it("counts distinct references instead of duplicates or the browser result", () => {
+  it("counts distinct references instead of duplicates", () => {
     const ids = Array.from({ length: 4 }, (_, index) => `cm0000000000000000000000${index}`);
     const parsed = chatImageRequestSchema.safeParse({
       prompt: "make it snowy",
       mode: "edit",
       sourceImageId: ids[0],
       images: [...ids, ids[0]].map((id) => ({ id })),
-      dataUrl: "data:image/png;base64,AA==",
     });
     expect(parsed.success).toBe(true);
     if (parsed.success) expect(parsed.data.images).toHaveLength(4);
   });
 
-  it("rejects a fifth distinct picture even when a browser result is present", () => {
+  it("rejects a fifth distinct picture", () => {
     const ids = Array.from({ length: 5 }, (_, index) => `cm0000000000000000000000${index}`);
     const parsed = chatImageRequestSchema.safeParse({
       prompt: "make it snowy",
       sourceImageId: ids[0],
       images: ids.map((id) => ({ id })),
-      dataUrl: "data:image/png;base64,AA==",
     });
     expect(parsed.success).toBe(false);
   });
 });
 
-describe("image import validation", () => {
-  it("requires an edit parent and rejects a parent on a generated import", () => {
-    const id = "cm00000000000000000000000";
-    const dataUrl = "data:image/png;base64,AA==";
-    expect(
-      imageImportSchema.safeParse({ dataUrl, source: "edited", parentId: id }).success,
-    ).toBe(true);
-    expect(imageImportSchema.safeParse({ dataUrl, source: "edited" }).success).toBe(false);
-    expect(
-      imageImportSchema.safeParse({ dataUrl, source: "generated", parentId: id }).success,
-    ).toBe(false);
-  });
-});

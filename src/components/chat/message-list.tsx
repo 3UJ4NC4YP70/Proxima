@@ -178,7 +178,7 @@ export function MessageList({
                 key={item.key}
                 data-index={item.index}
                 ref={virtualizer.measureElement}
-                className="absolute top-0 left-0 w-full px-4 pb-6 sm:px-6"
+                className="absolute top-0 left-0 w-full px-3 pb-4 sm:px-6 sm:pb-6"
                 style={{ transform: `translateY(${item.start}px)` }}
               >
                 <div className="mx-auto w-full max-w-3xl">

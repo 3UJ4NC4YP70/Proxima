@@ -453,6 +453,9 @@ function ChatScreen({
       stopVoice();
       const intent = detectChatImageIntent(text, {
         hasImage: Boolean(chatImageSource),
+        // A picture attached to *this* message is a strong "change this"
+        // signal, even for fragment prompts like "my suit colour red".
+        hasAttachedImage: sendableImages.length > 0,
         imageMode: chatImageMode,
       });
 

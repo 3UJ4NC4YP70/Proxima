@@ -95,7 +95,7 @@ function UserMessage({ message }: { message: UiMessage }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32, ease: EASE }}
     >
-      <div className="flex max-w-[88%] flex-col items-end gap-2 sm:max-w-[80%]">
+      <div className="flex max-w-[92%] flex-col items-end gap-2 sm:max-w-[80%]">
         {pictures.length > 0 && (
           <ul className="flex flex-wrap justify-end gap-2" aria-label="Attached pictures">
             {pictures.map((picture) => (
@@ -115,7 +115,7 @@ function UserMessage({ message }: { message: UiMessage }) {
                     height={picture.height ?? 512}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-56 w-auto max-w-[min(18rem,70vw)] object-cover"
+                    className="max-h-44 w-auto max-w-[min(15rem,62vw)] object-cover sm:max-h-56 sm:max-w-[min(18rem,70vw)]"
                   />
                 </a>
               </li>
@@ -136,7 +136,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             ))}
           </ul>
         )}
-        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-4 py-2.5 text-[14.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow">
+        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-3.5 py-2 text-[13.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow sm:px-4 sm:py-2.5 sm:text-[14.5px]">
           <span className="sr-only">You said: </span>
           {message.content}
         </div>
@@ -248,7 +248,7 @@ function AssistantMessage({
                     height={picture.height ?? 1024}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-[32rem] w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.015]"
+                    className="max-h-[min(32rem,58svh)] w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.015]"
                   />
                 </a>
                 <figcaption className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
@@ -588,7 +588,8 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
           style={{
             aspectRatio: `${safeWidth} / ${safeHeight}`,
             maxWidth: `min(100%, ${maxWidthRem.toFixed(2)}rem)`,
-            maxHeight: "32rem",
+            // Same height cap as the finished picture (see the <img> above).
+            maxHeight: "min(32rem, 58svh)",
           }}
         >
           {/* Viewfinder corners: the picture is being framed. */}

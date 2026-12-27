@@ -841,6 +841,12 @@ html.dark .proxima-logo-glow {
   font-weight: 800;
 }
 @media (max-width: 640px) {
+  /* Phones: the desktop reply size feels oversized in a narrow column —
+     step it down a notch with slightly tighter leading. */
+  .markdown {
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
   .markdown table {
     font-size: 0.86em;
   }

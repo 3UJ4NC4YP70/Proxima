@@ -14,14 +14,14 @@ import { EASE } from "@/lib/motion/tokens";
 export function EmptyState({ name: _name }: { name?: string }) {
   void _name;
   return (
-    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-10">
+    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-6 sm:px-5 sm:py-10">
       <div className="w-full max-w-xl text-center">
         <m.div
           initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, ease: EASE }}
           aria-hidden
-          className="relative mx-auto mb-5 flex size-16 items-center justify-center"
+          className="relative mx-auto mb-4 flex size-12 items-center justify-center sm:mb-5 sm:size-16"
         >
           <span className="absolute inset-0 animate-[spin_6s_linear_infinite] rounded-full border border-fg/12" />
           <span className="absolute inset-1.5 animate-[spin_3s_linear_infinite_reverse] rounded-full border border-transparent border-t-fg" />
@@ -31,7 +31,7 @@ export function EmptyState({ name: _name }: { name?: string }) {
         <Headline
           as="h2"
           text="What would you like to work on?"
-          className="text-[clamp(1.85rem,6.5vw,3rem)] leading-[1.08] font-black tracking-tight"
+          className="text-[clamp(1.55rem,6vw,3rem)] leading-[1.08] font-black tracking-tight"
         />
 
         <m.p

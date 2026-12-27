@@ -116,6 +116,76 @@ describe("detectChatImageIntent", () => {
     expect(detectChatImageIntent("edit this")).toBeNull();
   });
 
+  it("treats natural edit phrasing on an attached picture as an edit, not a text question", () => {
+    // The reported bug: an uploaded photo + “make my suit colour red” fell
+    // through to the text model, which replied it had no image-editing access.
+    expect(detectChatImageIntent("make my suit colour red", { hasImage: true })).toEqual({
+      mode: "edit",
+      forced: false,
+    });
+    expect(
+      detectChatImageIntent("make my suit colour red", { hasImage: true, hasAttachedImage: true }),
+    ).toEqual({ mode: "edit", forced: false });
+    expect(detectChatImageIntent("make my suit red", { hasImage: true })).toEqual({
+      mode: "edit",
+      forced: false,
+    });
+    expect(detectChatImageIntent("make the car color blue", { hasImage: true })).toEqual({
+      mode: "edit",
+      forced: false,
+    });
+    expect(detectChatImageIntent("change the colour of the car to green", { hasImage: true })).toEqual({
+      mode: "edit",
+      forced: false,
+    });
+    expect(detectChatImageIntent("make him wear a red suit", { hasImage: true })).toEqual({
+      mode: "edit",
+      forced: false,
+    });
+    // Even a verb-less fragment edits when the picture is attached to this
+    // message, but stays a text/vision message without an attachment.
+    expect(
+      detectChatImageIntent("my suit colour red", { hasImage: true, hasAttachedImage: true }),
+    ).toEqual({ mode: "edit", forced: false });
+    expect(detectChatImageIntent("my suit colour red", { hasImage: true })).toBeNull();
+  });
+
+  it("edits the attached picture instead of generating a new one when both readings match", () => {
+    // The second reported bug: adding “create image” to the edit prompt used
+    // to generate a brand-new suit, ignoring the uploaded photo.
+    expect(
+      detectChatImageIntent("create image make my suit colour red", {
+        hasImage: true,
+        hasAttachedImage: true,
+      }),
+    ).toEqual({ mode: "edit", forced: false });
+    expect(
+      detectChatImageIntent("create image make my suit colour red", {
+        hasImage: true,
+        hasAttachedImage: true,
+        imageMode: true,
+      }),
+    ).toEqual({ mode: "edit", forced: true });
+    // A genuinely new subject still generates, even with a picture around.
+    expect(detectChatImageIntent("create an image of a mountain", { hasImage: true })).toEqual({
+      mode: "generate",
+      forced: false,
+    });
+    expect(
+      detectChatImageIntent("create an image of a black cat", {
+        hasImage: true,
+        hasAttachedImage: true,
+      }),
+    ).toEqual({ mode: "generate", forced: false });
+    // Questions about an attached picture stay vision questions.
+    expect(
+      detectChatImageIntent("what colour is this?", { hasImage: true, hasAttachedImage: true }),
+    ).toBeNull();
+    expect(
+      detectChatImageIntent("describe my suit", { hasImage: true, hasAttachedImage: true }),
+    ).toBeNull();
+  });
+
   it("supports the explicit Create in chat action", () => {
     expect(detectChatImageIntent("a quiet forest", { imageMode: true })).toEqual({
       mode: "generate",

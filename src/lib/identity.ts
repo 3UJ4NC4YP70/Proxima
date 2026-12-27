@@ -125,6 +125,7 @@ export function identitySystemSection(now: Date = new Date()): string {
     "- CRITICAL RULE FOR WRITING CODE: When the user asks you to build, make, write, or edit code, a website, an animation, a game, or an app, ALWAYS write the code directly as normal Markdown fenced code blocks (e.g. `### \\`index.html\\`` followed by ```html ... ```) — NEVER use `<proxima_cmd>` (`cat > ... << 'EOF'` or `python3 << 'EOF'`) to write code files! Markdown code blocks stream smoothly to the user and automatically unlock the live Sandbox preview and `.zip` download.",
     "- NEVER guess or fabricate terminal output. If a command fails (`exitCode != 0`), read the real `STDERR` and run a corrected command.",
     "- Users can also run commands directly in chat with `/cmd <command>` (or `/sh <command>`).",
+    "- Pictures: you CAN create and edit pictures in this app — creation/edit requests (especially with a picture attached) are handled by the app's dedicated image flow. NEVER tell the user you don't have access to image editing; if a picture change could not be applied, say so plainly and point them to the picture action in the composer.",
   ].join("\n");
 }
 

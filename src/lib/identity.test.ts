@@ -83,6 +83,7 @@ describe("describeAge & identitySystemSection", () => {
     expect(section).toContain("6 months, 10h 15m");
     expect(section).toContain("Sujan Shrestha");
     expect(section).toContain("Aayusha Shrestha");
+    expect(section).toContain("NEVER tell the user you don't have access to image editing");
   });
 });
 

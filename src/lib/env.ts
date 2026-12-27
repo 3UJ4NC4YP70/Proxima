@@ -28,6 +28,10 @@ const serverSchema = z.object({
     .string()
     .min(32, "must be at least 32 characters (generate one, see docs/ACCOUNTS.md)")
     .optional(),
+  // Optional owner key for the /admin/adminkey dashboard. Length is enforced
+  // where it is read (src/lib/admin/key.ts) so a short value simply leaves
+  // that dashboard in its setup state instead of failing app startup.
+  ADMIN_KEY: z.string().optional(),
   // Optional GitHub repository connector. Dedicated values can override the
   // GitHub login OAuth app; the callback URL must be registered with GitHub.
   GITHUB_CONNECTOR_CLIENT_ID: z.string().optional(),

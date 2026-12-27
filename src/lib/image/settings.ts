@@ -8,8 +8,9 @@ import { cleanEnvValue } from "@/lib/env-clean";
 /**
  * Works out which image engine to use, from the environment.
  *
- *   IMAGE_PROVIDER="auto"    → Pollinations, NVIDIA FLUX, then OpenAI if keyed,
- *                              or the offline preview if no real service is configured
+ *   IMAGE_PROVIDER="cloudflare" → Cloudflare Workers AI FLUX.2 klein 4B
+ *   IMAGE_PROVIDER="auto"    → Cloudflare first when configured, then the other
+ *                              keyed engines, or the offline preview if none is configured
  *   IMAGE_PROVIDER="pollinations" → Pollinations (create + edit)
  *   IMAGE_PROVIDER="openai"  → OpenAI Images (create + edit)
  *   IMAGE_PROVIDER="nvidia"  → NVIDIA FLUX.1 dev (create) and FLUX.1 Kontext
@@ -21,6 +22,7 @@ import { cleanEnvValue } from "@/lib/env-clean";
  */
 export const KNOWN_IMAGE_PROVIDERS = [
   "auto",
+  "cloudflare",
   "cosmos",
   "pollinations",
   "pollinations-classic",
@@ -32,8 +34,9 @@ export const KNOWN_IMAGE_PROVIDERS = [
 export type ImageProviderId = (typeof KNOWN_IMAGE_PROVIDERS)[number];
 export type ConcreteImageProviderId = Exclude<ImageProviderId, "auto">;
 
-export const DEFAULT_IMAGE_PROVIDER: ImageProviderId = "auto";
+export const DEFAULT_IMAGE_PROVIDER: ImageProviderId = "cloudflare";
 
+export const DEFAULT_CLOUDFLARE_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 export const DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-1";
 /** Creating a picture. A separate NVIDIA account/key can own this model. */
 export const DEFAULT_NVIDIA_IMAGE_MODEL = "black-forest-labs/flux.1-dev";
@@ -51,19 +54,43 @@ export type ImageSettings = {
   warning?: string;
 };
 
+/** Cloudflare Workers AI uses an account ID and an API token, never a browser key. */
+export const cloudflareAccountId = (env: Record<string, string | undefined> = process.env) =>
+  cleanEnvValue(env.CLOUDFLARE_ACCOUNT_ID, "CLOUDFLARE_ACCOUNT_ID") ?? "";
+export const cloudflareImageKey = (env: Record<string, string | undefined> = process.env) =>
+  (
+    cleanEnvValue(env.CLOUDFLARE_API_TOKEN, "CLOUDFLARE_API_TOKEN") ||
+    // Accept the old/generic name as a convenience; the value must still be a
+    // token accepted by the Workers AI Bearer authentication endpoint.
+    cleanEnvValue(env.CLOUDFLARE_API_KEY, "CLOUDFLARE_API_KEY") ||
+    ""
+  ).trim();
+export const cloudflareImageConfigured = (env: Record<string, string | undefined> = process.env) =>
+  Boolean(cloudflareAccountId(env) && cloudflareImageKey(env));
+export const cloudflareImageModel = (env: Record<string, string | undefined> = process.env) =>
+  (env.CLOUDFLARE_IMAGE_MODEL ?? "").trim() || DEFAULT_CLOUDFLARE_IMAGE_MODEL;
+
 export function resolveImageSettings(env: Record<string, string | undefined> = process.env): ImageSettings {
   const raw = (env.IMAGE_PROVIDER ?? "").trim().toLowerCase();
   if (!raw) {
+    const hasImageEngine =
+      cloudflareImageConfigured(env) ||
+      pollinationsImageConfigured(env) ||
+      nvidiaImageConfigured(env) ||
+      nvidiaEditConfigured(env) ||
+      cosmosConfigured(env) ||
+      openRouterImageConfigured(env) ||
+      openaiImageConfigured(env);
     // Respect the old offline mode unless image keys explicitly enable images.
+    // Existing keyed deployments keep the automatic fallback chain; a fresh
+    // deployment defaults to Cloudflare and explains missing credentials.
     return {
       id:
-        (env.AI_PROVIDER ?? "").trim().toLowerCase() === "mock" &&
-        !pollinationsImageConfigured(env) &&
-        !nvidiaImageConfigured(env) &&
-        !nvidiaEditConfigured(env) &&
-        !cosmosConfigured(env)
+        (env.AI_PROVIDER ?? "").trim().toLowerCase() === "mock" && !hasImageEngine
           ? "mock"
-          : DEFAULT_IMAGE_PROVIDER,
+          : hasImageEngine
+            ? "auto"
+            : DEFAULT_IMAGE_PROVIDER,
     };
   }
   if ((KNOWN_IMAGE_PROVIDERS as readonly string[]).includes(raw)) {
@@ -71,12 +98,12 @@ export function resolveImageSettings(env: Record<string, string | undefined> = p
   }
   if (/^https?:\/\//.test(raw)) {
     return {
-      id: DEFAULT_IMAGE_PROVIDER,
-      warning: 'IMAGE_PROVIDER looks like a web address; it should be a name like "nvidia". Using auto.',
+      id: "auto",
+      warning: 'IMAGE_PROVIDER looks like a web address; it should be a name like "cloudflare". Using auto.',
     };
   }
   return {
-    id: DEFAULT_IMAGE_PROVIDER,
+    id: "auto",
     warning: `IMAGE_PROVIDER is unknown (options: ${KNOWN_IMAGE_PROVIDERS.join(", ")}). Using auto.`,
   };
 }

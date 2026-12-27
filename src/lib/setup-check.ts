@@ -12,6 +12,8 @@ import {
 } from "@/lib/ai/providers/gemini";
 import { resolveNvidiaSettings } from "@/lib/ai/settings";
 import {
+  cloudflareImageConfigured,
+  cloudflareImageModel,
   nvidiaEditingKey,
   nvidiaGenerationKey,
   nvidiaImageEditModel,
@@ -161,11 +163,29 @@ export function imageEngineStatus(env: Record<string, string | undefined> = proc
   const generation = Boolean(nvidiaGenerationKey(env));
   const editing = Boolean(nvidiaEditingKey(env));
   const openai = openaiImageConfigured(env);
+  const cloudflare = cloudflareImageConfigured(env);
+  const cloudflareModel = cloudflareImageModel(env);
   const nvidia = `Using ${nvidiaImageModel(env)} to create`;
   const nvidiaEdit = editing ? `and ${nvidiaImageEditModel(env)} to edit` : "only; set IMAGE_EDITING to edit";
 
   if (choice.id === "mock") {
     return { name, ok: true, detail: "Offline preview (IMAGE_PROVIDER=mock)." };
+  }
+  if (choice.id === "cloudflare") {
+    return {
+      name,
+      ok: true,
+      detail: cloudflare
+        ? `Using Cloudflare Workers AI ${cloudflareModel} for create and edit. Key and quota not verified.`
+        : "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to enable Cloudflare images.",
+    };
+  }
+  if (choice.id === "auto" && cloudflare) {
+    return {
+      name,
+      ok: true,
+      detail: `Cloudflare Workers AI ${cloudflareModel} is first in the image fallback chain. Key and quota not verified.`,
+    };
   }
   if (choice.id === "openai") {
     return {

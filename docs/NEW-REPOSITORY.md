@@ -32,9 +32,13 @@ backup and does not contain existing chats, accounts, uploaded images or secrets
 
 - Create/import the new GitHub repository into a Vercel project. Configure its
   environment variables separately: the archive does not contain them. See
-  `.env.example` and [DEPLOY.md](DEPLOY.md). `POLLINATIONS_API_KEY` must be the
-  secret `sk_` key; use `IMAGE_PROVIDER=pollinations` for Pollinations only or
-  `auto` to retain the documented fallback order. Do not paste keys into Git.
+  `.env.example` and [DEPLOY.md](DEPLOY.md). For the default Cloudflare image
+  engine, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` on the server;
+  use a token with Workers AI permission and keep `IMAGE_PROVIDER=cloudflare`
+  (or `auto`) to select it. `CLOUDFLARE_IMAGE_MODEL` defaults to
+  `@cf/black-forest-labs/flux-2-klein-4b`. Pollinations remains available as a
+  fallback or explicit provider; its `POLLINATIONS_API_KEY` must be the secret
+  `sk_` key. Do not paste keys into Git.
 - To retain existing data, point the deployment at the existing database only
   after backing it up and confirming access. To start with an empty database,
   configure a new one. Deploy migrations using the documented deployment setup;
@@ -43,5 +47,6 @@ backup and does not contain existing chats, accounts, uploaded images or secrets
 - Review the public site URL and update OAuth provider callback URLs and email
   sign-in settings for the new Vercel domain. Redeploy after setting variables.
   Verify login, database, chat, image creation and editing on the new deployment.
-- Pollinations usage is subject to key permissions, model availability and credits.
-  This repository snapshot cannot verify your Vercel environment or account.
+- Cloudflare and Pollinations usage are subject to key permissions, model
+  availability, quotas and credits. This repository snapshot cannot verify your
+  Vercel environment or account.

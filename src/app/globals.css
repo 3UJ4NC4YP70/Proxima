@@ -538,7 +538,7 @@ html.dark .proxima-logo-glow {
   display: inline-block;
   width: 7px;
   height: 14px;
-  background: #d7d7db;
+  background: var(--term-ink);
   animation: term-blink 1.05s steps(1) infinite;
 }
 @keyframes term-blink {
@@ -801,7 +801,7 @@ html.dark .proxima-logo-glow {
   border-radius: 0.42em;
   padding: 0.12em 0.44em;
   font-family: var(--font-mono);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.86em;
 }
 .markdown table {
@@ -847,37 +847,65 @@ html.dark .proxima-logo-glow {
   margin-right: 0.4em;
 }
 
-/* ---------- Code blocks + Prism colours (monochrome-first, a few accents) ---------- */
+/* ---------- Code blocks + Prism colours ----------
+   Calm, monochrome-first palette: most tokens stay in ink and only a few
+   muted accents carry meaning (keyword / string / number / diff). Weights
+   stay light so blocks read as text, not shouting.
+   Shell blocks get a proper dark terminal surface (term-* tokens) in both
+   themes — terminals are dark everywhere — shared with the sandbox shell. */
 .code-block {
   background: var(--code-bg);
+}
+.code-block.code-shell {
+  background: var(--term-bg);
 }
 .code-block pre,
 .code-block code {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.01em;
   font-variant-ligatures: none; /* show "->" and "!=" exactly as typed */
   tab-size: 2;
 }
+.code-block pre {
+  color: var(--tok-ink);
+}
+.code-block.code-shell pre {
+  color: var(--term-ink);
+}
 :root {
-  --code-bg: #f1f5f9;
-  --tok-comment: #64748b;
-  --tok-keyword: #7c3aed;
-  --tok-string: #047857;
-  --tok-number: #b45309;
-  --tok-function: #1d4ed8;
-  --tok-punct: #475569;
-  --tok-tag: #be123c;
+  --code-bg: #f4f5f7;
+  --tok-ink: #22262d;
+  --tok-comment: #7c8494;
+  --tok-keyword: #5f55b8;
+  --tok-string: #177245;
+  --tok-number: #9c5a00;
+  --tok-punct: #6e7681;
+  --tok-add: #177245;
+  --tok-del: #b3372f;
+  /* Terminal surface — always dark, in both themes. */
+  --term-bg: #0e1116;
+  --term-head: #14181f;
+  --term-bar: #0a0d11;
+  --term-ink: #d9e0ea;
+  --term-dim: #98a4b3;
+  --term-faint: #68727f;
+  --term-user: #8fbc72;
+  --term-path: #7fa3c9;
+  --term-green: #5faf7a;
+  --term-red: #e07a6b;
+  --term-amber: #d9a94e;
 }
 html.dark {
-  --code-bg: #11141b;
-  --tok-comment: #6b7280;
-  --tok-keyword: #c4b5fd;
-  --tok-string: #86efac;
-  --tok-number: #fcd34d;
-  --tok-function: #93c5fd;
-  --tok-punct: #9ca3af;
-  --tok-tag: #fda4af;
+  --code-bg: #12151c;
+  --tok-ink: #d9dee6;
+  --tok-comment: #707a88;
+  --tok-keyword: #a78bfa;
+  --tok-string: #79c98a;
+  --tok-number: #dfa04f;
+  --tok-punct: #8b93a1;
+  --tok-add: #5fb878;
+  --tok-del: #e07a6b;
 }
 .token.comment,
 .token.prolog,
@@ -892,42 +920,63 @@ html.dark {
 .token.rule,
 .token.builtin {
   color: var(--tok-keyword);
-  font-weight: 800;
+  font-weight: 600;
 }
 .token.string,
 .token.char,
 .token.attr-value,
 .token.regex,
-.token.inserted,
 .token.template-string {
   color: var(--tok-string);
 }
 .token.number,
 .token.boolean,
 .token.constant,
-.token.symbol {
+.token.symbol,
+.token.unit {
   color: var(--tok-number);
 }
 .token.function,
-.token.class-name {
-  color: var(--tok-function);
-  font-weight: 800;
+.token.class-name,
+.token.tag {
+  font-weight: 600;
 }
 .token.punctuation,
 .token.operator {
   color: var(--tok-punct);
 }
-.token.tag,
-.token.selector,
-.token.property,
-.token.deleted,
-.token.attr-name {
-  color: var(--tok-tag);
+.token.inserted {
+  color: var(--tok-add);
+}
+.token.deleted {
+  color: var(--tok-del);
 }
 .token.bold {
   font-weight: 700;
 }
 .token.italic {
+  font-style: italic;
+}
+
+/* Chat shell blocks: prompt / command / output lines on the terminal surface. */
+.shell-prompt-user {
+  color: var(--term-user);
+  font-weight: 600;
+}
+.shell-prompt-path {
+  color: var(--term-path);
+}
+.shell-prompt-glyph {
+  color: var(--term-faint);
+}
+.shell-cmd {
+  color: var(--term-ink);
+}
+.shell-out {
+  color: var(--term-dim);
+}
+.shell-comment {
+  color: var(--term-faint);
   font-style: italic;
 }
 

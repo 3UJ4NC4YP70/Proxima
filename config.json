@@ -48,6 +48,9 @@
       "reasoningBudget": 2048,
       "firstTokenTimeoutMs": 45000
     },
+    "geminiVision": {
+      "model": "gemini-3.1-flash-lite"
+    },
     "openrouter": {
       "baseUrl": "https://openrouter.ai/api/v1",
       "codingModel": "nvidia/nemotron-3.5-lightning:free",

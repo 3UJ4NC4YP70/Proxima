@@ -169,6 +169,17 @@ describe("pictureReaderStatus", () => {
     expect(pictureReaderStatus({ AI_PROVIDER: "mock" }).detail).toContain("Not used");
     expect(pictureReaderStatus({ AI_PROVIDER: "nvidia" }).detail).toContain("NVIDIA_API_KEY");
   });
+
+  it("reports the optional Gemini vision reader without exposing its key", () => {
+    const check = pictureReaderStatus({
+      AI_PROVIDER: "nvidia",
+      NVIDIA_API_KEY: "nvapi-test",
+      GEMINI_API_KEY: "gemini-secret-value",
+    });
+    expect(check.detail).toContain("gemini-3.1-flash-lite");
+    expect(check.detail).toContain("GEMINI_API_KEY");
+    expect(check.detail).not.toContain("gemini-secret-value");
+  });
 });
 
 describe("imageEngineStatus", () => {

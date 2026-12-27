@@ -57,6 +57,7 @@ import { site } from "@/lib/site";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { ChatHeader } from "./chat-header";
 import type { Command } from "./command-palette";
+import { LiveCallOverlay } from "./live-call";
 import { EmptyState } from "./empty-state";
 import { GithubRepositoryPicker } from "./github-repository-picker";
 import type { SettingsTab } from "./settings-dialog";
@@ -216,6 +217,7 @@ function ChatScreen({
     send: sendMessage,
     sendImage: sendChatImage,
     select: selectChat,
+    stop: stopChat,
   } = chat;
   const shownName = profile.displayName ?? profile.name?.split(" ")[0] ?? "Explorer";
   // Attached pictures win; otherwise a follow-up can edit the latest chat image.
@@ -829,6 +831,24 @@ function ChatScreen({
   );
 
   const activeId = state.activeKey === DRAFT ? null : state.activeKey;
+
+  // Live voice call: entering it stops everything else that could talk or
+  // listen; leaving it lands on the conversation the call happened in.
+  const [liveOpen, setLiveOpen] = useState(false);
+  const liveConversationRef = useRef<string | null>(null);
+  const startLiveCall = useCallback(() => {
+    stopVoice();
+    stopChat();
+    if (speechInput?.listening) speechInput.toggle();
+    liveConversationRef.current = activeId;
+    setLiveOpen(true);
+  }, [activeId, speechInput, stopChat, stopVoice]);
+  const closeLiveCall = useCallback(() => {
+    setLiveOpen(false);
+    const id = liveConversationRef.current;
+    liveConversationRef.current = null;
+    if (id) selectChat(id);
+  }, [selectChat]);
   const isEmpty = !active || (active.status === "ready" && active.messages.length === 0);
 
   return (
@@ -950,6 +970,7 @@ function ChatScreen({
             onAgentModeChange={changeAgentMode}
             voice={composerVoice}
             onVoiceInputChange={setSpeechInput}
+            onLiveCall={startLiveCall}
           />
         </main>
       </div>
@@ -959,6 +980,19 @@ function ChatScreen({
       </p>
 
       <CommandPalette open={paletteOpen} onClose={closePalette} commands={commands} />
+
+      {liveOpen && (
+        <LiveCallOverlay
+          conversationId={activeId}
+          voice={voice.voice}
+          speed={voice.speed}
+          engine={voice.engine}
+          onClose={closeLiveCall}
+          onConversationId={(id) => {
+            liveConversationRef.current = id;
+          }}
+        />
+      )}
 
       {studioOpen && (
         <ImageStudio

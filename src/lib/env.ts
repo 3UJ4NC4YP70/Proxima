@@ -37,6 +37,11 @@ const serverSchema = z.object({
   // Phase 3: AI engine (all optional — sensible defaults).
   // Any value is accepted: mistakes are handled (with a tip) in src/lib/ai/settings.ts.
   AI_PROVIDER: z.string().optional(),
+  IMAGE_PROVIDER: z.string().optional(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  CLOUDFLARE_API_KEY: z.string().optional(),
+  CLOUDFLARE_IMAGE_MODEL: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).optional(),
   // Phase 6: NVIDIA NIM. Optional here so setup/diagnostics can report clearly.
   NVIDIA_API_KEY: z.string().min(10, "copy the API key from build.nvidia.com").optional(),

@@ -5,6 +5,7 @@
 */
 import "server-only";
 import { createFallbackImageProvider } from "./providers/chain";
+import { createCloudflareImageProvider } from "./providers/cloudflare";
 import { createCosmosImageProvider, type CosmosImageProvider } from "./providers/cosmos";
 import { createMockImageProvider } from "./providers/mock";
 import { createNvidiaImageProvider } from "./providers/nvidia";
@@ -13,6 +14,8 @@ import { createOpenRouterImageProvider } from "./providers/openrouter";
 import { createPollinationsClassicProvider } from "./providers/pollinations-classic";
 import { createPollinationsImageProvider } from "./providers/pollinations";
 import {
+  cloudflareImageConfigured,
+  cloudflareImageModel,
   cosmosConfigured,
   cosmosUrl,
   imageWatermarkNote,
@@ -39,7 +42,8 @@ import type { ImageProvider } from "./types";
  * IMAGE_PROVIDER picks the first engine; the list below adds automatic
  * fallbacks for real services; the preview is used only when none is configured:
  *
- *   auto         Pollinations → Cosmos3 Nano → OpenRouter Images → Classic free → NVIDIA FLUX → OpenAI, or offline
+ *   cloudflare   Cloudflare Workers AI FLUX.2 klein 4B only (create + edit)
+ *   auto         Cloudflare → Pollinations → Cosmos3 Nano → OpenRouter Images → NVIDIA → OpenAI, or offline
  *   cosmos       Cosmos3 Nano → Pollinations → OpenRouter Images → Classic free (keyless, rate limited)
  *   pollinations Pollinations only (create + edit)
  *   openai       OpenAI only (create + edit)
@@ -50,6 +54,7 @@ import type { ImageProvider } from "./types";
  * KNOWN_IMAGE_PROVIDERS in ./settings.ts.
  */
 const create: Record<ConcreteImageProviderId, () => ImageProvider> = {
+  cloudflare: () => createCloudflareImageProvider(),
   cosmos: () => createCosmosImageProvider(),
   openai: () => createOpenAiImageProvider(),
   "openrouter": () => createOpenRouterImageProvider(),
@@ -65,6 +70,8 @@ function cacheKey(): string {
   const settings = resolveImageSettings();
   return [
     settings.id,
+    cloudflareImageConfigured() ? "cloudflare:yes" : "cloudflare:no",
+    cloudflareImageModel(),
     pollinationsImageConfigured() ? "pollinations:yes" : "pollinations:no",
     pollinationsImageModel(),
     pollinationsEditModel(),
@@ -87,6 +94,8 @@ function cacheKey(): string {
 /** Builds the engine list for a provider choice (exported for tests). */
 export function buildImageProviders(id: ConcreteImageProviderId): ImageProvider[] {
   switch (id) {
+    case "cloudflare":
+      return [create.cloudflare()];
     case "cosmos":
       return [
         create.cosmos(),
@@ -121,6 +130,7 @@ export function getImageProvider(): ImageProvider {
   let providers: ImageProvider[];
   if (settings.id === "auto") {
     providers = [];
+    if (cloudflareImageConfigured()) providers.push(create.cloudflare());
     if (pollinationsImageConfigured()) providers.push(create.pollinations());
     if (cosmosConfigured()) providers.push(create.cosmos());
     if (openRouterImageConfigured()) providers.push(create.openrouter());

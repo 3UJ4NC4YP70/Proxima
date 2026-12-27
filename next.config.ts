@@ -109,7 +109,7 @@ const nextConfig: NextConfig = {
   // @workflow/serde — when externalized, that require() throws ERR_REQUIRE_ESM
   // inside the serverless runtime ("Failed to load external module
   // @vercel/sandbox-…"). Bundled, Turbopack resolves the interop at build time.
-  serverExternalPackages: ["msedge-tts", "undici"],
+  serverExternalPackages: ["msedge-tts", "undici", "sharp"],
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", ...extraDevOrigins],
   images: {
     formats: ["image/avif", "image/webp"],

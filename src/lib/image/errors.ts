@@ -33,6 +33,10 @@ export function imageApiError(error: unknown): unknown {
           hints.push("add budget at enter.pollinations.ai");
         if (/openrouter: HTTP 401/.test(error.failures))
           hints.push("replace the invalid OPENROUTER_API_KEY");
+        if (/cloudflare: HTTP (401|403)/.test(error.failures))
+          hints.push("check CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN");
+        if (/cloudflare: HTTP 429/.test(error.failures))
+          hints.push("check the Cloudflare Workers AI quota or retry later");
         if (/pollinations-classic: HTTP (429|503)/.test(error.failures))
           hints.push("wait a moment for the free fallback");
         return new ApiError(
@@ -46,7 +50,9 @@ export function imageApiError(error: unknown): unknown {
         502,
         "image_upstream",
         error.status === 404
-          ? "Cosmos3 Nano is not enabled for this NVIDIA account yet (HTTP 404). Enable Public API Endpoints for nvidia/cosmos3-nano in NVIDIA Build, then try again."
+          ? /cosmos: HTTP 404/.test(error.failures ?? "")
+            ? "Cosmos3 Nano is not enabled for this NVIDIA account yet (HTTP 404). Enable Public API Endpoints for nvidia/cosmos3-nano in NVIDIA Build, then try again."
+            : "The image provider could not find the requested model or endpoint (HTTP 404). Check the provider and model settings."
           : error.status === 402
             ? "The fallback image service is out of credits or in its free-tier wait window (HTTP 402). Add a budget at enter.pollinations.ai or wait about 45 seconds and retry."
             : error.status === 401 || error.status === 403 || error.status === 429

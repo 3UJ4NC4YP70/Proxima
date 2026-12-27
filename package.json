@@ -59,6 +59,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.0",
     "undici": "7.30.5",
     "zod": "4.6.7"
@@ -85,7 +86,6 @@
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
-    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "^5",

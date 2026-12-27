@@ -195,11 +195,26 @@ describe("imageEngineStatus", () => {
     expect(check.detail).not.toContain("edit-secret-value");
   });
 
-  it("explains how to enable the studio when it is offline", () => {
-    const check = imageEngineStatus({});
+  it("explains how to enable the studio when automatic mode is offline", () => {
+    const check = imageEngineStatus({ IMAGE_PROVIDER: "auto" });
     expect(check.ok).toBe(true);
     expect(check.detail).toContain("IMAGE_GENERATION");
     expect(check.detail).toContain("IMAGE_EDITING");
+  });
+
+  it("reports Cloudflare credentials and model without exposing either value", () => {
+    const configured = imageEngineStatus({
+      IMAGE_PROVIDER: "cloudflare",
+      CLOUDFLARE_ACCOUNT_ID: "account-secret-value",
+      CLOUDFLARE_API_TOKEN: "token-secret-value",
+    });
+    expect(configured.detail).toContain("@cf/black-forest-labs/flux-2-klein-4b");
+    expect(configured.detail).not.toContain("account-secret-value");
+    expect(configured.detail).not.toContain("token-secret-value");
+
+    const missing = imageEngineStatus({});
+    expect(missing.detail).toContain("CLOUDFLARE_ACCOUNT_ID");
+    expect(missing.detail).toContain("CLOUDFLARE_API_TOKEN");
   });
 
   it("reuses the generation key for editing when IMAGE_EDITING is empty", () => {

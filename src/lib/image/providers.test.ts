@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { imageApiError } from "./errors";
 import { buildImagePrompt, findImageStyle, IMAGE_LIMITS } from "./limits";
 import { createFallbackImageProvider } from "./providers/chain";
@@ -364,6 +364,12 @@ describe("fallback chain", () => {
 });
 
 describe("automatic image configuration", () => {
+  beforeEach(() => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
+    vi.stubEnv("CLOUDFLARE_API_KEY", "");
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -392,6 +398,26 @@ describe("automatic image configuration", () => {
     expect(getImageProvider().supportsEdit).toBe(true);
     vi.stubEnv("IMAGE_PROVIDER", "pollinations");
     expect(getImageProvider().id).toBe("pollinations");
+  });
+
+  it("uses Cloudflare first in auto mode and supports explicit selection", () => {
+    vi.stubEnv("IMAGE_PROVIDER", "auto");
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "account-id");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "token");
+    vi.stubEnv("POLLINATIONS_API_KEY", "");
+    vi.stubEnv("IMAGE_GENERATION", "");
+    vi.stubEnv("IMAGE_EDITING", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    vi.stubEnv("COSMOS_API_KEY", "");
+    vi.stubEnv("NVIDIA_API_KEY", "");
+    resetImageProviderCache();
+    expect(getImageProvider().id).toBe("cloudflare");
+    expect(getImageProvider().supportsEdit).toBe(true);
+
+    vi.stubEnv("IMAGE_PROVIDER", "cloudflare");
+    resetImageProviderCache();
+    expect(getImageProvider().id).toBe("cloudflare");
   });
 
   it("selects NVIDIA with an editing key alone", () => {

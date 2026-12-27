@@ -36,14 +36,16 @@ Proxima tries the configured server-side engine below instead.
 Puter can return either a data URI or a temporary hosted URL. Proxima reads the
 bytes, shrinks the result, and saves it to the same private Postgres gallery as
 server-generated pictures. It does not leave a temporary hosted URL in chat.
-Saved image turns require a normal (not Temporary) chat. No environment variables
-are needed for the server fallback unless you want a particular provider.
+Saved image turns require a normal (not Temporary) chat. Cloudflare Workers AI is
+the default server fallback and needs `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN`; keep both on the server, never in browser variables.
 
 Set `IMAGE_PROVIDER` on the server (or in `.env.local`) to choose the fallback:
 
 | Value            | Engine                             | Create | Edit | Key needed                          |
 | ---------------- | ---------------------------------- | :----: | :--: | ----------------------------------- |
-| `auto` (default) | configured providers, with fallbacks | ✅ | ✅ | — |
+| `cloudflare` (default) | Cloudflare Workers AI FLUX.2 klein 4B | ✅ | ✅ | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+| `auto`           | configured providers, with Cloudflare first when configured | ✅ | ✅ | — |
 | `cosmos`         | NVIDIA Cosmos3 Nano (image, video, image-to-video edit), with fallbacks | ✅ | ✅ | `COSMOS_API_KEY` / `IMAGE_GENERATION` / `NVIDIA_API_KEY` |
 | `pollinations`   | Pollinations image API             |   ✅   |  ✅  | `POLLINATIONS_API_KEY`              |
 | `pollinations-classic` | Pollinations Classic keyless image (768×768, 1/45s, watermarked) | ✅ | — | — |
@@ -51,6 +53,15 @@ Set `IMAGE_PROVIDER` on the server (or in `.env.local`) to choose the fallback:
 | `nvidia`         | NVIDIA FLUX.1 dev + FLUX.1 Kontext |   ✅   |  ✅  | `IMAGE_GENERATION`, `IMAGE_EDITING` |
 | `openai`         | OpenAI Images (`gpt-image-1`)      |   ✅   |  ✅  | `OPENAI_API_KEY`                    |
 | `mock`           | Offline preview (SVG card)         |   ✅   |  ✅  | —                                   |
+
+Cloudflare Workers AI uses `@cf/black-forest-labs/flux-2-klein-4b` for both
+creation and editing. Override it with `CLOUDFLARE_IMAGE_MODEL` if needed. The
+REST request uses `multipart/form-data` (including for prompt-only generation),
+with `prompt`, `width`, and `height`; edits add `input_image_0`. Proxima resizes
+edit references to fit within 480×480, below Cloudflare's 512px input limit, and
+validates the returned PNG/JPEG/WebP bytes before saving them. The account ID
+and API token are server-only. `CLOUDFLARE_API_KEY` is also accepted as an
+alternative name for the API token.
 
 NVIDIA uses **two models**, each with its own key so they can live on different
 NVIDIA accounts:
@@ -82,7 +93,7 @@ does not edit an image. Leave `IMAGE_EDITING` empty to reuse
 `IMAGE_GENERATION` when both models are on one account. Override either model
 with `IMAGE_GENERATION_MODEL` / `IMAGE_EDITING_MODEL`.
 
-With `auto`, configured real engines are tried in order: **Pollinations → Cosmos3 Nano → OpenRouter Images → NVIDIA → OpenAI** (or keyless Pollinations Classic when no keys are configured). With `cosmos`, Cosmos3 Nano is tried first, then Pollinations, OpenRouter Images, and keyless Pollinations Classic. Cosmos3 Nano needs Public API Endpoints enabled for `nvidia/cosmos3-nano` in NVIDIA Build; the Playground can work with the same key while the hosted API still returns HTTP 404. The studio error lists sanitized per-engine HTTP statuses when every engine fails.
+With `auto`, configured real engines are tried in order: **Cloudflare → Pollinations → Cosmos3 Nano → OpenRouter Images → NVIDIA → OpenAI** (or keyless Pollinations Classic when no keys are configured). With `cloudflare`, Cloudflare is used exclusively; with `cosmos`, Cosmos3 Nano is tried first, then Pollinations, OpenRouter Images, and keyless Pollinations Classic. Cosmos3 Nano needs Public API Endpoints enabled for `nvidia/cosmos3-nano` in NVIDIA Build; the Playground can work with the same key while the hosted API still returns HTTP 404. The studio error lists sanitized per-engine HTTP statuses when every engine fails.
 The offline preview is used only if no real engine is configured (or you explicitly
 select `mock`). Errors are shown when configured engines fail, so a bad key is
 not silently replaced by a fake picture. NVIDIA’s hosted FLUX.1 dev API documents
@@ -92,6 +103,11 @@ only 1024 × 1024 output; other studio sizes produce a square with that engine.
 
 ```bash
 # Add these server-side in .env.local, or in Vercel Environment Variables.
+# Cloudflare Workers AI: account ID and a token with Workers AI permission.
+CLOUDFLARE_ACCOUNT_ID="…"
+CLOUDFLARE_API_TOKEN="…"
+# CLOUDFLARE_API_KEY="…"             # alternative token name
+# CLOUDFLARE_IMAGE_MODEL="@cf/black-forest-labs/flux-2-klein-4b"
 # Pollinations: a server-side secret key (sk_), with model access and credits.
 # This is also used by Pollinations speech when enabled.
 POLLINATIONS_API_KEY="sk_…"
@@ -120,10 +136,13 @@ IMAGE_SIGNING_SECRET=""              # defaults to AUTH_SECRET
 ```
 
 Server provider keys are read on the server only, never logged, and never sent to the browser.
-Leave `IMAGE_PROVIDER` unset or set it to `auto` to prefer Pollinations when its
-key is present. Set `IMAGE_PROVIDER="pollinations"` to use it exclusively;
-explicit `mock`, `openrouter`, `nvidia`, or `openai` selections override automatic selection. Restart locally or redeploy on Vercel after changes.
-The status page reports configuration only, not whether NVIDIA accepts the keys.
+With no `IMAGE_PROVIDER` setting, existing keyed deployments keep `auto`; a fresh
+unconfigured deployment defaults to `cloudflare` and reports its missing credentials.
+Set `IMAGE_PROVIDER="auto"` to try Cloudflare first when configured, then the other
+engines. Set `IMAGE_PROVIDER="cloudflare"` to use Cloudflare exclusively; explicit
+`mock`, `pollinations`, `openrouter`, `nvidia`, or `openai` selections also override
+automatic selection. Restart locally or redeploy on Vercel after changes.
+The status page reports configuration only, not whether Cloudflare or NVIDIA accepts the keys.
 
 ### How editing gets your picture
 

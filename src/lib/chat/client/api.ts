@@ -40,8 +40,6 @@ export type ChatImageRequest = {
   images?: { id: string }[];
   /** Other attachments saved with the user message. */
   attachments?: { name: string; content: string }[];
-  /** A validated browser result from Puter.js; omit to use the server engine. */
-  dataUrl?: string;
   width?: number;
   height?: number;
   style?: string;
@@ -186,17 +184,6 @@ export const api = {
     request<ImageResult>("/api/images/generate", { method: "POST", body: JSON.stringify(input) }),
   editImage: (id: string, input: { prompt: string; strength?: number }) =>
     request<ImageResult & { original: string }>(`/api/images/${encodeURIComponent(id)}/edit`, {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
-  /** Save a browser-generated picture without changing its generated/edited provenance. */
-  saveImageResult: (input: {
-    dataUrl: string;
-    prompt?: string;
-    source?: "generated" | "edited";
-    parentId?: string;
-  }) =>
-    request<{ image: ImageDTO }>("/api/images/import", {
       method: "POST",
       body: JSON.stringify(input),
     }),

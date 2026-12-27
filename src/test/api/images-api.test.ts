@@ -50,7 +50,6 @@ const imageRoute = await import("@/app/api/images/[id]/route");
 const generateRoute = await import("@/app/api/images/generate/route");
 const editRoute = await import("@/app/api/images/[id]/edit/route");
 const sourceRoute = await import("@/app/api/images/[id]/source/route");
-const importRoute = await import("@/app/api/images/import/route");
 const chatRoute = await import("@/app/api/chat/route");
 const chatImageRoute = await import("@/app/api/chat/image/route");
 
@@ -68,7 +67,6 @@ const edit = (request: Request, context: { params: Promise<{ id: string }> }) =>
 const chat = (request: Request) => chatRoute.POST(request, {} as Empty);
 const source = (request: Request, context: { params: Promise<{ id: string }> }) =>
   sourceRoute.GET(request, context);
-const importImage = (request: Request) => importRoute.POST(request, {} as Empty);
 const chatImage = (request: Request) => chatImageRoute.POST(request, {} as Empty);
 
 const PNG_BASE64 =
@@ -547,60 +545,13 @@ describe("pictures in a chat message", () => {
   });
 });
 
-describe("POST /api/images/import", () => {
-  it("stores a browser result with generated provenance", async () => {
-    const response = await importImage(
-      req("/api/images/import", {
-        method: "POST",
-        body: { dataUrl: pngDataUrl, prompt: "a browser picture", source: "generated" },
-      }),
-    );
-    expect(response.status).toBe(201);
-    const { image } = await response.json();
-    expect(image).toMatchObject({ source: "generated", mime: "image/png", width: 1, height: 1 });
-    expect(image.prompt).toBe("a browser picture");
-  });
-
-  it("links edits to an owned source and rejects another user's source", async () => {
-    const { image: parent } = await (
-      await upload(req("/api/images", { method: "POST", body: { dataUrl: pngDataUrl } }))
-    ).json();
-    const response = await importImage(
-      req("/api/images/import", {
-        method: "POST",
-        body: {
-          dataUrl: pngDataUrl,
-          prompt: "make it snowy",
-          source: "edited",
-          parentId: parent.id,
-        },
-      }),
-    );
-    expect(response.status).toBe(201);
-    const { image } = await response.json();
-    expect(image.source).toBe("edited");
-    expect((await testDb.prisma.imageAsset.findUniqueOrThrow({ where: { id: image.id } })).parentId).toBe(
-      parent.id,
-    );
-
-    state.userId = otherUserId;
-    const denied = await importImage(
-      req("/api/images/import", {
-        method: "POST",
-        body: { dataUrl: pngDataUrl, source: "edited", parentId: parent.id },
-      }),
-    );
-    expect(denied.status).toBe(404);
-  });
-});
-
 describe("POST /api/chat/image", () => {
   it("rejects a temporary-chat image turn instead of saving it", async () => {
     const messagesBefore = await testDb.prisma.message.count();
     const response = await chatImage(
       req("/api/chat/image", {
         method: "POST",
-        body: { prompt: "a red boat", temporary: true, dataUrl: pngDataUrl },
+        body: { prompt: "a red boat", temporary: true },
       }),
     );
     expect(response.status).toBe(400);
@@ -608,16 +559,16 @@ describe("POST /api/chat/image", () => {
     expect(await testDb.prisma.message.count()).toBe(messagesBefore);
   });
 
-  it("creates a saved user and assistant turn from a Puter result", async () => {
+  it("creates a saved user and assistant turn with the server engine", async () => {
     const response = await chatImage(
       req("/api/chat/image", {
         method: "POST",
-        body: { prompt: "a red boat", mode: "generate", dataUrl: pngDataUrl },
+        body: { prompt: "a red boat", mode: "generate" },
       }),
     );
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.engine.id).toBe("puter");
+    expect(body.engine.id).toBe("cloudflare");
     expect(body.image.source).toBe("generated");
     expect(body.userMessage.role).toBe("user");
     expect(body.assistantMessage.role).toBe("assistant");
@@ -627,12 +578,12 @@ describe("POST /api/chat/image", () => {
     ).toBe(2);
   });
 
-  it("keeps edit parentage and can fall back to the configured server engine", async () => {
+  it("keeps edit parentage through the server engine", async () => {
     const first = await (
       await chatImage(
         req("/api/chat/image", {
           method: "POST",
-          body: { prompt: "a quiet forest", mode: "generate", dataUrl: pngDataUrl },
+          body: { prompt: "a quiet forest", mode: "generate" },
         }),
       )
     ).json();
@@ -645,7 +596,6 @@ describe("POST /api/chat/image", () => {
           conversationId: first.conversationId,
           sourceImageId: first.image.id,
           images: [{ id: first.image.id }],
-          dataUrl: pngDataUrl,
         },
       }),
     );

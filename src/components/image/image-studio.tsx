@@ -22,9 +22,7 @@ import { Button } from "@/components/ui/button";
 import { api, ClientApiError, type ImageResult } from "@/lib/chat/client/api";
 import { imageFileProblem, shrinkImageFile } from "@/lib/chat/client/images";
 import { cn } from "@/lib/cn";
-import type { PuterImageResult } from "@/lib/image/client/puter";
 import {
-  buildImagePrompt,
   IMAGE_LIMITS,
   IMAGE_SIZES,
   IMAGE_STYLES,
@@ -52,9 +50,9 @@ const EDIT_EXAMPLES = [
 /**
  * Image studio — create a picture from a prompt, or change one with AI.
  *
- * The browser tries Puter.js first, then the configured server engine. Results
- * land in the same private gallery whether they are created here or in chat;
- * you can download, edit again, or attach them with "Use in chat".
+ * The server engine (Cloudflare Workers AI) creates and edits every picture.
+ * Results land in the same private gallery whether they are created here or
+ * in chat; you can download, edit again, or attach them with "Use in chat".
  *
  * Signed in only: each picture uses storage, and server generation may use an API call.
  */
@@ -169,63 +167,15 @@ export function StudioWorkspace({
     setBusy(true);
     setError(null);
     try {
-      let response: ImageResult;
-      {
-        const imagePrompt = buildImagePrompt(prompt.trim(), kind === "create" ? style : undefined);
-        let browserImage: PuterImageResult | null = null;
-
-        if (kind === "create") {
-          try {
-            const { generateWithPuter } = await import("@/lib/image/client/puter");
-            browserImage = await generateWithPuter({
-              prompt: imagePrompt,
+      const response: ImageResult =
+        kind === "create"
+          ? await api.generateImage({
+              prompt: prompt.trim(),
               width: size.width,
               height: size.height,
-            });
-          } catch {
-            // The configured server engine remains available as a fallback.
-          }
-        } else if (source) {
-          try {
-            const { generateWithPuter } = await import("@/lib/image/client/puter");
-            const sourceResponse = await fetch(source.url, { cache: "no-store" });
-            if (!sourceResponse.ok) throw new Error("The source picture could not be read.");
-            browserImage = await generateWithPuter({
-              prompt: imagePrompt,
-              width: Math.max(256, Math.min(1536, source.width)),
-              height: Math.max(256, Math.min(1536, source.height)),
-              inputImage: await sourceResponse.blob(),
-              strength,
-            });
-          } catch {
-            // If the browser cannot read the source, the server edit route can.
-          }
-        }
-
-        if (browserImage) {
-          const saved = await api.saveImageResult({
-            dataUrl: browserImage.dataUrl,
-            prompt: imagePrompt,
-            source: kind === "create" ? "generated" : "edited",
-            parentId: kind === "edit" ? source!.id : undefined,
-          });
-          response = {
-            image: saved.image,
-            engine: { id: "puter", label: "Puter.js", note: "Created in your browser with Puter.js." },
-            offline: false,
-          };
-        } else {
-          response =
-            kind === "create"
-              ? await api.generateImage({
-                  prompt: prompt.trim(),
-                  width: size.width,
-                  height: size.height,
-                  style: style ?? undefined,
-                })
-              : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
-        }
-      }
+              style: style ?? undefined,
+            })
+          : await api.editImage(source!.id, { prompt: prompt.trim(), strength });
 
       setResult(response.image);
       addRecent(response.image);
@@ -644,7 +594,7 @@ export function StudioWorkspace({
           <p>
             {engine
               ? engine.offline
-                ? `Offline preview (${engine.label}). Add IMAGE_GENERATION or OPENAI_API_KEY on the server for real artwork — see docs/IMAGES.md.`
+                ? `Offline preview (${engine.label}). Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server for real artwork — see docs/IMAGES.md.`
                 : `Made with ${engine.label}.`
               : "Pictures are private to your account. Older ones are removed automatically once you have 120."}
           </p>

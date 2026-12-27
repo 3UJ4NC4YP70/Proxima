@@ -314,10 +314,9 @@ export function useChat({
   );
 
   /**
-   * Create or edit a picture without leaving the conversation. Puter.js runs
-   * in the browser first; if it is unavailable, the same request falls back to
-   * the configured server image provider. The endpoint saves both messages and
-   * the image, so a reload keeps the result in the gallery and chat.
+   * Create or edit a picture without leaving the conversation. The server
+   * engine (Cloudflare Workers AI) makes the picture; the endpoint saves both
+   * messages and the image, so a reload keeps the result in the gallery and chat.
    */
   const sendImage = useCallback(
     async (input: ChatImageInput): Promise<ChatImageResult | null> => {

@@ -57,9 +57,10 @@ beforeEach(() => {
 });
 
 describe("<LiveCallOverlay />", () => {
-  it("shows status, captions and the call controls", () => {
+  it("shows the timer pill, captions and the call controls", () => {
     render(<LiveCallOverlay {...baseProps} onClose={vi.fn()} onConversationId={vi.fn()} />);
-    expect(screen.getByText("Listening")).toBeTruthy();
+    expect(screen.getByText("Live")).toBeTruthy();
+    expect(screen.getByText("0:00")).toBeTruthy();
     expect(screen.getByText("hel")).toBeTruthy();
     expect(screen.getByText(/Hi there/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mute microphone" })).toBeTruthy();

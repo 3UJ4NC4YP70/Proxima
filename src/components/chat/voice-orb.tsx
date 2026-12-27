@@ -159,7 +159,7 @@ function buildParticles(): Particle[] {
       y,
       z: Math.sin(theta) * ring,
       rf: 0.8 + rand() * 0.2,
-      size: 0.9 + rand() * 1.5,
+      size: 0.65 + rand() * 1.05,
       phase: rand() * Math.PI * 2,
       mixT: rand(),
     });
@@ -174,7 +174,7 @@ function buildParticles(): Particle[] {
       y: u,
       z: Math.sin(theta) * ring,
       rf: 0.25 + rand() * 0.5,
-      size: 0.7 + rand() * 1.6,
+      size: 0.55 + rand() * 1.15,
       phase: rand() * Math.PI * 2,
       mixT: rand(),
     });
@@ -286,12 +286,12 @@ function drawOrb(
     const frontness = clamp01((d.z + 1) / 2);
     const twinkle = reduced ? 1 : 0.78 + 0.22 * Math.sin(t * 2.1 + d.p.phase);
     const a = front
-      ? (0.12 + 0.62 * frontness * frontness) * energy * twinkle
-      : 0.16 * energy * twinkle;
+      ? (0.07 + 0.44 * frontness * frontness) * energy * twinkle
+      : 0.1 * energy * twinkle;
     const col = mix(hi, core, d.p.mixT);
     const bright = front ? mix(col, WHITE, frontness * 0.3) : col;
     ctx.fillStyle = rgba(bright, a);
-    const rr = d.p.size * d.pr * (0.75 + level * 0.45);
+    const rr = d.p.size * d.pr * (0.55 + level * 0.35);
     ctx.beginPath();
     ctx.arc(d.sx, d.sy, rr, 0, Math.PI * 2);
     ctx.fill();

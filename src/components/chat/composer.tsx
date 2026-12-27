@@ -72,6 +72,9 @@ export const Composer = memo(function Composer({
   images,
   setImages,
   onOpenStudio,
+  onCreateImage,
+  imageMode = false,
+  onImageModeChange,
   onTemporaryChange,
   mode,
   onModeChange,
@@ -95,6 +98,11 @@ export const Composer = memo(function Composer({
   setImages: React.Dispatch<React.SetStateAction<DraftImage[]>>;
   /** Opens the AI image studio (create / edit pictures). */
   onOpenStudio: () => void;
+  /** Starts the lighter-weight create/edit-in-chat flow. */
+  onCreateImage?: () => void;
+  /** True when the next prompt should be treated as an image request. */
+  imageMode?: boolean;
+  onImageModeChange?: (enabled: boolean) => void;
   /** Start a clean local conversation when temporary mode changes. */
   onTemporaryChange?: () => void;
   /** Answer style (fast / thinking / coding / analyze). */
@@ -611,7 +619,15 @@ export const Composer = memo(function Composer({
           }}
           rows={1}
           placeholder={
-            listening ? "Listening…" : readyImages.length ? "Ask about the picture…" : `Message ${site.shortName}…`
+            listening
+              ? "Listening…"
+              : imageMode
+                ? readyImages.length
+                  ? "Describe the change…"
+                  : "Describe an image…"
+                : readyImages.length
+                  ? "Ask about the picture…"
+                  : `Message ${site.shortName}…`
           }
           enterKeyHint="send"
           autoComplete="off"
@@ -633,6 +649,20 @@ export const Composer = memo(function Composer({
         <div role="group" aria-label="Message actions" className="flex items-center gap-1 px-2 pb-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             <ModeMenu mode={mode} onChange={onModeChange} className="shrink-0" />
+
+            {imageMode && (
+              <button
+                type="button"
+                aria-pressed="true"
+                aria-label="Turn off create image in chat"
+                onClick={() => onImageModeChange?.(false)}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 text-xs font-bold text-[var(--accent-text)] transition-colors duration-200 hover:bg-[var(--accent)]/15"
+              >
+                <Sparkle weight="fill" className="size-3.5" aria-hidden />
+                Image
+                <X weight="bold" className="size-3" aria-hidden />
+              </button>
+            )}
 
             <input
               ref={fileInputRef}
@@ -663,7 +693,7 @@ export const Composer = memo(function Composer({
             <AttachMenu
               onPicture={() => imageInputRef.current?.click()}
               onFile={() => fileInputRef.current?.click()}
-              onCreateImage={onOpenStudio}
+              onCreateImage={onCreateImage ?? onOpenStudio}
               pictureDisabled={images.length >= IMAGE_LIMITS.perMessage}
               fileDisabled={files.length >= LIMITS.attachmentsMax}
               pictureLimit={IMAGE_LIMITS.perMessage}
@@ -824,11 +854,9 @@ export const Composer = memo(function Composer({
 });
 
 /**
- * One attach button instead of three (picture · file · AI picture).
- *
- * On a 360px phone the old row of six 44px buttons plus the send button
- * overflowed; this keeps every action reachable in a menu that opens upward,
- * with 44px rows. The labels stay the same screen-reader labels as before.
+ * One compact attach button instead of a crowded row of actions.
+ * Visible labels are intentionally short; descriptive aria-labels keep the
+ * original limits and actions clear to screen-reader and keyboard users.
  */
 function AttachMenu({
   onPicture,
@@ -876,21 +904,24 @@ function AttachMenu({
   const items = [
     {
       id: "picture",
-      label: `Attach a picture (up to ${pictureLimit}, 12 MB each)`,
+      label: "Photo",
+      ariaLabel: `Attach a picture (up to ${pictureLimit}, 12 MB each)`,
       icon: <ImageSquare weight="bold" className="size-4.5" aria-hidden />,
       run: onPicture,
       disabled: pictureDisabled,
     },
     {
       id: "file",
-      label: `Attach text or code files (up to ${fileLimit}, 100 KB each)`,
+      label: "Files",
+      ariaLabel: `Attach text or code files (up to ${fileLimit}, 100 KB each)`,
       icon: <FileCode weight="bold" className="size-4.5" aria-hidden />,
       run: onFile,
       disabled: fileDisabled,
     },
     {
       id: "studio",
-      label: "Create or edit a picture with AI",
+      label: "Create in chat",
+      ariaLabel: "Create or edit a picture with AI in chat",
       icon: <Sparkle weight="fill" className="size-4.5" aria-hidden />,
       run: onCreateImage,
       disabled: false,
@@ -919,21 +950,29 @@ function AttachMenu({
             const index = all.indexOf(document.activeElement as HTMLElement);
             all[(index + (event.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
           }}
-          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(18rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
+          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(15rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
         >
+          <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
+            <span className="size-1.5 rounded-full bg-[var(--accent)]" aria-hidden />
+            Add to chat
+          </div>
           {items.map((item) => (
             <button
               key={item.id}
               type="button"
               role="menuitem"
+              aria-label={item.ariaLabel}
+              title={item.ariaLabel}
               disabled={item.disabled}
               onClick={() => {
                 setOpen(false);
                 item.run();
               }}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40"
+              className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-semibold transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40"
             >
-              <span className="text-muted">{item.icon}</span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-surface-hover text-[var(--accent-text)]">
+                {item.icon}
+              </span>
               <span className="min-w-0 flex-1">{item.label}</span>
             </button>
           ))}

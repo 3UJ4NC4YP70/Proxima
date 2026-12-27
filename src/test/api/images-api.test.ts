@@ -50,7 +50,9 @@ const imageRoute = await import("@/app/api/images/[id]/route");
 const generateRoute = await import("@/app/api/images/generate/route");
 const editRoute = await import("@/app/api/images/[id]/edit/route");
 const sourceRoute = await import("@/app/api/images/[id]/source/route");
+const importRoute = await import("@/app/api/images/import/route");
 const chatRoute = await import("@/app/api/chat/route");
+const chatImageRoute = await import("@/app/api/chat/image/route");
 
 // Route handlers take (request, context); these routes don't use the context.
 type Empty = Record<string, never>;
@@ -66,6 +68,8 @@ const edit = (request: Request, context: { params: Promise<{ id: string }> }) =>
 const chat = (request: Request) => chatRoute.POST(request, {} as Empty);
 const source = (request: Request, context: { params: Promise<{ id: string }> }) =>
   sourceRoute.GET(request, context);
+const importImage = (request: Request) => importRoute.POST(request, {} as Empty);
+const chatImage = (request: Request) => chatImageRoute.POST(request, {} as Empty);
 
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -584,5 +588,129 @@ describe("pictures in a chat message", () => {
     );
     expect(response.status).toBe(401);
     expect((await response.json()).error.message).toMatch(/sign in/i);
+  });
+});
+
+describe("POST /api/images/import", () => {
+  it("stores a browser result with generated provenance", async () => {
+    const response = await importImage(
+      req("/api/images/import", {
+        method: "POST",
+        body: { dataUrl: pngDataUrl, prompt: "a browser picture", source: "generated" },
+      }),
+    );
+    expect(response.status).toBe(201);
+    const { image } = await response.json();
+    expect(image).toMatchObject({ source: "generated", mime: "image/png", width: 1, height: 1 });
+    expect(image.prompt).toBe("a browser picture");
+  });
+
+  it("links edits to an owned source and rejects another user's source", async () => {
+    const { image: parent } = await (
+      await upload(req("/api/images", { method: "POST", body: { dataUrl: pngDataUrl } }))
+    ).json();
+    const response = await importImage(
+      req("/api/images/import", {
+        method: "POST",
+        body: {
+          dataUrl: pngDataUrl,
+          prompt: "make it snowy",
+          source: "edited",
+          parentId: parent.id,
+        },
+      }),
+    );
+    expect(response.status).toBe(201);
+    const { image } = await response.json();
+    expect(image.source).toBe("edited");
+    expect((await testDb.prisma.imageAsset.findUniqueOrThrow({ where: { id: image.id } })).parentId).toBe(
+      parent.id,
+    );
+
+    state.userId = otherUserId;
+    const denied = await importImage(
+      req("/api/images/import", {
+        method: "POST",
+        body: { dataUrl: pngDataUrl, source: "edited", parentId: parent.id },
+      }),
+    );
+    expect(denied.status).toBe(404);
+  });
+});
+
+describe("POST /api/chat/image", () => {
+  it("rejects a temporary-chat image turn instead of saving it", async () => {
+    const messagesBefore = await testDb.prisma.message.count();
+    const response = await chatImage(
+      req("/api/chat/image", {
+        method: "POST",
+        body: { prompt: "a red boat", temporary: true, dataUrl: pngDataUrl },
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toMatch(/Temporary chat/i);
+    expect(await testDb.prisma.message.count()).toBe(messagesBefore);
+  });
+
+  it("creates a saved user and assistant turn from a Puter result", async () => {
+    const response = await chatImage(
+      req("/api/chat/image", {
+        method: "POST",
+        body: { prompt: "a red boat", mode: "generate", dataUrl: pngDataUrl },
+      }),
+    );
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.engine.id).toBe("puter");
+    expect(body.image.source).toBe("generated");
+    expect(body.userMessage.role).toBe("user");
+    expect(body.assistantMessage.role).toBe("assistant");
+    expect(body.assistantMessage.attachments[0].imageId).toBe(body.image.id);
+    expect(
+      await testDb.prisma.message.count({ where: { conversationId: body.conversationId } }),
+    ).toBe(2);
+  });
+
+  it("keeps edit parentage and can fall back to the configured server engine", async () => {
+    const first = await (
+      await chatImage(
+        req("/api/chat/image", {
+          method: "POST",
+          body: { prompt: "a quiet forest", mode: "generate", dataUrl: pngDataUrl },
+        }),
+      )
+    ).json();
+    const editedResponse = await chatImage(
+      req("/api/chat/image", {
+        method: "POST",
+        body: {
+          prompt: "make it snowy",
+          mode: "edit",
+          conversationId: first.conversationId,
+          sourceImageId: first.image.id,
+          images: [{ id: first.image.id }],
+          dataUrl: pngDataUrl,
+        },
+      }),
+    );
+    expect(editedResponse.status).toBe(201);
+    const edited = await editedResponse.json();
+    expect(edited.image.source).toBe("edited");
+    expect(
+      (await testDb.prisma.imageAsset.findUniqueOrThrow({ where: { id: edited.image.id } })).parentId,
+    ).toBe(first.image.id);
+
+    const fallbackResponse = await chatImage(
+      req("/api/chat/image", {
+        method: "POST",
+        body: { prompt: "a mountain lake", mode: "generate" },
+      }),
+    );
+    expect(fallbackResponse.status).toBe(201);
+    const fallback = await fallbackResponse.json();
+    expect(fallback.offline).toBe(true);
+    expect(fallback.engine.id).toContain("mock");
+    expect(fallback.image.mime).toBe("image/svg+xml");
+    expect(fallback.assistantMessage.content).toMatch(/offline preview/i);
   });
 });

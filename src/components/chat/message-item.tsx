@@ -178,6 +178,9 @@ function AssistantMessage({
     if (projectFiles && projectFiles.length > 0) return projectFiles;
     return extractGeneratedFiles(message.content);
   }, [done, message.content, projectFiles]);
+  const pictures = (message.attachments ?? []).filter(
+    (file) => file.kind === "image" && file.imageId && file.url,
+  );
 
   const downloadZip = async () => {
     if (!generatedFiles.length || zipping) return;
@@ -218,6 +221,49 @@ function AssistantMessage({
             </span>
           )}
         </p>
+
+        {pictures.length > 0 && (
+          <div className="mb-3 flex flex-col gap-3">
+            {pictures.map((picture) => (
+              <figure
+                key={picture.imageId ?? picture.url}
+                className="overflow-hidden rounded-2xl border border-line bg-surface-hover/45"
+              >
+                <a
+                  href={picture.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block bg-surface-solid"
+                  aria-label={`Open ${picture.name ?? "generated picture"} in a new tab`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={picture.url}
+                    alt={picture.name ?? "Generated picture"}
+                    width={picture.width ?? 1024}
+                    height={picture.height ?? 1024}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-[32rem] w-full object-contain"
+                  />
+                </a>
+                <figcaption className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
+                  <span className="min-w-0 truncate text-xs font-semibold text-muted">
+                    {picture.name ?? "AI picture"}
+                  </span>
+                  <a
+                    href={picture.url}
+                    download
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                  >
+                    <DownloadSimple weight="bold" className="size-4" aria-hidden />
+                    Download
+                  </a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
 
         {waiting ? (
           <Thinking phase={message.phase} message={message.statusMessage} mode={message.mode} />

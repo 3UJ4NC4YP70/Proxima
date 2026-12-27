@@ -11,9 +11,12 @@ Three things live here:
 2. **Create** — type a prompt and get a new picture.
 3. **Edit** — upload or pick a picture and describe the change.
 
-Open the studio from the ✦ button in the message box (or ⌘K → “Create or edit a
-picture”). Results are private to your account, can be downloaded, edited again,
-or attached to a message with **Use in chat**.
+Create or edit pictures directly in chat: describe a new picture, attach one and
+ask for a change, or choose **Create in chat** from the compact + menu. An edit
+follow-up such as “make the sky stormy” uses the latest picture in the chat.
+Choose **Open Image Studio page** from the chat command menu for the full studio
+and gallery. Results are private to your account, can be downloaded, edited
+again, or attached to a message with **Use in chat**.
 
 ## Where the files go
 
@@ -25,7 +28,18 @@ account keeps its newest 120 pictures.
 
 ## Choose an engine
 
-Set `IMAGE_PROVIDER` on the server (or in `.env.local`):
+Proxima first tries **Puter.js in the browser** for chat and Studio create/edit
+requests. Puter may ask for its own sign-in or credits; Proxima does not add a
+Puter API key to the app. When Puter is unavailable or the request fails,
+Proxima tries the configured server-side engine below instead.
+
+Puter can return either a data URI or a temporary hosted URL. Proxima reads the
+bytes, shrinks the result, and saves it to the same private Postgres gallery as
+server-generated pictures. It does not leave a temporary hosted URL in chat.
+Saved image turns require a normal (not Temporary) chat. No environment variables
+are needed for the server fallback unless you want a particular provider.
+
+Set `IMAGE_PROVIDER` on the server (or in `.env.local`) to choose the fallback:
 
 | Value            | Engine                             | Create | Edit | Key needed                          |
 | ---------------- | ---------------------------------- | :----: | :--: | ----------------------------------- |
@@ -105,7 +119,7 @@ IMAGE_TIMEOUT_MS="90000"
 IMAGE_SIGNING_SECRET=""              # defaults to AUTH_SECRET
 ```
 
-Keys are read on the server only, never logged, and never sent to the browser.
+Server provider keys are read on the server only, never logged, and never sent to the browser.
 Leave `IMAGE_PROVIDER` unset or set it to `auto` to prefer Pollinations when its
 key is present. Set `IMAGE_PROVIDER="pollinations"` to use it exclusively;
 explicit `mock`, `openrouter`, `nvidia`, or `openai` selections override automatic selection. Restart locally or redeploy on Vercel after changes.

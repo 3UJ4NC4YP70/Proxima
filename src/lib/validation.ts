@@ -322,6 +322,70 @@ export const imageEditSchema = z.object({
   strength: z.number().min(0.1).max(0.9).optional(),
 });
 
+/** A Puter.js result returned by the browser, saved through the same gallery. */
+export const imageImportSchema = z
+  .object({
+    dataUrl: z
+      .string()
+      .min(24, "No image was sent.")
+      .max(IMAGE_LIMITS.dataUrlMax, "That picture is too big (max 4 MB)."),
+    prompt: imagePrompt.optional(),
+    source: z.enum(["generated", "edited"]).default("generated"),
+    parentId: z.cuid().optional(),
+  })
+  .superRefine((input, ctx) => {
+    if (input.source === "edited" && !input.parentId) {
+      ctx.addIssue({ code: "custom", path: ["parentId"], message: "Choose the picture to edit." });
+    }
+    if (input.source === "generated" && input.parentId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["parentId"],
+        message: "A generated picture cannot have an edit parent.",
+      });
+    }
+  });
+
+/** A prompt sent from chat, optionally with an already-generated Puter image. */
+export const chatImageRequestSchema = z
+  .object({
+    prompt: imagePrompt,
+    conversationId: z.cuid().optional(),
+    /** Saved image turns never belong to a temporary chat. */
+    temporary: z.boolean().optional(),
+    mode: z.enum(["generate", "edit"]).optional(),
+    sourceImageId: z.cuid().optional(),
+    // The API accepts duplicate references from older clients, but counts the
+    // distinct pictures when enforcing the message limit.
+    images: z
+      .array(chatImageSchema)
+      .transform((images) => [...new Map(images.map((image) => [image.id, image])).values()])
+      .optional(),
+    attachments: z.array(attachmentSchema).max(LIMITS.attachmentsMax).optional(),
+    /** Present when Puter.js already produced the bytes in the browser. */
+    dataUrl: z.string().max(IMAGE_LIMITS.dataUrlMax).optional(),
+    width: imageEdge.optional(),
+    height: imageEdge.optional(),
+    style: z.enum(imageStyleIds).optional(),
+    strength: z.number().min(0.1).max(0.9).optional(),
+  })
+  .superRefine((input, ctx) => {
+    if (input.mode === "edit" && !input.sourceImageId && !(input.images?.length)) {
+      ctx.addIssue({ code: "custom", path: ["sourceImageId"], message: "Choose a picture to edit." });
+    }
+    const referencedImageIds = new Set([
+      ...(input.images ?? []).map((image) => image.id),
+      ...(input.sourceImageId ? [input.sourceImageId] : []),
+    ]);
+    if (referencedImageIds.size > IMAGE_LIMITS.perMessage) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["images"],
+        message: `Choose up to ${IMAGE_LIMITS.perMessage} distinct pictures per message.`,
+      });
+    }
+  });
+
 /** Cosmos3 Nano video generation (text-to-video or image-to-video). */
 export const imageVideoSchema = z.object({
   prompt: imagePrompt,

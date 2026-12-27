@@ -41,21 +41,23 @@ function StudioPageInner() {
         <Logo />
         <div className="flex items-center gap-1">
           <ButtonLink href="/app" variant="ghost" className="px-3 whitespace-nowrap">
-            <ArrowLeft weight="bold" className="size-4" aria-hidden /> Back to chat
+            <ArrowLeft weight="bold" className="size-4" aria-hidden />
+            <span className="hidden min-[380px]:inline">Back to chat</span>
+            <span className="min-[380px]:hidden">Chat</span>
           </ButtonLink>
           <ThemeToggle />
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-20 sm:px-6">
+      <main id="main" className="mx-auto flex max-w-3xl flex-col gap-5 px-3 pb-20 sm:px-6">
         <div className="animate-fade-up pt-3 pb-1">
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Image Studio</h1>
+          <h1 className="text-2xl font-black tracking-tight min-[380px]:text-3xl sm:text-4xl">Image Studio</h1>
           <p className="mt-2 text-sm text-muted">
             Create pictures from a prompt or upload one and describe the change.
           </p>
         </div>
 
-        <section className="glass-panel rounded-3xl p-5 sm:p-7">
+        <section className="glass-panel rounded-3xl p-4 sm:p-7">
           <StudioWorkspace notify={notify} />
         </section>
       </main>

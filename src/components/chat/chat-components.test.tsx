@@ -220,6 +220,38 @@ describe("<MessageItem />", () => {
     expect(onQuickAction).toHaveBeenCalledWith(expect.stringContaining("more simply"));
   });
 
+  it("renders saved assistant pictures with open and download actions", () => {
+    render(
+      <MessageItem
+        message={msg({
+          content: "I created an image for you.",
+          attachments: [
+            {
+              kind: "image",
+              name: "boat.webp",
+              size: 0,
+              language: "",
+              imageId: "cm00000000000000000000000",
+              url: "/api/images/cm00000000000000000000000",
+              width: 1024,
+              height: 768,
+            },
+          ],
+        })}
+        onRetry={() => {}}
+        canRetry
+      />,
+    );
+    expect(screen.getByRole("img", { name: "boat.webp" })).toHaveAttribute(
+      "src",
+      "/api/images/cm00000000000000000000000",
+    );
+    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      "/api/images/cm00000000000000000000000",
+    );
+  });
+
   it("renders user text as plain text (no HTML)", () => {
     const { container } = render(
       <MessageItem message={msg({ role: "user", content: "<b>bold?</b>" })} onRetry={() => {}} canRetry />,
@@ -333,6 +365,20 @@ describe("<Composer />", () => {
     expect(await screen.findByText("app.py")).toBeInTheDocument();
     await userEvent.type(input, "Review{Enter}");
     expect(onSend).toHaveBeenCalledWith("Review", [{ name: "app.py", content: "print('hi')" }], []);
+  });
+
+  it("uses short aesthetic attachment labels and starts chat image mode", async () => {
+    const onCreateImage = vi.fn();
+    setup({ onCreateImage });
+    await userEvent.click(screen.getByRole("button", { name: "Add a picture or file" }));
+    expect(screen.getByText("Photo")).toBeInTheDocument();
+    expect(screen.getByText("Files")).toBeInTheDocument();
+    expect(screen.getByText("Create in chat")).toBeInTheDocument();
+    expect(screen.queryByText(/Attach a picture \(up to/)).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Create or edit a picture with AI in chat" }),
+    );
+    expect(onCreateImage).toHaveBeenCalled();
   });
 
   it("pops reactive memes on typing-box slang and reacts to companion updates", async () => {

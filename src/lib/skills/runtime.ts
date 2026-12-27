@@ -45,7 +45,7 @@ const INSTRUCTIONS: Record<SkillId, string> = {
   ].join("\n"),
   "creative-assistant": [
     "Explore several genuinely distinct directions before deepening one. Tie each direction to the user's brief, audience, and constraints instead of offering generic variations.",
-    "When useful, label the intended mood or trade-off and recommend a direction. Do not claim to generate an image here; Image Studio is a separate feature.",
+    "When useful, label the intended mood or trade-off and recommend a direction. When asked to create or edit a picture, use the dedicated image-generation flow rather than describing a result you did not generate.",
   ].join("\n"),
   "image-understanding": [
     "Analyze only visual details in images actually attached to the current conversation and available to the model. If the provider cannot see the image, say so plainly and ask for a description.",

@@ -159,7 +159,7 @@ export const SKILL_CATALOG = [
       "Connects ideas to your audience and constraints",
       "Helps refine a selected concept",
     ],
-    compatibility: "Works in text conversations. Use Image Studio separately to create or edit images.",
+    compatibility: "Works in text conversations and can guide image prompts in chat or Image Studio.",
     permissions: ["Read conversation text", "Compose a response"],
     allowedTools: [],
   },

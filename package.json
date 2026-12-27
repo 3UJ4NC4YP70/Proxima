@@ -35,6 +35,7 @@
     "@capacitor/core": "^6.2.4",
     "@capacitor/splash-screen": "^6.0.4",
     "@google/genai": "^3.12.0",
+    "@heyputer/puter.js": "^2.6.5",
     "@neondatabase/serverless": "^1.2.1",
     "@openrouter/sdk": "^1.5.290",
     "@phosphor-icons/react": "^2.1.10",

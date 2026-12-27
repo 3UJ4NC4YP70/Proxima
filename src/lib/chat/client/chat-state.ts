@@ -90,6 +90,16 @@ export type ChatAction =
   | { type: "olderLoading"; key: string }
   | { type: "olderLoaded"; key: string; page: MessagesPage | null }
   | { type: "sendStart"; key: string; user?: UiMessage; assistant: UiMessage; replaceId?: string }
+  | { type: "imageStart"; key: string }
+  | { type: "imageEnd"; key: string }
+  | {
+      type: "imageSent";
+      key: string;
+      conversationId: string;
+      title: string;
+      userMessage: ChatMessageDTO;
+      assistantMessage: ChatMessageDTO;
+    }
   | {
       type: "meta";
       key: string;
@@ -234,6 +244,77 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             }
           : { ...c, loadingOlder: false },
       );
+
+    case "imageStart":
+      return { ...state, streamingKey: action.key };
+
+    case "imageEnd":
+      return state.streamingKey === action.key ? { ...state, streamingKey: null } : state;
+
+    case "imageSent": {
+      const targetKey = action.conversationId;
+      const shouldActivate = state.activeKey === action.key || state.activeKey === targetKey;
+      let next = state;
+      if (action.key !== targetKey) {
+        const rest = { ...next.conversations };
+        delete rest[action.key];
+        // Unlike a normal chat meta event, this endpoint saved only the two
+        // returned messages. Do not move an older unsaved draft into it.
+        const moved = action.key === DRAFT ? undefined : next.conversations[action.key];
+        next = {
+          ...next,
+          conversations: {
+            ...rest,
+            [targetKey]: moved ?? next.conversations[targetKey] ?? emptyConversation(),
+          },
+          activeKey: next.activeKey === action.key ? targetKey : next.activeKey,
+          streamingKey: next.streamingKey === action.key ? targetKey : next.streamingKey,
+        };
+      }
+      const conversation = next.conversations[targetKey] ?? emptyConversation();
+      const existingIds = new Set(conversation.messages.map((message) => message.id));
+      const additions = [action.userMessage, action.assistantMessage].filter(
+        (message) => !existingIds.has(message.id),
+      );
+      const messages = [...conversation.messages, ...additions];
+      const now = new Date().toISOString();
+      const existingSession = next.sessions.find((session) => session.id === targetKey);
+      const sessions = existingSession
+        ? next.sessions.map((session) =>
+            session.id === targetKey
+              ? {
+                  ...session,
+                  title: action.title,
+                  messageCount: session.messageCount + additions.length,
+                  updatedAt: now,
+                }
+              : session,
+          )
+        : [
+            {
+              id: targetKey,
+              title: action.title,
+              messageCount: conversation.messages.length + additions.length,
+              createdAt: now,
+              updatedAt: now,
+            },
+            ...next.sessions,
+          ];
+      return {
+        ...next,
+        activeKey: shouldActivate ? targetKey : next.activeKey,
+        conversations: {
+          ...next.conversations,
+          [targetKey]: {
+            ...conversation,
+            messages,
+            status: "ready",
+          },
+        },
+        streamingKey: null,
+        sessions,
+      };
+    }
 
     case "sendStart": {
       const conv = state.conversations[action.key] ?? emptyConversation();

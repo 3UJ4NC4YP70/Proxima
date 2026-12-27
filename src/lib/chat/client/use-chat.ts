@@ -11,14 +11,17 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatMode } from "@/lib/ai/modes";
 import type { GithubRepository } from "@/lib/connectors/types";
 import type { MessagesPage, SessionSummary } from "../types";
-import { api, ClientApiError } from "./api";
+import { api, ClientApiError, type ChatImageResult } from "./api";
 import { chatReducer, DRAFT, initialChatState, type UiMessage } from "./chat-state";
+import type { ChatImageInput } from "./create-chat-image";
 import { streamChat } from "./stream-chat";
 import { useShowReasoning } from "./use-show-reasoning";
 import { useThinkingEffort } from "./use-thinking-effort";
 import { useTemporaryChat } from "./use-temporary";
 
 type Notify = (message: string, kind?: "info" | "success" | "error") => void;
+
+export type { ChatImageReference } from "./api";
 
 const tempId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
@@ -66,6 +69,7 @@ export function useChat({
   const [effort] = useThinkingEffort();
   const [temporary] = useTemporaryChat();
   const abortRef = useRef<AbortController | null>(null);
+  const imagePendingRef = useRef(false);
   const stateRef = useRef(state);
   useEffect(() => {
     stateRef.current = state;
@@ -302,18 +306,69 @@ export function useChat({
       skills: string[] = selectedSkills,
     ) => {
       const trimmed = text.trim();
-      if (!trimmed || stateRef.current.streamingKey) return false;
+      if (!trimmed || stateRef.current.streamingKey || imagePendingRef.current) return false;
       await run({ key: stateRef.current.activeKey, text: trimmed, attachments, images, skills });
       return true;
     },
     [run, selectedSkills],
   );
 
+  /**
+   * Create or edit a picture without leaving the conversation. Puter.js runs
+   * in the browser first; if it is unavailable, the same request falls back to
+   * the configured server image provider. The endpoint saves both messages and
+   * the image, so a reload keeps the result in the gallery and chat.
+   */
+  const sendImage = useCallback(
+    async (input: ChatImageInput): Promise<ChatImageResult | null> => {
+      // Reserve the turn before the first await so rapid sends and chat switches
+      // cannot start another request while the image module is loading.
+      if (stateRef.current.streamingKey || imagePendingRef.current) return null;
+      if (temporary) {
+        throw new Error("Turn off Temporary chat to create images in a saved conversation.");
+      }
+      const source = input.mode === "edit" ? input.sourceImage : undefined;
+      if (input.mode === "edit" && !source) {
+        throw new Error("Attach a picture or generate one first, then describe the change.");
+      }
+
+      const key = stateRef.current.activeKey;
+      const conversationId = key === DRAFT ? undefined : key;
+      const controller = new AbortController();
+      abortRef.current = controller;
+      imagePendingRef.current = true;
+      dispatch({ type: "imageStart", key });
+
+      try {
+        const { createChatImage } = await import("./create-chat-image");
+        const result = await createChatImage({
+          ...input,
+          conversationId,
+          signal: controller.signal,
+        });
+        dispatch({
+          type: "imageSent",
+          key,
+          conversationId: result.conversationId,
+          title: result.title,
+          userMessage: result.userMessage,
+          assistantMessage: result.assistantMessage,
+        });
+        return result;
+      } finally {
+        imagePendingRef.current = false;
+        if (abortRef.current === controller) abortRef.current = null;
+        dispatch({ type: "imageEnd", key });
+      }
+    },
+    [temporary],
+  );
+
   /** "Try again" on a failed or stopped reply, or approve a paused agent step. */
   const retry = useCallback(
     async (assistantId: string, approvedStepId?: string) => {
       const s = stateRef.current;
-      if (s.streamingKey) return;
+      if (s.streamingKey || imagePendingRef.current) return;
       const key = s.activeKey;
       const messages = s.conversations[key]?.messages ?? [];
       const index = messages.findIndex((m) => m.id === assistantId);
@@ -449,6 +504,7 @@ export function useChat({
     select,
     newChat,
     send,
+    sendImage,
     retry,
     approveStep,
     stop,

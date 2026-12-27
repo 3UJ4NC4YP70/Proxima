@@ -82,6 +82,7 @@ export const Composer = memo(function Composer({
   onAgentModeChange,
   voice,
   onVoiceInputChange,
+  onLiveCall,
 }: {
   onSend: (
     text: string,
@@ -115,6 +116,8 @@ export const Composer = memo(function Composer({
   onVoiceInputChange?: (
     control: { listening: boolean; supported: boolean; toggle: () => void } | null,
   ) => void;
+  /** Opens the full-screen live voice call (orb mode). Absent on surfaces without it. */
+  onLiveCall?: () => void;
   /** Voice mode status/controls. Absent when voice mode is off. */
   voice?: {
     enabled: boolean;
@@ -808,6 +811,19 @@ export const Composer = memo(function Composer({
               )}
             </div>
           </div>
+
+          {onLiveCall && (
+            <button
+              type="button"
+              onClick={onLiveCall}
+              aria-label="Start live voice call"
+              title="Live voice call"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 text-xs font-bold text-[var(--accent-text)] transition-colors duration-200 hover:bg-[var(--accent)]/15"
+            >
+              <Waveform weight="bold" className="size-4" aria-hidden />
+              <span className="hidden sm:inline">Live</span>
+            </button>
+          )}
 
           <span className="relative inline-grid size-9 shrink-0 place-items-center">
             <AnimatePresence initial={false} mode="popLayout">

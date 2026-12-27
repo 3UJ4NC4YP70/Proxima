@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowClockwise, Key, SignOut } from "@phosphor-icons/react";
+import { ArrowClockwise, Key, SignOut } from "@phosphor-icons/react/ssr";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getAdminIdentity } from "@/lib/admin/guard";

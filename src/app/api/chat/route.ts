@@ -16,7 +16,6 @@ import {
   isExplicitCodeBuildRequest,
   isFollowUpSingleFileEdit,
   planCodingTask,
-  readCodingTaskProgress,
   type CodingTaskProgress,
 } from "@/lib/ai/coding-task";
 import { issueAgentApprovalCapabilities } from "@/lib/ai/agent/approval";
@@ -24,8 +23,6 @@ import {
   createAgentCheckpoint,
   createDefaultToolRegistry,
   executeNextAgentStep,
-  readAgentCheckpoint,
-  type AgentCheckpoint,
 } from "@/lib/ai/agent";
 import {
   formatAgentStepNote,
@@ -51,7 +48,7 @@ import { workspaceNameForUser } from "@/lib/cloud/sandbox/names";
 import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import { createSseStream, SSE_HEADERS } from "@/lib/api/sse";
 import { getApiUserId } from "@/lib/auth/api";
-import { attachmentMeta, composePrompt, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
+import { attachmentMeta, composePrompt } from "@/lib/chat/compose";
 import {
   fitHistoryToBudget,
   historyBudgetForMode,
@@ -59,6 +56,7 @@ import {
 } from "@/lib/chat/runtime/context-builder";
 import { shouldShowErrorDetail, toPublicErrorDetail } from "@/lib/chat/runtime/error-detail";
 import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
+import { persistUserMessage, resolveCheckpointRepository } from "@/lib/chat/runtime/persistence";
 import { logEvent } from "@/lib/observability/log";
 import { db } from "@/lib/db";
 import { chatImageAttachment, loadChatImages } from "@/lib/image/store";
@@ -306,130 +304,34 @@ export const POST = withApi(async (request: Request) => {
   ];
 
   // ── Save the user's message (signed-in only) ──
-  let conversationId: string | null = null;
-  let title: string | null = null;
-  let userMessageId: string | null = null;
+  const persisted =
+    userId && !temporary
+      ? await persistUserMessage({
+          userId,
+          input,
+          historyLimit: modeConfig.historyLimit,
+          messageAttachments,
+        })
+      : null;
+  const conversationId = persisted?.conversationId ?? null;
+  const title = persisted?.title ?? null;
+  const userMessageId = persisted?.userMessageId ?? null;
   /** Turns read alongside the conversation, before this message was saved. */
-  let priorMessages: {
-    id: string;
-    role: AiHistoryMessage["role"];
-    content: string;
-    attachments: Prisma.JsonValue | null;
-  }[] = [];
-  let resumedAssistant: { id: string; content: string; progress: unknown } | null = null;
-  let resumeCodingProgress: CodingTaskProgress | null = null;
-  let resumeAgentCheckpoint: AgentCheckpoint | null = null;
-
-  if (userId && !temporary) {
-    const userMessage = {
-      role: "user" as const,
-      content: input.message,
-      ...(messageAttachments.length ? { attachments: messageAttachments } : {}),
-    };
-
-    if (input.conversationId) {
-      const existing = await db.conversation.findFirst({
-        where: { id: input.conversationId, userId },
-        select: {
-          id: true,
-          title: true,
-          _count: { select: { messages: true } },
-          messages: {
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            // Read the context now: after saving the new message, this is
-            // exactly the history the AI needs. One fewer round-trip than a
-            // separate query afterwards.
-            take: Math.max(modeConfig.historyLimit, 2),
-            select: { id: true, role: true, content: true, attachments: true, generationProgress: true },
-          },
-        },
-      });
-      if (!existing) throw apiErrors.notFound("Conversation not found");
-      conversationId = existing.id;
-      title =
-        existing._count.messages === 0 && existing.title === DEFAULT_TITLE
-          ? makeTitle(input.message)
-          : existing.title;
-
-      const last = existing.messages[0];
-      const previous = existing.messages[1];
-      const canResume =
-        input.retry === true &&
-        last?.role === "assistant" &&
-        last.generationProgress !== null &&
-        previous?.role === "user" &&
-        previous.content === input.message;
-      if (input.codingContinue && (!canResume || !readCodingTaskProgress(last?.generationProgress))) {
-        throw new ApiError(
-          409,
-          "stale_checkpoint",
-          "The coding checkpoint is no longer available. Reload the conversation before retrying.",
-        );
-      }
-      if (input.agentContinue && (!canResume || !readAgentCheckpoint(last?.generationProgress))) {
-        throw new ApiError(
-          409,
-          "stale_checkpoint",
-          "The agent checkpoint is no longer available. Reload the conversation before retrying.",
-        );
-      }
-      if (canResume) {
-        resumedAssistant = { id: last.id, content: last.content, progress: last.generationProgress };
-        resumeCodingProgress = readCodingTaskProgress(last.generationProgress);
-        resumeAgentCheckpoint = readAgentCheckpoint(last.generationProgress);
-        const savedMode = (last.generationProgress as { mode?: unknown } | null)?.mode;
-        if (resumeCodingProgress || savedMode === "coding") answerMode = "coding";
-        priorMessages = existing.messages.slice(2);
-        userMessageId = previous.id;
-      } else {
-        priorMessages = existing.messages;
-        if (input.retry && last?.role === "user" && last.content === input.message) {
-          // Retry: the user's message is already saved — just answer it again.
-          userMessageId = last.id;
-        } else {
-          const [created] = await db.$transaction([
-            db.message.create({ data: { ...userMessage, conversationId }, select: { id: true } }),
-            db.conversation.update({ where: { id: conversationId }, data: { title, updatedAt: new Date() } }),
-          ]);
-          userMessageId = created.id;
-        }
-      }
-    } else {
-      title = makeTitle(input.message);
-      const created = await db.conversation.create({
-        data: { userId, title, messages: { create: userMessage } },
-        select: { id: true, messages: { select: { id: true } } },
-      });
-      conversationId = created.id;
-      userMessageId = created.messages[0]?.id ?? null;
-    }
-  }
+  const priorMessages = persisted?.priorMessages ?? [];
+  const resumedAssistant = persisted?.resumedAssistant ?? null;
+  const resumeCodingProgress = persisted?.resumeCodingProgress ?? null;
+  let resumeAgentCheckpoint = persisted?.resumeAgentCheckpoint ?? null;
+  if (persisted?.resumedCoding) answerMode = "coding";
 
   // A checkpoint owns its repository scope. Re-resolve it against current GitHub
   // grants on every continuation; a browser cannot switch repositories mid-run.
-  if (resumeAgentCheckpoint?.repository) {
-    const checkpointName = resumeAgentCheckpoint.repository.fullName;
-    if (
-      input.githubRepository &&
-      input.githubRepository.fullName.toLowerCase() !== checkpointName.toLowerCase()
-    ) {
-      throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run is bound to a different repository.");
-    }
-    selectedGithubRepository = await resolveGithubRepositorySelection(userId!, checkpointName);
-  } else if (resumeAgentCheckpoint && input.githubRepository) {
-    throw new ApiError(409, "repository_checkpoint_mismatch", "This agent run has no repository selection.");
-  }
-  if (resumeAgentCheckpoint?.repository) {
-    // Checkpoints created before repository workspaces used the shorter default.
-    // Keep their continuation compatible without weakening the new step budget.
-    resumeAgentCheckpoint = {
-      ...resumeAgentCheckpoint,
-      budget: {
-        ...resumeAgentCheckpoint.budget,
-        stepTimeoutMs: Math.max(resumeAgentCheckpoint.budget.stepTimeoutMs, 120_000),
-      },
-    };
-  }
+  const checkpointRepo = await resolveCheckpointRepository({
+    checkpoint: resumeAgentCheckpoint,
+    userId,
+    requestedRepository: input.githubRepository ?? null,
+  });
+  if (checkpointRepo.repository) selectedGithubRepository = checkpointRepo.repository;
+  resumeAgentCheckpoint = checkpointRepo.checkpoint;
   if (
     input.approvedStepId &&
     (!input.agentContinue ||

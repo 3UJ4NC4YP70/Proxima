@@ -6,6 +6,10 @@
 import "server-only";
 import { AiProviderError, getAiProvider, resolveAiSettings } from "@/lib/ai";
 import { openRouterConfigured, OPENROUTER_CODING_MODEL } from "@/lib/ai/providers/openrouter";
+import {
+  geminiVisionConfigured,
+  resolveGeminiVisionSettings,
+} from "@/lib/ai/providers/gemini";
 import { resolveNvidiaSettings } from "@/lib/ai/settings";
 import {
   nvidiaEditingKey,
@@ -222,6 +226,14 @@ export function pictureReaderStatus(env: Record<string, string | undefined> = pr
       name,
       ok: true,
       detail: "NVIDIA_API_KEY is not set, so attached pictures cannot be read until a key is configured.",
+    };
+  }
+  if (geminiVisionConfigured(env)) {
+    const vision = resolveGeminiVisionSettings(env);
+    return {
+      name,
+      ok: true,
+      detail: `Attached pictures are read by ${vision.model} using GEMINI_API_KEY (or GOOGLE_API_KEY), then sent to ${nvidia.model} as text.`,
     };
   }
   if (!nvidia.visionModel) {

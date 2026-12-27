@@ -81,7 +81,7 @@ export type AiErrorCode =
   | "sandbox_failed"
   | "sandbox_not_configured"
   | "aborted"
-  /** NVIDIA's hosted image/video safety screening is down (HTTP 503). */
+  /** The configured vision reader is temporarily unavailable (HTTP 503). */
   | "vision_unavailable";
 
 /** Thrown by providers. `code` decides the friendly message the user sees. */

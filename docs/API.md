@@ -291,6 +291,9 @@ server**, so `/app` will call it as soon as it opens (Phase 4), and your first m
 
 See `docs/AI-PROVIDERS.md` for the NVIDIA + Render setup and the curl test.
 
+For optional **Gemini picture reading without changing the main engine**, see
+`docs/GEMINI-VISION.md`. Set `GEMINI_API_KEY`; do not set `AI_PROVIDER=gemini`.
+
 Put any API key in an environment variable (for example `MY_AI_KEY`) and read it **inside the provider file**.
 It must not start with `NEXT_PUBLIC_`, so it never reaches the browser.
 

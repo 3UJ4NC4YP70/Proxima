@@ -47,6 +47,10 @@ const serverSchema = z.object({
   NVIDIA_ENABLE_THINKING: z.enum(["true", "false"]).optional(),
   NVIDIA_REASONING_BUDGET: z.coerce.number().int().min(128).max(131_072).optional(),
   NVIDIA_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).optional(),
+  // Optional Gemini vision reader; the main AI provider remains unchanged.
+  GEMINI_API_KEY: z.string().optional(),
+  GOOGLE_API_KEY: z.string().optional(),
+  GEMINI_VISION_MODEL: z.string().optional(),
   ALLOWED_ORIGINS: z.string().optional(),
 });
 

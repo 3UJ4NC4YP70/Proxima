@@ -9,6 +9,11 @@ import { createFallbackProvider } from "./providers/chain";
 import { createMockProvider } from "./providers/mock";
 import { createNvidiaProvider, nvidiaConfigured } from "./providers/nvidia";
 import { createOpenRouterProvider, openRouterConfigured } from "./providers/openrouter";
+import {
+  geminiVisionConfigured,
+  resolveGeminiVisionSettings,
+  withGeminiVision,
+} from "./providers/gemini";
 import type { ChatMode } from "./modes";
 import { resolveAiSettings, resolveNvidiaSettings, type NormalizedProviderId } from "./settings";
 import type { AiProvider } from "./types";
@@ -18,6 +23,7 @@ import type { AiProvider } from "./types";
  *
  * AI_PROVIDER selects the provider (nvidia by default, or mock).
  * Coding mode can route through OpenRouter first when configured.
+ * When GEMINI_API_KEY or GOOGLE_API_KEY is set, it is used only to describe pictures.
  *
  * To add another AI service:
  *   1. Copy providers/nvidia.ts to providers/my-ai.ts and adapt it.
@@ -42,6 +48,7 @@ let cached: { key: string; provider: AiProvider } | undefined;
 function cacheKey(mode?: ChatMode): string {
   const settings = resolveAiSettings();
   const nvidia = resolveNvidiaSettings();
+  const geminiVision = resolveGeminiVisionSettings();
   return [
     settings.id,
     mode === "coding" ? "coding" : "other",
@@ -57,6 +64,8 @@ function cacheKey(mode?: ChatMode): string {
     String(openRouterFirstTokenTimeoutMs()),
     // Never put the key itself in a string that could end up in a log.
     nvidiaConfigured() ? "nvidia-key:yes" : "nvidia-key:no",
+    geminiVision.model,
+    geminiVisionConfigured() ? "gemini-vision-key:yes" : "gemini-vision-key:no",
   ].join("|");
 }
 
@@ -80,6 +89,11 @@ export function getAiProvider(mode?: ChatMode): AiProvider {
       fallback: provider,
       primaryTimeoutMs: openRouterFirstTokenTimeoutMs(),
     });
+  }
+
+  // Gemini is a vision reader only; the selected engine still answers text.
+  if (settings.id !== "mock" && geminiVisionConfigured()) {
+    provider = withGeminiVision(provider);
   }
 
   cached = { key, provider };

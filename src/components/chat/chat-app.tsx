@@ -462,6 +462,8 @@ function ChatScreen({
           return false;
         }
         setImageBusy(true);
+        // Bring the optimistic prompt + image skeleton into view right away.
+        setPinSignal((n) => n + 1);
         try {
           const result = await sendChatImage({
             text,
@@ -923,15 +925,8 @@ function ChatScreen({
             />
           )}
 
-          {imageBusy && (
-            <div
-              role="status"
-              className="mx-auto mb-2 flex w-full max-w-2xl items-center gap-2 px-5 text-xs font-semibold text-muted sm:px-6"
-            >
-              <Sparkle weight="fill" className="size-4 text-[var(--accent-text)]" aria-hidden />
-              Creating your image… you can stop without leaving this chat.
-            </div>
-          )}
+          {/* No "creating image" banner here: the prompt + image skeleton
+              already show in the conversation where the picture will land. */}
 
           <Composer
             onSend={send}

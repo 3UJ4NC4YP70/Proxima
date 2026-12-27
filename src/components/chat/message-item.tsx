@@ -14,6 +14,7 @@ import {
   DownloadSimple,
   FileCode,
   FileText,
+  ImageSquare,
   Lightbulb,
   ListChecks,
   Planet,
@@ -181,6 +182,9 @@ function AssistantMessage({
   const pictures = (message.attachments ?? []).filter(
     (file) => file.kind === "image" && file.imageId && file.url,
   );
+  // While Cloudflare is making the picture this turn shows an image-shaped
+  // skeleton where the result is about to land — never "Thinking" text.
+  const pendingImage = message.imagePending;
 
   const downloadZip = async () => {
     if (!generatedFiles.length || zipping) return;
@@ -265,7 +269,9 @@ function AssistantMessage({
           </div>
         )}
 
-        {waiting ? (
+        {pendingImage ? (
+          <ImageGeneratingSkeleton width={pendingImage.width} height={pendingImage.height} />
+        ) : waiting ? (
           <Thinking phase={message.phase} message={message.statusMessage} mode={message.mode} />
         ) : (
           <>
@@ -550,6 +556,59 @@ function MemoryUsed({ memories }: { memories: { id: string; text: string }[] }) 
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * The picture is on its way: a shimmering placeholder with the same shape
+ * and caption bar as the finished figure, so the result swaps in without
+ * the chat jumping. No visible words — screen readers get one calm line.
+ */
+function ImageGeneratingSkeleton({ width, height }: { width: number; height: number }) {
+  const safeWidth = Math.max(1, Math.round(width || 1024));
+  const safeHeight = Math.max(1, Math.round(height || 1024));
+  // Width follows the result's own proportions under the same 32rem height
+  // cap as the finished picture, instead of squashing into a wide banner.
+  const maxWidthRem = Math.min(36, (32 * safeWidth) / safeHeight);
+  return (
+    <figure
+      className="mb-3 overflow-hidden rounded-2xl border border-line bg-surface-hover/45"
+      aria-busy="true"
+      aria-label="Creating your image"
+    >
+      <div className="flex justify-center bg-surface-solid">
+        <div
+          className="skeleton relative flex w-full items-center justify-center overflow-hidden"
+          style={{
+            aspectRatio: `${safeWidth} / ${safeHeight}`,
+            maxWidth: `min(100%, ${maxWidthRem.toFixed(2)}rem)`,
+            maxHeight: "32rem",
+          }}
+        >
+          <div className="relative z-10 flex flex-col items-center gap-3" aria-hidden>
+            <ImageSquare
+              weight="bold"
+              className="size-10 animate-pulse text-subtle motion-reduce:animate-none"
+            />
+            <span className="thinking-dots">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
+        </div>
+      </div>
+      <figcaption
+        className="flex items-center justify-between gap-2 border-t border-line px-3 py-2"
+        aria-hidden
+      >
+        <span className="skeleton h-3 w-36 max-w-[50%] rounded-full" />
+        <span className="skeleton h-9 w-24 shrink-0 rounded-xl" />
+      </figcaption>
+      <span className="sr-only" role="status">
+        Creating your image…
+      </span>
+    </figure>
   );
 }
 

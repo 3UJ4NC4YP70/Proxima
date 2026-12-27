@@ -91,6 +91,25 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
 
+  it("shows an image skeleton instead of Thinking while a picture is being created", () => {
+    const { container } = render(
+      <MessageItem
+        message={msg({
+          status: "streaming",
+          complete: false,
+          imagePending: { width: 1024, height: 768 },
+        })}
+        onRetry={() => {}}
+        canRetry
+      />,
+    );
+    expect(screen.getByLabelText("Creating your image")).toBeInTheDocument();
+    expect(screen.getByText("Creating your image…")).toBeInTheDocument();
+    expect(container.querySelector(".skeleton")).not.toBeNull();
+    expect(screen.queryByText("Thinking", { exact: true })).toBeNull();
+    expect(screen.queryByText(/you can stop without leaving/i)).toBeNull();
+  });
+
   it("collapses the live thinking state as soon as the first answer text arrives", () => {
     render(
       <MessageItem

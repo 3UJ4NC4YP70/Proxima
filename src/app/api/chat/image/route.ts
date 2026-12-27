@@ -12,11 +12,10 @@ import type { AttachmentMeta, ChatMessageDTO } from "@/lib/chat/types";
 import { db } from "@/lib/db";
 import { getImageProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { imageApiError } from "@/lib/image/errors";
-import { ImageDataError, parseImageDataUrl, encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
+import { encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { buildImagePrompt, IMAGE_LIMITS } from "@/lib/image/limits";
 import { signedImageUrl } from "@/lib/image/public-url";
 import { chatImageAttachment, loadChatImages, saveImage } from "@/lib/image/store";
-import { readImageSize } from "@/lib/image/size";
 import type { GeneratedImage } from "@/lib/image/types";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { chatImageRequestSchema } from "@/lib/validation";
@@ -99,60 +98,43 @@ export const POST = withApi(async (request: Request) => {
   const startedAt = Date.now();
   const prompt = buildImagePrompt(input.prompt, input.style);
   let picture: GeneratedImage;
-  let engine: { id: string; label: string; note?: string | null };
   let offline = false;
 
-  if (input.dataUrl) {
-    // Puter.js produced this in the browser. Validate it just like an upload;
-    // a browser can never claim a MIME type or dimensions the bytes don't have.
-    let parsed;
-    try {
-      parsed = parseImageDataUrl(input.dataUrl, { maxBytes: IMAGE_LIMITS.storedBytesMax });
-    } catch (error) {
-      if (error instanceof ImageDataError) throw apiErrors.badRequest(error.message);
-      throw error;
-    }
-    const size = readImageSize(parsed.bytes);
-    if (!size) throw apiErrors.badRequest("We couldn't read that picture. Try another image.");
-    picture = { bytes: parsed.bytes, mime: parsed.mime, ...size };
-    engine = { id: "puter", label: "Puter.js", note: "Created in your browser with Puter.js." };
-  } else {
-    const provider = getImageProvider();
-    const timeout = AbortSignal.timeout(imageTimeoutMs());
-    const signal = AbortSignal.any([request.signal, timeout]);
-    try {
-      if (edit && source) {
-        if (!provider.edit) {
-          throw new ApiError(422, "image_unsupported", "This image engine can't edit pictures.");
-        }
-        const bytes = new Uint8Array(source.bytes);
-        picture = await provider.edit({
-          prompt,
-          width: source.width,
-          height: source.height,
-          image: {
-            bytes,
-            mime: source.mime,
-            dataUrl: toImageDataUrl(source.mime, encodeBase64(bytes)),
-          },
-          strength: input.strength ?? 0.55,
-          sourceUrl: signedImageUrl(source.id, request),
-          signal,
-        });
-      } else {
-        picture = await provider.generate({
-          prompt,
-          width: input.width ?? 1024,
-          height: input.height ?? 1024,
-          signal,
-        });
+  const provider = getImageProvider();
+  const timeout = AbortSignal.timeout(imageTimeoutMs());
+  const signal = AbortSignal.any([request.signal, timeout]);
+  try {
+    if (edit && source) {
+      if (!provider.edit) {
+        throw new ApiError(422, "image_unsupported", "This image engine can't edit pictures.");
       }
-    } catch (error) {
-      throw imageApiError(error);
+      const bytes = new Uint8Array(source.bytes);
+      picture = await provider.edit({
+        prompt,
+        width: source.width,
+        height: source.height,
+        image: {
+          bytes,
+          mime: source.mime,
+          dataUrl: toImageDataUrl(source.mime, encodeBase64(bytes)),
+        },
+        strength: input.strength ?? 0.55,
+        sourceUrl: signedImageUrl(source.id, request),
+        signal,
+      });
+    } else {
+      picture = await provider.generate({
+        prompt,
+        width: input.width ?? 1024,
+        height: input.height ?? 1024,
+        signal,
+      });
     }
-    engine = imageEngineInfo(provider);
-    offline = picture.mime === "image/svg+xml";
+  } catch (error) {
+    throw imageApiError(error);
   }
+  const engine = imageEngineInfo(provider);
+  offline = picture.mime === "image/svg+xml";
 
   const image = await saveImage({
     userId,

@@ -28,15 +28,9 @@ account keeps its newest 120 pictures.
 
 ## The server image engine: Cloudflare Workers AI
 
-Proxima first tries **Puter.js in the browser** for chat and Studio create/edit
-requests. Puter may ask for its own sign-in or credits; Proxima does not add a
-Puter API key to the app. When Puter is unavailable or the request fails, the
-server engine below makes the request instead.
-
-Puter can return either a data URI or a temporary hosted URL. Proxima reads the
-bytes, shrinks the result, and saves it to the same private Postgres gallery as
-server-generated pictures. It does not leave a temporary hosted URL in chat.
-Saved image turns require a normal (not Temporary) chat.
+Chat and Studio create/edit requests are always made by the server engine
+below — there is no browser-side generation. Saved image turns require a
+normal (not Temporary) chat.
 
 Server-side creation and editing always use **Cloudflare Workers AI** with
 [`@cf/black-forest-labs/flux-2-klein-4b`](https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/).

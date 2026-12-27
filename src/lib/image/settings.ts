@@ -99,8 +99,19 @@ export const openRouterImageKey = (env: Record<string, string | undefined> = pro
   (env.OPENROUTER_API_KEY ?? "").trim();
 export const openRouterImageConfigured = (env: Record<string, string | undefined> = process.env) =>
   Boolean(openRouterImageKey(env));
+export const DEFAULT_OPENROUTER_IMAGE_MODEL = "black-forest-labs/flux-3-image-klein";
+export const DEFAULT_OPENROUTER_IMAGE_EDIT_MODEL = "google/gemini-nano-banana-3";
+
+/** OpenRouter SDK image generation model. Override with OPENROUTER_IMAGE_MODEL. */
 export const openRouterImageModel = (env: Record<string, string | undefined> = process.env) =>
-  (env.OPENROUTER_IMAGE_MODEL ?? "").trim() || "google/gemini-nano-banana-3";
+  (env.OPENROUTER_IMAGE_MODEL ?? "").trim() || DEFAULT_OPENROUTER_IMAGE_MODEL;
+
+/** Keep the existing edit model independent from the text-to-image model. */
+export const openRouterImageEditModel = (env: Record<string, string | undefined> = process.env) =>
+  (env.OPENROUTER_IMAGE_EDIT_MODEL ?? "").trim() ||
+  // Preserve the old single-model setting for existing deployments.
+  (env.OPENROUTER_IMAGE_MODEL ?? "").trim() ||
+  DEFAULT_OPENROUTER_IMAGE_EDIT_MODEL;
 
 /**
  * Key for FLUX.1 dev (creating). Kept separate from `NVIDIA_API_KEY`: the

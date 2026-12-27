@@ -65,7 +65,15 @@ shell in `android/`.
    Chat route emits `chat.request` (requestId, mode, durationMs, aborted)
    per streamed request and `chat.history_trimmed` on context trims;
    provider fallback events migrated from `console.warn` strings.
-4. **Memory near-duplicates (Phase 5).** `relevantMemories` could return
+4. **Route decomposition — increment 2 (Phase 2).** Extracted three more
+   self-contained sections from the chat handler into tested runtime
+   modules: `runtime/intent-router.ts` (mode/intent derivation +
+   continuation-shape guards), `selectContextImageIds` in
+   `context-builder.ts` (most-recent image turn selection), and
+   `runtime/error-detail.ts` (bounded, credential-scrubbed provider
+   error detail + which codes may expose it). Behaviour-identical;
+   the handler keeps only orchestration + DB/SSE plumbing.
+5. **Memory near-duplicates (Phase 5).** `relevantMemories` could return
    the same fact twice (rows learned under different keys), wasting prompt
    slots. Retrieval now dedupes by normalized text before slicing, and
    backfills with the next distinct memory. Consent checks, expiry filter
@@ -97,8 +105,8 @@ shell in `android/`.
    into `lib/chat/runtime/*` one section at a time, each behind the
    existing SSE contract tests. Context-builder was step one.
 2. **Intent-aware model routing (Phase 3):** today routing is mode-based
-   plus multi-file escalation. A classifier (code/vision/current-info)
-   belongs in `model-router.ts` once route extraction lands.
+   plus multi-file escalation (`intent-router.ts`). A classifier
+   (code/vision/current-info) belongs in `model-router.ts` next.
 3. **Summarised long-term context (Phase 4, continued):** rolling summary
    of trimmed turns instead of dropping them, stored per conversation.
 4. **Memory consolidation (Phase 5, continued):** periodic merge of

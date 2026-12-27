@@ -4,7 +4,12 @@
   ||  Sujan Shrestha.         ||
 */
 import { describe, expect, it } from "vitest";
-import { estimateTokens, fitHistoryToBudget, historyBudgetForMode } from "./context-builder";
+import {
+  estimateTokens,
+  fitHistoryToBudget,
+  historyBudgetForMode,
+  selectContextImageIds,
+} from "./context-builder";
 
 const turn = (content: string) => ({ role: "user" as const, content });
 
@@ -53,5 +58,81 @@ describe("historyBudgetForMode", () => {
   it("gives fast mode a smaller history budget than the reasoning modes", () => {
     expect(historyBudgetForMode("fast")).toBeLessThan(historyBudgetForMode("thinking"));
     expect(historyBudgetForMode("coding")).toBe(historyBudgetForMode("thinking"));
+  });
+});
+
+describe("selectContextImageIds", () => {
+  const base = {
+    userId: "u1",
+    hasNewImages: false,
+    conversationId: "c1",
+    temporary: false,
+    priorMessages: [] as never[],
+    userMessageId: "m-current",
+    history: undefined,
+    historyLimit: 20,
+    perMessageLimit: 4,
+  };
+  const img = (id: string, extra: object = {}) => ({ kind: "image", imageId: id, ...extra });
+
+  it("returns [] for guests and when new images are attached", () => {
+    expect(selectContextImageIds({ ...base, userId: null })).toEqual([]);
+    expect(selectContextImageIds({ ...base, hasNewImages: true })).toEqual([]);
+  });
+
+  it("finds the newest earlier image turn in a saved conversation, skipping the current turn", () => {
+    const prior = [
+      { id: "m-current", role: "user", attachments: [img("current")] },
+      { id: "m2", role: "assistant", attachments: null },
+      { id: "m3", role: "user", attachments: [img("shot-1"), { kind: "file", name: "x.pdf" }] },
+      { id: "m4", role: "user", attachments: [img("older")] },
+    ];
+    expect(selectContextImageIds({ ...base, priorMessages: prior })).toEqual(["shot-1"]);
+  });
+
+  it("caps ids at the per-message limit and ignores malformed attachments", () => {
+    const prior = [
+      {
+        id: "m2",
+        role: "user",
+        attachments: [img("1"), img("2"), img("3"), img("4"), img("5"), null, "junk", { kind: "image" }],
+      },
+    ];
+    expect(selectContextImageIds({ ...base, priorMessages: prior })).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("uses the browser history window for temporary chats", () => {
+    const history = [
+      { role: "user", images: [{ id: "old" }] },
+      { role: "assistant" },
+      { role: "user", images: [{ id: "recent" }] },
+    ];
+    expect(
+      selectContextImageIds({ ...base, conversationId: null, temporary: true, history }),
+    ).toEqual(["recent"]);
+    // Outside the historyLimit window the turn is invisible.
+    expect(
+      selectContextImageIds({
+        ...base,
+        conversationId: null,
+        temporary: true,
+        history,
+        historyLimit: 2,
+      }),
+    ).toEqual(["recent"]);
+    expect(
+      selectContextImageIds({
+        ...base,
+        conversationId: null,
+        temporary: true,
+        history: [{ role: "user", images: [{ id: "old" }] }, { role: "assistant" }],
+        historyLimit: 1,
+      }),
+    ).toEqual([]);
+  });
+
+  it("returns [] when no earlier turn carries images", () => {
+    const prior = [{ id: "m2", role: "user", attachments: [{ kind: "file", name: "a.txt" }] }];
+    expect(selectContextImageIds({ ...base, priorMessages: prior })).toEqual([]);
   });
 });

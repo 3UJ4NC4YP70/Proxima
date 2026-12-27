@@ -70,3 +70,63 @@ export function fitHistoryToBudget<T extends Pick<AiHistoryMessage, "content">>(
   kept.reverse();
   return kept;
 }
+
+/** Minimal structural view of a prior turn for image-context selection. */
+export type PriorTurnForImages = {
+  id: string;
+  role: string;
+  attachments: unknown;
+};
+
+/** Minimal structural view of a browser-supplied history turn. */
+export type BrowserTurnForImages = {
+  role: string;
+  images?: readonly { id: string }[] | null;
+};
+
+/**
+ * Picks the image ids from the most recent earlier image-bearing user
+ * turn, extracted from the chat route. Saved chats are read from the
+ * database rows only (newest-first, skipping the turn being answered);
+ * temporary chats use the browser history window. New attachments on
+ * the current message always win, and guests never resolve images.
+ */
+export function selectContextImageIds(opts: {
+  userId: string | null;
+  hasNewImages: boolean;
+  conversationId: string | null;
+  temporary: boolean;
+  priorMessages: readonly PriorTurnForImages[];
+  userMessageId: string | null;
+  history: readonly BrowserTurnForImages[] | null | undefined;
+  historyLimit: number;
+  perMessageLimit: number;
+}): string[] {
+  if (!opts.userId || opts.hasNewImages) return [];
+
+  if (opts.conversationId && !opts.temporary) {
+    for (const turn of opts.priorMessages) {
+      if (turn.role !== "user" || turn.id === opts.userMessageId || !Array.isArray(turn.attachments)) {
+        continue;
+      }
+      const ids = turn.attachments
+        .flatMap((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+          return item.kind === "image" && typeof item.imageId === "string" ? [item.imageId] : [];
+        })
+        .slice(0, opts.perMessageLimit);
+      if (ids.length) return ids;
+    }
+    return [];
+  }
+
+  if (opts.temporary) {
+    const lastWithImages = opts.history
+      ?.slice(-opts.historyLimit)
+      .reverse()
+      .find((turn) => turn.role === "user" && turn.images?.length);
+    return lastWithImages?.images?.map((image) => image.id) ?? [];
+  }
+
+  return [];
+}

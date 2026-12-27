@@ -28,7 +28,7 @@ type Recognition = {
 };
 type RecognitionCtor = new () => Recognition;
 
-export function getCtor(): RecognitionCtor | null {
+function getCtor(): RecognitionCtor | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as {
     SpeechRecognition?: RecognitionCtor;

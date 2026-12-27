@@ -1,0 +1,119 @@
+# Proxima — Internal Architecture Audit & Upgrade Log
+
+Baseline audit for the internal intelligence/performance upgrade. UI/UX is
+frozen by policy: nothing in this programme may change pages, chat
+interface, layout, colours, typography or animations. Everything below is
+server/runtime-internal.
+
+## Dependency map (server request path)
+
+```
+POST /api/chat (src/app/api/chat/route.ts, ~1,360 lines)
+ ├─ auth           lib/auth/api → getApiUserId
+ ├─ validation     lib/validation (chatRequestSchema), lib/api/http (withApi, readJson)
+ ├─ origin/rate    lib/api/security, lib/rate-limit (DB-backed fixed window)
+ ├─ skills         lib/skills/runtime → resolveSelectedSkills
+ ├─ images         lib/image/store → loadChatImages (owner-scoped)
+ ├─ persistence    lib/db (Prisma) — conversation + message + generationProgress
+ ├─ context        DB last-N turns / guest history → runtime/context-builder (budget)
+ ├─ memory         lib/memory/store → relevantMemories / rememberMessage
+ ├─ system prompt  lib/ai/prompt + lib/identity + memory + skills + lib/ai/mode-prompts
+ ├─ provider       lib/ai/index → getAiProvider(mode)
+ │    └─ providers/chain (primary→fallback, TTFT deadline, circuit breaker)
+ │         ├─ providers/nvidia.ts (790 lines)
+ │         ├─ providers/gemini.ts / openrouter.ts / mock.ts
+ │         └─ reply.ts (stream passthrough or complete→typeOut)
+ ├─ agent/coding   lib/ai/agent/*, lib/ai/coding-task (checkpointed, resumable)
+ ├─ sandbox bridge lib/sandbox/chat-command-bridge, lib/cloud/sandbox/*, lib/execution/*
+ └─ SSE out        lib/api/sse (createSseStream; cancel→onCancel, heartbeat ping)
+        client: lib/chat/client/stream-chat + sse.ts → use-chat → chat-app
+```
+
+Supporting subsystems: `lib/connectors/github.ts` (repository selection +
+agent contract), `lib/image/*` (Cloudflare-only generation, DB byte
+storage), `lib/speech/*` (edge/pollinations/openai TTS behind
+`/api/speech`), `lib/workspaces/*` + `lib/execution/*` (agent workspaces),
+`lib/admin/*` (dashboard + key-gated read-only page), Capacitor Android
+shell in `android/`.
+
+## Oversized files (audit snapshot)
+
+| File | Lines | Note |
+| --- | --- | --- |
+| `src/app/api/chat/route.ts` | 1,358 | Single POST handler; extraction candidate (see Roadmap) |
+| `src/components/sandbox/sandbox-workspace.tsx` | 1,096 | UI — frozen by policy |
+| `src/components/chat/chat-app.tsx` | 1,040 | UI — frozen |
+| `src/lib/ai/providers/nvidia.ts` | 790 | Provider internals; working, tested |
+| `src/lib/ai/coding-task.ts` | 499 | Checkpointed coding runs |
+| `src/lib/ai/agent/tools.ts` | 481 | Tool registry |
+
+## Findings implemented in this upgrade
+
+1. **Context overflow risk (Phase 4).** History was bounded by turn count
+   only (≤20). Twenty long coding replies can exceed provider context
+   windows and fail opaquely. Added `src/lib/chat/runtime/context-builder.ts`:
+   token estimation (~4 chars/token) + per-mode budgets (28k for
+   thinking/analyze/coding; 10k fast), trimming oldest-first, always keeping the newest
+   turn whole. Typical histories are untouched. Unit-tested.
+2. **No provider circuit breaker (Phase 6).** A down primary cost every
+   request the full 45s first-token deadline before fallback. `chain.ts`
+   now opens a circuit after 3 consecutive pre-answer failures for 60s
+   (half-open probe, instant reopen on failure, user aborts never counted,
+   success resets). Clock injectable; 4 new tests.
+3. **Blurred logs (Phase 15 seed).** New `src/lib/observability/log.ts`:
+   single-line JSON {ts, level, event, …fields} with secret-key redaction.
+   Chat route emits `chat.request` (requestId, mode, durationMs, aborted)
+   per streamed request and `chat.history_trimmed` on context trims;
+   provider fallback events migrated from `console.warn` strings.
+4. **Memory near-duplicates (Phase 5).** `relevantMemories` could return
+   the same fact twice (rows learned under different keys), wasting prompt
+   slots. Retrieval now dedupes by normalized text before slicing, and
+   backfills with the next distinct memory. Consent checks, expiry filter
+   and user scoping unchanged. DB-mocked tests added.
+
+## Already sound (verified during audit — no change needed)
+
+- **Streaming (Phase 7):** client disconnect propagates
+  (`request.signal` → `clientGone` abort), heartbeat interval cleared in
+  `finally`, SSE `cancel` wired to abort, interrupted replies persist
+  resumable progress instead of false completion.
+- **Provider fallback semantics:** pre-token-only fallback (never mixes
+  two models mid-answer), first-token deadline cleared on first delta so
+  long healthy streams aren't cut.
+- **Memory write path:** deterministic extraction, `(userId, key)` unique
+  index + `skipDuplicates`, expired rows pruned on write, server-side
+  consent gate.
+- **Agent checkpoints:** coding/agent continuations re-validate scope and
+  approval ownership server-side on every resume; stale approvals 409.
+- **Images:** single Cloudflare provider, owner-scoped DB storage,
+  size/MIME limits in `lib/image/limits.ts`.
+- **Voice:** `/api/speech` rate-limited per identity, provider chain with
+  device fallback on the client, blob cache bounded in `use-voice-output`.
+
+## Roadmap (deferred, in priority order)
+
+1. **Route decomposition (Phase 2, continued):** extract the POST handler's
+   remaining sections (persistence, agent/coding branches, stream runner)
+   into `lib/chat/runtime/*` one section at a time, each behind the
+   existing SSE contract tests. Context-builder was step one.
+2. **Intent-aware model routing (Phase 3):** today routing is mode-based
+   plus multi-file escalation. A classifier (code/vision/current-info)
+   belongs in `model-router.ts` once route extraction lands.
+3. **Summarised long-term context (Phase 4, continued):** rolling summary
+   of trimmed turns instead of dropping them, stored per conversation.
+4. **Memory consolidation (Phase 5, continued):** periodic merge of
+   near-duplicates at write time (retrieval dedupe is the cheap 80%).
+5. **Provider health metrics (Phases 6/15):** failure counters surfaced
+   via `/api/status` (admin-gated), TTFT percentiles from `chat.request`
+   logs.
+6. **Repository intelligence (Phase 9):** symbol-aware retrieval ranking
+   exists via contract tools; incremental indexing is the next step when
+   repository sizes demand it.
+7. **Android (Phase 18):** lifecycle/network audit requires a device
+   build to verify — not attempted blind.
+
+## Compatibility
+
+No endpoint, payload, schema or UI changes. SSE event shapes unchanged.
+No migrations. No new environment variables. `createFallbackProvider`
+options are additive with safe defaults; existing call sites unchanged.

@@ -33,12 +33,11 @@ backup and does not contain existing chats, accounts, uploaded images or secrets
 - Create/import the new GitHub repository into a Vercel project. Configure its
   environment variables separately: the archive does not contain them. See
   `.env.example` and [DEPLOY.md](DEPLOY.md). For the default Cloudflare image
-  engine, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` on the server;
-  use a token with Workers AI permission and keep `IMAGE_PROVIDER=cloudflare`
-  (or `auto`) to select it. `CLOUDFLARE_IMAGE_MODEL` defaults to
-  `@cf/black-forest-labs/flux-2-klein-4b`. Pollinations remains available as a
-  fallback or explicit provider; its `POLLINATIONS_API_KEY` must be the secret
-  `sk_` key. Do not paste keys into Git.
+  engine is Cloudflare Workers AI: set `CLOUDFLARE_ACCOUNT_ID` and
+  `CLOUDFLARE_API_TOKEN` on the server and use a token with Workers AI
+  permission. The model (`@cf/black-forest-labs/flux-2-klein-4b`) is fixed in
+  code; there is no provider or model setting to configure. Do not paste keys
+  into Git.
 - To retain existing data, point the deployment at the existing database only
   after backing it up and confirming access. To start with an empty database,
   configure a new one. Deploy migrations using the documented deployment setup;

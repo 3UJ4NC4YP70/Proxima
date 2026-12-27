@@ -54,8 +54,8 @@ personal, non-commercial projects; switch to Pro if you start making money from 
    | `AI_PROVIDER`        | `nvidia` (the engine; Render stays as automatic fallback)            |
    | `NVIDIA_API_KEY`     | your key from https://build.nvidia.com (server only)                 |
    | `NVIDIA_FAST_MODEL`  | optional: compact text model for Fast mode (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b`) |
-   | `IMAGE_GENERATION`   | FLUX.1 dev key for creating pictures (server only)                   |
-   | `IMAGE_EDITING`      | FLUX.1 Kontext key for editing pictures (server only)                |
+   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id for pictures (server only)                |
+   | `CLOUDFLARE_API_TOKEN`  | Workers AI token for pictures (server only)                       |
 
    New secret for production (run in your project folder):
 

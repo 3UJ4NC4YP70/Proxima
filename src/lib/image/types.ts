@@ -20,11 +20,9 @@ export type ImageDTO = {
 };
 
 /**
- * The contract every image engine follows.
- *
- * To add another service: copy a file in ./providers, export a factory that
- * returns an `ImageProvider`, register it in ./index.ts and set
- * IMAGE_PROVIDER=<id>. Nothing else in the app changes.
+ * The contract the image engine follows. There is one server engine
+ * (Cloudflare Workers AI in ./providers/cloudflare.ts); it is selected in
+ * ./index.ts and needs no configuration beyond its credentials.
  */
 export type ImageGenerationRequest = {
   prompt: string;
@@ -70,8 +68,6 @@ export class ImageProviderError extends Error {
     message: string,
     public readonly code: ImageErrorCode,
     public readonly status?: number,
-    /** Sanitized per-engine outcomes, e.g. "cosmos: HTTP 404; pollinations: HTTP 401". */
-    public readonly failures?: string,
   ) {
     super(message);
     this.name = "ImageProviderError";
@@ -79,7 +75,7 @@ export class ImageProviderError extends Error {
 }
 
 export interface ImageProvider {
-  /** Short id used in IMAGE_PROVIDER, e.g. "openai". */
+  /** Short id, e.g. "cloudflare". */
   readonly id: string;
   /** Human-friendly name for logs and the studio footer. */
   readonly label: string;

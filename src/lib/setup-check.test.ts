@@ -19,6 +19,9 @@ const GOOD = {
   DATABASE_URL: "postgresql://u:p@ep-x-pooler.neon.tech/db",
   // The AI engine check only talks to the network once a key is configured.
   NVIDIA_API_KEY: "nvapi-test-key",
+  // The image studio is Cloudflare-only; a fully configured deployment has these.
+  CLOUDFLARE_ACCOUNT_ID: "test-account",
+  CLOUDFLARE_API_TOKEN: "test-token",
 };
 
 /**
@@ -183,43 +186,22 @@ describe("pictureReaderStatus", () => {
 });
 
 describe("imageEngineStatus", () => {
-  it("names both models without printing either key", () => {
+  it("reports the fixed Cloudflare model without printing either credential", () => {
     const check = imageEngineStatus({
-      IMAGE_GENERATION: "gen-secret-value",
-      IMAGE_EDITING: "edit-secret-value",
-    });
-    expect(check.ok).toBe(true);
-    expect(check.detail).toContain("black-forest-labs/flux.1-dev");
-    expect(check.detail).toContain("black-forest-labs/flux.1-kontext-dev");
-    expect(check.detail).not.toContain("gen-secret-value");
-    expect(check.detail).not.toContain("edit-secret-value");
-  });
-
-  it("explains how to enable the studio when automatic mode is offline", () => {
-    const check = imageEngineStatus({ IMAGE_PROVIDER: "auto" });
-    expect(check.ok).toBe(true);
-    expect(check.detail).toContain("IMAGE_GENERATION");
-    expect(check.detail).toContain("IMAGE_EDITING");
-  });
-
-  it("reports Cloudflare credentials and model without exposing either value", () => {
-    const configured = imageEngineStatus({
-      IMAGE_PROVIDER: "cloudflare",
       CLOUDFLARE_ACCOUNT_ID: "account-secret-value",
       CLOUDFLARE_API_TOKEN: "token-secret-value",
     });
-    expect(configured.detail).toContain("@cf/black-forest-labs/flux-2-klein-4b");
-    expect(configured.detail).not.toContain("account-secret-value");
-    expect(configured.detail).not.toContain("token-secret-value");
-
-    const missing = imageEngineStatus({});
-    expect(missing.detail).toContain("CLOUDFLARE_ACCOUNT_ID");
-    expect(missing.detail).toContain("CLOUDFLARE_API_TOKEN");
+    expect(check.ok).toBe(true);
+    expect(check.detail).toContain("@cf/black-forest-labs/flux-2-klein-4b");
+    expect(check.detail).not.toContain("account-secret-value");
+    expect(check.detail).not.toContain("token-secret-value");
   });
 
-  it("reuses the generation key for editing when IMAGE_EDITING is empty", () => {
-    const check = imageEngineStatus({ IMAGE_GENERATION: "gen" });
-    expect(check.detail).toContain("black-forest-labs/flux.1-kontext-dev");
+  it("explains the two settings to set when Cloudflare is not configured", () => {
+    const check = imageEngineStatus({});
+    expect(check.ok).toBe(false);
+    expect(check.detail).toContain("CLOUDFLARE_ACCOUNT_ID");
+    expect(check.detail).toContain("CLOUDFLARE_API_TOKEN");
   });
 });
 

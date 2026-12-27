@@ -7,7 +7,7 @@ import { z } from "zod";
 import { json, readJson, withApi, apiErrors } from "@/lib/api/http";
 import { assertSameOrigin } from "@/lib/api/security";
 import { requireApiUserId } from "@/lib/auth/api";
-import { getImageProvider, imageEngineInfo, imageTimeoutMs, resolveImageSettings } from "@/lib/image";
+import { getImageProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { ImageProviderError } from "@/lib/image/types";
 import { imageApiError } from "@/lib/image/errors";
@@ -72,17 +72,6 @@ export const POST = withApi(async (request: Request, ctx: Ctx) => {
     });
   } catch (error) {
     throw imageApiError(error);
-  }
-
-  // An "edit" that comes back as the offline preview isn't an edit: the card
-  // just restates the prompt. Say so, instead of storing something misleading.
-  if (picture.mime === "image/svg+xml" && resolveImageSettings().id !== "mock") {
-    throw imageApiError(
-      new ImageProviderError(
-        "No AI engine could change the picture (only the offline preview answered)",
-        "unsupported",
-      ),
-    );
   }
 
   const image = await saveImage({

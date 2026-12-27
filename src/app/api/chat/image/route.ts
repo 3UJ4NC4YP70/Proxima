@@ -10,14 +10,14 @@ import { requireApiUserId } from "@/lib/auth/api";
 import { attachmentMeta, DEFAULT_TITLE, makeTitle } from "@/lib/chat/compose";
 import type { AttachmentMeta, ChatMessageDTO } from "@/lib/chat/types";
 import { db } from "@/lib/db";
-import { getImageProvider, imageEngineInfo, imageTimeoutMs, resolveImageSettings } from "@/lib/image";
+import { getImageProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { imageApiError } from "@/lib/image/errors";
 import { ImageDataError, parseImageDataUrl, encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { buildImagePrompt, IMAGE_LIMITS } from "@/lib/image/limits";
 import { signedImageUrl } from "@/lib/image/public-url";
 import { chatImageAttachment, loadChatImages, saveImage } from "@/lib/image/store";
 import { readImageSize } from "@/lib/image/size";
-import { ImageProviderError, type GeneratedImage } from "@/lib/image/types";
+import type { GeneratedImage } from "@/lib/image/types";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { chatImageRequestSchema } from "@/lib/validation";
 
@@ -152,14 +152,6 @@ export const POST = withApi(async (request: Request) => {
     }
     engine = imageEngineInfo(provider);
     offline = picture.mime === "image/svg+xml";
-    if (edit && offline && resolveImageSettings().id !== "mock") {
-      throw imageApiError(
-        new ImageProviderError(
-          "No AI engine could change the picture (only the offline preview answered)",
-          "unsupported",
-        ),
-      );
-    }
   }
 
   const image = await saveImage({
@@ -185,7 +177,7 @@ export const POST = withApi(async (request: Request) => {
   const assistantMessage = {
     role: "assistant" as const,
     content: offline
-      ? "I saved an offline preview. Configure a live image engine for a generated result."
+      ? "I saved an offline preview. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server for generated results."
       : edit
         ? "I edited your image."
         : "I created an image for you.",

@@ -14,13 +14,6 @@ import { resolveNvidiaSettings } from "@/lib/ai/settings";
 import {
   cloudflareImageConfigured,
   cloudflareImageModel,
-  nvidiaEditingKey,
-  nvidiaGenerationKey,
-  nvidiaImageEditModel,
-  nvidiaImageModel,
-  openaiImageConfigured,
-  openaiImageModel,
-  resolveImageSettings,
 } from "@/lib/image/settings";
 import { db } from "@/lib/db";
 
@@ -154,73 +147,24 @@ export function codingEngineStatus(env: Record<string, string | undefined> = pro
 }
 
 /**
- * Reports the image studio's create/edit models without a network call. Keys
- * are only named ("set"/"missing"), never printed.
+ * Reports the image studio's engine without a network call. Pictures always
+ * use Cloudflare Workers AI (the model is fixed in code); this only checks
+ * whether its two settings are present. Values are never printed.
  */
 export function imageEngineStatus(env: Record<string, string | undefined> = process.env): SetupCheck {
   const name = "Image studio";
-  const choice = resolveImageSettings(env);
-  const generation = Boolean(nvidiaGenerationKey(env));
-  const editing = Boolean(nvidiaEditingKey(env));
-  const openai = openaiImageConfigured(env);
-  const cloudflare = cloudflareImageConfigured(env);
-  const cloudflareModel = cloudflareImageModel(env);
-  const nvidia = `Using ${nvidiaImageModel(env)} to create`;
-  const nvidiaEdit = editing ? `and ${nvidiaImageEditModel(env)} to edit` : "only; set IMAGE_EDITING to edit";
-
-  if (choice.id === "mock") {
-    return { name, ok: true, detail: "Offline preview (IMAGE_PROVIDER=mock)." };
-  }
-  if (choice.id === "cloudflare") {
-    return {
-      name,
-      ok: true,
-      detail: cloudflare
-        ? `Using Cloudflare Workers AI ${cloudflareModel} for create and edit. Key and quota not verified.`
-        : "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to enable Cloudflare images.",
-    };
-  }
-  if (choice.id === "auto" && cloudflare) {
-    return {
-      name,
-      ok: true,
-      detail: `Cloudflare Workers AI ${cloudflareModel} is first in the image fallback chain. Key and quota not verified.`,
-    };
-  }
-  if (choice.id === "openai") {
-    return {
-      name,
-      ok: true,
-      detail: openai
-        ? `Using OpenAI ${openaiImageModel(env)} for create and edit.`
-        : "OPENAI_API_KEY is not set; set it to enable images.",
-    };
-  }
-  if (choice.id === "nvidia") {
-    return {
-      name,
-      ok: true,
-      detail: generation
-        ? `${nvidia} ${nvidiaEdit}.`
-        : editing
-          ? `Using ${nvidiaImageEditModel(env)} to edit; set IMAGE_GENERATION to create.`
-          : "Set IMAGE_GENERATION and IMAGE_EDITING to enable NVIDIA images.",
-    };
-  }
-  if (generation) return { name, ok: true, detail: `${nvidia} ${nvidiaEdit}.` };
-  if (editing)
-    return {
-      name,
-      ok: true,
-      detail: `Using ${nvidiaImageEditModel(env)} to edit; set IMAGE_GENERATION to create.`,
-    };
-  if (openai) return { name, ok: true, detail: `Using OpenAI ${openaiImageModel(env)} for create and edit.` };
-  return {
-    name,
-    ok: true,
-    detail:
-      "Offline preview. Set IMAGE_GENERATION (FLUX.1 dev) and IMAGE_EDITING (FLUX.1 Kontext) on Vercel, then Redeploy.",
-  };
+  return cloudflareImageConfigured(env)
+    ? {
+        name,
+        ok: true,
+        detail: `Using Cloudflare Workers AI ${cloudflareImageModel()} for create and edit. Key and quota not verified.`,
+      }
+    : {
+        name,
+        ok: false,
+        detail:
+          "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on Vercel, then Redeploy. There is no other image engine.",
+      };
 }
 
 /**

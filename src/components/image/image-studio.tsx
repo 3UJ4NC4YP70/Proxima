@@ -11,7 +11,6 @@ import {
   DownloadSimple,
   ImageSquare,
   PencilSimple,
-  Play,
   Sparkle,
   Trash,
   UploadSimple,
@@ -33,7 +32,7 @@ import {
 } from "@/lib/image/limits";
 import type { ImageDTO } from "@/lib/image/types";
 
-type Mode = "create" | "edit" | "video";
+type Mode = "create" | "edit";
 type Notify = (message: string, kind?: "info" | "success" | "error") => void;
 
 const EXAMPLES = [
@@ -171,9 +170,7 @@ export function StudioWorkspace({
     setError(null);
     try {
       let response: ImageResult;
-      if (kind === "video") {
-        response = await api.generateVideo({ prompt: prompt.trim() });
-      } else {
+      {
         const imagePrompt = buildImagePrompt(prompt.trim(), kind === "create" ? style : undefined);
         let browserImage: PuterImageResult | null = null;
 
@@ -235,7 +232,7 @@ export function StudioWorkspace({
       setEngine({ label: response.engine.label, offline: response.offline, note: response.engine.note });
       setEngineNote(response.engine.note ?? null);
       notify(
-        kind === "video" ? "Video ready." : kind === "create" ? "Picture created." : "Picture edited.",
+        kind === "create" ? "Picture created." : "Picture edited.",
         "success",
       );
     } catch (caught) {
@@ -285,8 +282,8 @@ export function StudioWorkspace({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Create / Edit / Video */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
+      {/* Create / Edit */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
         {(
           [
             { id: "create", label: "Create", icon: <Sparkle weight="fill" className="size-4" aria-hidden /> },
@@ -294,11 +291,6 @@ export function StudioWorkspace({
               id: "edit",
               label: "Edit",
               icon: <PencilSimple weight="bold" className="size-4" aria-hidden />,
-            },
-            {
-              id: "video",
-              label: "Video",
-              icon: <Play weight="fill" className="size-4" aria-hidden />,
             },
           ] as const
         ).map((tab) => (
@@ -371,11 +363,7 @@ export function StudioWorkspace({
           htmlFor={promptId}
           className="text-[11px] font-semibold text-subtle"
         >
-          {mode === "create"
-            ? "Describe the picture"
-            : mode === "video"
-              ? "Describe the video"
-              : "Describe the change"}
+          {mode === "create" ? "Describe the picture" : "Describe the change"}
         </label>
         <textarea
           id={promptId}
@@ -386,9 +374,7 @@ export function StudioWorkspace({
           placeholder={
             mode === "create"
               ? "A lighthouse at dusk, long exposure, warm light…"
-              : mode === "video"
-                ? "A paper boat drifting across a moonlit sea, slow camera pan…"
-                : "Make the sky stormy and add rain…"
+              : "Make the sky stormy and add rain…"
           }
           className="w-full resize-none rounded-2xl border border-line-strong bg-surface-solid px-4 py-3 text-sm leading-relaxed font-medium placeholder:text-subtle focus:border-fg focus:outline-none"
         />
@@ -496,9 +482,7 @@ export function StudioWorkspace({
             ? "Working…"
             : mode === "create"
               ? "Generate picture"
-              : mode === "video"
-                ? "Generate video"
-                : "Apply change"}
+              : "Apply change"}
         </Button>
         {result && onUseInChat && !result.mime.startsWith("video/") && (
           <Button
@@ -516,11 +500,9 @@ export function StudioWorkspace({
 
       <p aria-live="polite" className="min-h-5 text-xs font-semibold text-subtle">
         {busy
-          ? mode === "video"
-            ? "Rendering video… this can take a few minutes."
-            : mode === "create"
-              ? "Painting… this can take up to a minute."
-              : "Editing… this can take up to a minute."
+          ? mode === "create"
+            ? "Painting… this can take up to a minute."
+            : "Editing… this can take up to a minute."
           : ""}
       </p>
 

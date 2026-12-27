@@ -59,6 +59,7 @@ const ALIASES: Record<string, string> = {
   py3: "python",
   sh: "bash",
   shell: "bash",
+  shellsession: "bash",
   zsh: "bash",
   console: "bash",
   terminal: "bash",

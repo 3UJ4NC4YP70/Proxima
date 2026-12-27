@@ -72,6 +72,26 @@ function shellCwd(cwd: string): string {
   return cwd || "/workspace";
 }
 
+/**
+ * Renders a stored prompt (`proxima@sandbox:~/src$`) in the terminal's calm
+ * three-tone style: sage user@host, slate path, dim glyph — same as the
+ * live prompt bar below.
+ */
+function ShellPromptLabel({ prompt }: { prompt: string }) {
+  const match = prompt.match(/^([^:]+)(:.*)?([$#])$/);
+  if (!match) {
+    return <span className="font-semibold text-[var(--term-user)]">{prompt}</span>;
+  }
+  const [, userHost, path, glyph] = match;
+  return (
+    <span className="shrink-0">
+      <span className="font-semibold text-[var(--term-user)]">{userHost}</span>
+      {path && <span className="text-[var(--term-path)]">{path}</span>}
+      <span className="text-[var(--term-dim)]">{glyph}</span>
+    </span>
+  );
+}
+
 function inferLanguage(path: string): string {
   const ext = path.split(".").pop()?.toLowerCase() ?? "txt";
   const map: Record<string, string> = {
@@ -525,7 +545,7 @@ export function SandboxWorkspace() {
           onClick={() => void copyActiveCode()}
           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-bold text-muted transition-colors hover:bg-surface-hover hover:text-fg"
         >
-          {copied ? <Check weight="bold" className="size-3.5 text-emerald-500" /> : <Copy weight="bold" className="size-3.5" />}
+          {copied ? <Check weight="bold" className="size-3.5 text-[var(--term-green)]" /> : <Copy weight="bold" className="size-3.5" />}
           <span>{copied ? "Copied" : "Copy"}</span>
         </button>
       </div>
@@ -583,7 +603,7 @@ export function SandboxWorkspace() {
             title={`${site.shortName} Live Sandbox Preview`}
             sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"
             srcDoc={srcDoc}
-            className="block h-full w-full flex-1 border-0 bg-[#0b0d12]"
+            className="block h-full w-full flex-1 border-0 bg-[var(--term-bg)]"
           />
         </div>
       </div>
@@ -626,9 +646,9 @@ export function SandboxWorkspace() {
 
   // Shared Terminal + Console panel
   const renderTerminalAndConsole = (mobileMode: boolean) => (
-    <div className="flex h-full min-h-0 min-w-0 flex-col bg-[#101013] text-[#d7d7db]">
+    <div className="flex h-full min-h-0 min-w-0 flex-col bg-[var(--term-bg)] text-[var(--term-ink)]">
       {/* Toolbar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#161619] px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[var(--term-head)] px-3 py-1.5">
         <div className="flex items-center gap-1" role="tablist" aria-label="Output views">
           <button
             type="button"
@@ -637,7 +657,7 @@ export function SandboxWorkspace() {
             onClick={() => setBottomTab("terminal")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-              bottomTab === "terminal" ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
+              bottomTab === "terminal" ? "bg-white/10 text-white" : "text-[var(--term-dim)] hover:text-[var(--term-ink)]",
             )}
           >
             <TerminalWindow weight="bold" className="size-3.5" aria-hidden />
@@ -650,14 +670,14 @@ export function SandboxWorkspace() {
             onClick={() => setBottomTab("console")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-              bottomTab === "console" ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
+              bottomTab === "console" ? "bg-white/10 text-white" : "text-[var(--term-dim)] hover:text-[var(--term-ink)]",
             )}
           >
             <span>Console</span>
             <span
               className={cn(
                 "rounded px-1.5 py-0.5 text-[10px] font-bold",
-                errorCount > 0 ? "bg-red-500/25 text-red-300" : "bg-white/10 text-neutral-300",
+                errorCount > 0 ? "bg-[var(--term-red)]/20 text-[var(--term-red)]" : "bg-white/10 text-[var(--term-dim)]",
               )}
             >
               {consoleLogs.length}
@@ -669,12 +689,12 @@ export function SandboxWorkspace() {
           <span
             className={cn(
               "hidden items-center gap-1.5 rounded px-1.5 py-1 text-[10px] font-semibold sm:inline-flex",
-              cmdRunning ? "text-amber-300" : "text-neutral-500",
+              cmdRunning ? "text-[var(--term-amber)]" : "text-[var(--term-faint)]",
             )}
             title={cmdRunning ? "Command running" : "Session idle"}
           >
             <span
-              className={cn("size-1.5 rounded-full", cmdRunning ? "bg-amber-400" : "bg-emerald-500")}
+              className={cn("size-1.5 rounded-full", cmdRunning ? "bg-[var(--term-amber)]" : "bg-[var(--term-green)]")}
               aria-hidden
             />
             {cmdRunning ? "running" : "idle"}
@@ -683,7 +703,7 @@ export function SandboxWorkspace() {
             <button
               type="button"
               onClick={() => void copyTerminal()}
-              className="rounded-md px-2 py-1 text-[11px] font-bold text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+              className="rounded-md px-2 py-1 text-[11px] font-bold text-[var(--term-dim)] transition-colors hover:bg-white/10 hover:text-[var(--term-ink)]"
             >
               {terminalCopied ? "Copied" : "Copy"}
             </button>
@@ -691,7 +711,7 @@ export function SandboxWorkspace() {
           <button
             type="button"
             onClick={() => (bottomTab === "terminal" ? setTerminalEntries([]) : setConsoleLogs([]))}
-            className="rounded-md px-2 py-1 text-[11px] font-bold text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+            className="rounded-md px-2 py-1 text-[11px] font-bold text-[var(--term-dim)] transition-colors hover:bg-white/10 hover:text-[var(--term-ink)]"
           >
             Clear
           </button>
@@ -700,7 +720,7 @@ export function SandboxWorkspace() {
               type="button"
               onClick={() => setDesktopDrawerOpen(false)}
               aria-label="Hide terminal"
-              className="inline-flex size-7 items-center justify-center rounded-md text-neutral-400 hover:bg-white/10 hover:text-white"
+              className="inline-flex size-7 items-center justify-center rounded-md text-[var(--term-dim)] hover:bg-white/10 hover:text-[var(--term-ink)]"
             >
               <X weight="bold" className="size-3.5" aria-hidden />
             </button>
@@ -717,20 +737,20 @@ export function SandboxWorkspace() {
             className="min-h-0 flex-1 cursor-text space-y-1 overflow-y-auto px-3.5 py-2.5 font-mono text-xs leading-[1.6]"
           >
             {terminalEntries.length === 0 && (
-              <p className="text-neutral-500">Buffer cleared. Type a command to start again.</p>
+              <p className="text-[var(--term-faint)]">Buffer cleared. Type a command to start again.</p>
             )}
             {terminalEntries.map((entry) => {
               if (entry.kind === "cmd") {
                 return (
                   <div key={entry.id} className="flex flex-wrap gap-x-2 break-all">
-                    <span className="font-semibold text-emerald-400">{entry.prompt}</span>
-                    <span className="text-neutral-100">{entry.text}</span>
+                    <ShellPromptLabel prompt={entry.prompt ?? "$"} />
+                    <span className="text-[var(--term-ink)]">{entry.text}</span>
                   </div>
                 );
               }
               if (entry.kind === "stderr") {
                 return (
-                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-red-400">
+                  <pre key={entry.id} className="whitespace-pre-wrap break-words text-[var(--term-red)]">
                     {entry.text}
                   </pre>
                 );
@@ -742,7 +762,7 @@ export function SandboxWorkspace() {
                     key={entry.id}
                     className={cn(
                       "flex items-center gap-2 text-[11px]",
-                      failed ? "font-semibold text-red-400" : "text-neutral-500",
+                      failed ? "font-semibold text-[var(--term-red)]" : "text-[var(--term-faint)]",
                     )}
                   >
                     <span>{entry.text}</span>
@@ -752,26 +772,26 @@ export function SandboxWorkspace() {
               }
               if (entry.kind === "system") {
                 return (
-                  <p key={entry.id} className="text-neutral-500">
+                  <p key={entry.id} className="text-[var(--term-faint)]">
                     {entry.text}
                   </p>
                 );
               }
               return (
-                <pre key={entry.id} className="whitespace-pre-wrap break-words text-neutral-200">
+                <pre key={entry.id} className="whitespace-pre-wrap break-words text-[var(--term-dim)]">
                   {entry.text}
                 </pre>
               );
             })}
-            {cmdRunning && <p className="text-neutral-500">…</p>}
+            {cmdRunning && <p className="text-[var(--term-faint)]">…</p>}
           </div>
 
           {/* Interactive prompt */}
-          <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#0b0b0d] px-3.5 py-2 font-mono text-xs">
+          <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[var(--term-bar)] px-3.5 py-2 font-mono text-xs">
             <span className="shrink-0 whitespace-nowrap">
-              <span className="font-semibold text-emerald-400">proxima@sandbox</span>
-              <span className="text-sky-400">:{shellCwd(shellCwdPath)}</span>
-              <span className="text-neutral-400">$</span>
+              <span className="font-semibold text-[var(--term-user)]">proxima@sandbox</span>
+              <span className="text-[var(--term-path)]">:{shellCwd(shellCwdPath)}</span>
+              <span className="text-[var(--term-dim)]">$</span>
             </span>
             <span className="relative flex min-w-0 flex-1 items-center">
               <input
@@ -786,7 +806,7 @@ export function SandboxWorkspace() {
                 autoCorrect="off"
                 spellCheck={false}
                 className={cn(
-                  "min-w-0 flex-1 bg-transparent text-neutral-100 outline-none",
+                  "min-w-0 flex-1 bg-transparent text-[var(--term-ink)] outline-none",
                   cmdInput === "" && "caret-transparent",
                 )}
               />
@@ -799,7 +819,7 @@ export function SandboxWorkspace() {
               onClick={() => void runTerminalCommand(cmdInput)}
               disabled={cmdRunning || !cmdInput.trim()}
               aria-label="Run command"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-white/10 text-neutral-200 transition hover:bg-white/20 disabled:opacity-40"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-white/10 text-[var(--term-ink)] transition hover:bg-white/20 disabled:opacity-40"
             >
               <Play weight="bold" className="size-3.5" aria-hidden />
             </button>
@@ -811,14 +831,14 @@ export function SandboxWorkspace() {
           className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3.5 py-2.5 font-mono text-xs"
         >
           {consoleLogs.length === 0 ? (
-            <p className="text-neutral-500">
+            <p className="text-[var(--term-faint)]">
               {compiling
                 ? "Compiling preview…"
                 : "No console output yet. Logs and errors from the live preview appear here."}
             </p>
           ) : (
             <>
-              <p className="mb-2 text-[11px] text-neutral-500">
+              <p className="mb-2 text-[11px] text-[var(--term-faint)]">
                 preview run #{runCounter} · {visibleFiles.length} file{visibleFiles.length === 1 ? "" : "s"}
                 {errorCount > 0 ? ` · ${errorCount} error${errorCount === 1 ? "" : "s"}` : " · no errors"}
               </p>
@@ -828,13 +848,13 @@ export function SandboxWorkspace() {
                   className={cn(
                     "flex items-start gap-2.5 rounded px-2 py-1",
                     entry.level === "error"
-                      ? "bg-red-500/15 text-red-300"
+                      ? "bg-[var(--term-red)]/15 text-[var(--term-red)]"
                       : entry.level === "warn"
-                        ? "bg-amber-500/15 text-amber-200"
-                        : "text-neutral-200",
+                        ? "bg-[var(--term-amber)]/15 text-[var(--term-amber)]"
+                        : "text-[var(--term-dim)]",
                   )}
                 >
-                  <span className="shrink-0 text-[10px] text-neutral-500">{entry.time}</span>
+                  <span className="shrink-0 text-[10px] text-[var(--term-faint)]">{entry.time}</span>
                   <span className="min-w-0 whitespace-pre-wrap break-words">{entry.text}</span>
                 </div>
               ))}
@@ -943,10 +963,10 @@ export function SandboxWorkspace() {
               desktopDrawerOpen ? "bg-surface-hover text-fg" : "text-muted hover:text-fg",
             )}
           >
-            <TerminalWindow weight="bold" className="size-4 text-emerald-500" aria-hidden />
+            <TerminalWindow weight="bold" className="size-4 text-[var(--term-green)]" aria-hidden />
             <span>Prompt</span>
             {errorCount > 0 && (
-              <span className="rounded-full bg-rose-500/20 px-1.5 text-[10px] font-bold text-rose-500">
+              <span className="rounded-full bg-[var(--term-red)]/15 px-1.5 text-[10px] font-bold text-[var(--term-red)]">
                 {errorCount}
               </span>
             )}
@@ -1018,7 +1038,7 @@ export function SandboxWorkspace() {
                 aria-orientation="horizontal"
                 aria-label="Resize terminal"
                 onPointerDown={startDrawerResize}
-                className="group flex h-2 shrink-0 cursor-row-resize items-center justify-center bg-[#161619]"
+                className="group flex h-2 shrink-0 cursor-row-resize items-center justify-center bg-[var(--term-head)]"
               >
                 <span className="h-0.5 w-10 rounded-full bg-white/20 transition-colors group-hover:bg-white/40" />
               </div>
@@ -1064,7 +1084,7 @@ export function SandboxWorkspace() {
                 <Icon weight={active ? "fill" : "bold"} className="size-4.5" aria-hidden />
                 <span>{label}</span>
                 {id === "terminal" && errorCount > 0 && (
-                  <span className="absolute top-1.5 right-4 size-2 rounded-full bg-rose-500" aria-hidden />
+                  <span className="absolute top-1.5 right-4 size-2 rounded-full bg-[var(--term-red)]" aria-hidden />
                 )}
               </button>
             );

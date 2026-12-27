@@ -106,6 +106,8 @@ describe("<MessageItem />", () => {
     expect(screen.getByLabelText("Creating your image")).toBeInTheDocument();
     expect(screen.getByText("Creating your image…")).toBeInTheDocument();
     expect(container.querySelector(".skeleton")).not.toBeNull();
+    expect(container.querySelector(".image-skeleton")).not.toBeNull();
+    expect(container.querySelector(".image-skeleton__bar")).not.toBeNull();
     expect(screen.queryByText("Thinking", { exact: true })).toBeNull();
     expect(screen.queryByText(/you can stop without leaving/i)).toBeNull();
   });

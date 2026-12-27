@@ -209,7 +209,7 @@ function AssistantMessage({
     >
       <div
         aria-hidden
-        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover sm:size-8"
+        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover text-[var(--accent-text)] sm:size-8"
       >
         <Planet weight="fill" className="size-4" />
       </div>
@@ -231,13 +231,13 @@ function AssistantMessage({
             {pictures.map((picture) => (
               <figure
                 key={picture.imageId ?? picture.url}
-                className="overflow-hidden rounded-2xl border border-line bg-surface-hover/45"
+                className="group overflow-hidden rounded-3xl border border-line bg-surface-hover/45 shadow-panel transition-shadow duration-300 hover:shadow-glow"
               >
                 <a
                   href={picture.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block bg-surface-solid"
+                  className="block overflow-hidden bg-surface-solid"
                   aria-label={`Open ${picture.name ?? "generated picture"} in a new tab`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -248,17 +248,22 @@ function AssistantMessage({
                     height={picture.height ?? 1024}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-[32rem] w-full object-contain"
+                    className="max-h-[32rem] w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.015]"
                   />
                 </a>
                 <figcaption className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
-                  <span className="min-w-0 truncate text-xs font-semibold text-muted">
-                    {picture.name ?? "AI picture"}
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted">
+                    <ImageSquare
+                      weight="fill"
+                      className="size-3.5 shrink-0 text-[var(--accent-text)]"
+                      aria-hidden
+                    />
+                    <span className="truncate">{picture.name ?? "AI picture"}</span>
                   </span>
                   <a
                     href={picture.url}
                     download
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-hover/70 px-3 text-xs font-bold text-muted transition-[background-color,color,border-color] duration-200 hover:border-[var(--accent-soft)] hover:bg-surface-hover hover:text-fg"
                   >
                     <DownloadSimple weight="bold" className="size-4" aria-hidden />
                     Download
@@ -560,9 +565,10 @@ function MemoryUsed({ memories }: { memories: { id: string; text: string }[] }) 
 }
 
 /**
- * The picture is on its way: a shimmering placeholder with the same shape
- * and caption bar as the finished figure, so the result swaps in without
- * the chat jumping. No visible words — screen readers get one calm line.
+ * The picture is on its way: a shimmering viewfinder placeholder with the
+ * same shape and caption bar as the finished figure, so the result swaps
+ * in without the chat jumping. No visible words — screen readers get one
+ * calm status line.
  */
 function ImageGeneratingSkeleton({ width, height }: { width: number; height: number }) {
   const safeWidth = Math.max(1, Math.round(width || 1024));
@@ -572,30 +578,50 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
   const maxWidthRem = Math.min(36, (32 * safeWidth) / safeHeight);
   return (
     <figure
-      className="mb-3 overflow-hidden rounded-2xl border border-line bg-surface-hover/45"
+      className="mb-3 overflow-hidden rounded-3xl border border-line bg-surface-hover/45 shadow-panel"
       aria-busy="true"
       aria-label="Creating your image"
     >
       <div className="flex justify-center bg-surface-solid">
         <div
-          className="skeleton relative flex w-full items-center justify-center overflow-hidden"
+          className="skeleton image-skeleton relative flex w-full items-center justify-center overflow-hidden"
           style={{
             aspectRatio: `${safeWidth} / ${safeHeight}`,
             maxWidth: `min(100%, ${maxWidthRem.toFixed(2)}rem)`,
             maxHeight: "32rem",
           }}
         >
-          <div className="relative z-10 flex flex-col items-center gap-3" aria-hidden>
-            <ImageSquare
-              weight="bold"
-              className="size-10 animate-pulse text-subtle motion-reduce:animate-none"
-            />
+          {/* Viewfinder corners: the picture is being framed. */}
+          <span
+            className="absolute top-3 left-3 size-5 rounded-tl-md border-t-2 border-l-2 border-[var(--accent)]/50"
+            aria-hidden
+          />
+          <span
+            className="absolute top-3 right-3 size-5 rounded-tr-md border-t-2 border-r-2 border-[var(--accent)]/50"
+            aria-hidden
+          />
+          <span
+            className="absolute bottom-3 left-3 size-5 rounded-bl-md border-b-2 border-l-2 border-[var(--accent)]/50"
+            aria-hidden
+          />
+          <span
+            className="absolute right-3 bottom-3 size-5 rounded-br-md border-b-2 border-r-2 border-[var(--accent)]/50"
+            aria-hidden
+          />
+          <div className="relative z-10 flex flex-col items-center gap-2.5" aria-hidden>
+            <span className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface-solid/70 shadow-glow backdrop-blur-md">
+              <ImageSquare
+                weight="bold"
+                className="size-7 animate-pulse text-[var(--accent-text)] motion-reduce:animate-none"
+              />
+            </span>
             <span className="thinking-dots">
               <span />
               <span />
               <span />
             </span>
           </div>
+          <span className="image-skeleton__bar" aria-hidden />
         </div>
       </div>
       <figcaption
@@ -603,7 +629,7 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
         aria-hidden
       >
         <span className="skeleton h-3 w-36 max-w-[50%] rounded-full" />
-        <span className="skeleton h-9 w-24 shrink-0 rounded-xl" />
+        <span className="skeleton h-9 w-24 shrink-0 rounded-full" />
       </figcaption>
       <span className="sr-only" role="status">
         Creating your image…

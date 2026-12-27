@@ -33,7 +33,7 @@ Set `IMAGE_PROVIDER` on the server (or in `.env.local`):
 | `cosmos`         | NVIDIA Cosmos3 Nano (image, video, image-to-video edit), with fallbacks | ✅ | ✅ | `COSMOS_API_KEY` / `IMAGE_GENERATION` / `NVIDIA_API_KEY` |
 | `pollinations`   | Pollinations image API             |   ✅   |  ✅  | `POLLINATIONS_API_KEY`              |
 | `pollinations-classic` | Pollinations Classic keyless image (768×768, 1/45s, watermarked) | ✅ | — | — |
-| `openrouter`     | OpenRouter Images API              |   ✅   |  ✅  | `OPENROUTER_API_KEY`                |
+| `openrouter`     | OpenRouter SDK Images API          |   ✅   |  ✅  | `OPENROUTER_API_KEY`                |
 | `nvidia`         | NVIDIA FLUX.1 dev + FLUX.1 Kontext |   ✅   |  ✅  | `IMAGE_GENERATION`, `IMAGE_EDITING` |
 | `openai`         | OpenAI Images (`gpt-image-1`)      |   ✅   |  ✅  | `OPENAI_API_KEY`                    |
 | `mock`           | Offline preview (SVG card)         |   ✅   |  ✅  | —                                   |
@@ -45,6 +45,15 @@ NVIDIA accounts:
 | ------ | -------------------------------------- | ------------------ |
 | Create | `black-forest-labs/flux.1-dev`         | `IMAGE_GENERATION` |
 | Edit   | `black-forest-labs/flux.1-kontext-dev` | `IMAGE_EDITING`    |
+
+OpenRouter image generation uses the official `@openrouter/sdk` client and
+defaults to `black-forest-labs/flux-3-image-klein`. Override it with
+`OPENROUTER_IMAGE_MODEL`. Editing keeps the previous default
+`google/gemini-nano-banana-3`; an existing custom `OPENROUTER_IMAGE_MODEL` still
+applies to editing unless you set `OPENROUTER_IMAGE_EDIT_MODEL` independently.
+The SDK requests a signed URL, which
+Proxima downloads and validates on the server before storing the picture. If
+OpenRouter returns inline `b64Json` instead, that path is supported too.
 
 The app sends the source picture inline as a `data:` URL. **NVIDIA’s hosted
 Kontext preview currently documents only predefined example images, not arbitrary
@@ -85,6 +94,11 @@ IMAGE_EDITING="nvapi-…"
 OPENAI_API_KEY="sk-…"
 OPENAI_IMAGE_MODEL="gpt-image-1"
 
+# OpenRouter SDK images (the same server-side key as OpenRouter coding)
+# OPENROUTER_API_KEY="sk-or-…"
+# OPENROUTER_IMAGE_MODEL="black-forest-labs/flux-3-image-klein"
+# OPENROUTER_IMAGE_EDIT_MODEL="google/gemini-nano-banana-3"
+
 # Optional
 IMAGE_PROVIDER="auto"
 IMAGE_TIMEOUT_MS="90000"
@@ -94,7 +108,7 @@ IMAGE_SIGNING_SECRET=""              # defaults to AUTH_SECRET
 Keys are read on the server only, never logged, and never sent to the browser.
 Leave `IMAGE_PROVIDER` unset or set it to `auto` to prefer Pollinations when its
 key is present. Set `IMAGE_PROVIDER="pollinations"` to use it exclusively;
-explicit `mock`, `nvidia`, or `openai` selections override automatic selection. Restart locally or redeploy on Vercel after changes.
+explicit `mock`, `openrouter`, `nvidia`, or `openai` selections override automatic selection. Restart locally or redeploy on Vercel after changes.
 The status page reports configuration only, not whether NVIDIA accepts the keys.
 
 ### How editing gets your picture

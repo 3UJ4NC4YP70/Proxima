@@ -73,7 +73,13 @@ shell in `android/`.
    `runtime/error-detail.ts` (bounded, credential-scrubbed provider
    error detail + which codes may expose it). Behaviour-identical;
    the handler keeps only orchestration + DB/SSE plumbing.
-5. **Memory near-duplicates (Phase 5).** `relevantMemories` could return
+5. **Route decomposition — increment 3 (persistence).** The save/resume
+   block moved to `runtime/persistence.ts` (`persistUserMessage` +
+   `resolveCheckpointRepository`): conversation writes, retry reuse,
+   interrupted-reply resume branching, stale-continuation 409s, and
+   checkpoint repository re-validation. DB/GitHub are mocked in its
+   13 tests; route handler keeps orchestration only.
+6. **Memory near-duplicates (Phase 5).** `relevantMemories` could return
    the same fact twice (rows learned under different keys), wasting prompt
    slots. Retrieval now dedupes by normalized text before slicing, and
    backfills with the next distinct memory. Consent checks, expiry filter
@@ -101,9 +107,10 @@ shell in `android/`.
 ## Roadmap (deferred, in priority order)
 
 1. **Route decomposition (Phase 2, continued):** extract the POST handler's
-   remaining sections (persistence, agent/coding branches, stream runner)
-   into `lib/chat/runtime/*` one section at a time, each behind the
-   existing SSE contract tests. Context-builder was step one.
+   remaining sections (agent/coding branches, stream runner) into
+   `lib/chat/runtime/*` one section at a time, each behind tests.
+   Intent, context, persistence and error detail are out; the stream
+   runner (closure over request state) is the last big piece.
 2. **Intent-aware model routing (Phase 3):** today routing is mode-based
    plus multi-file escalation (`intent-router.ts`). A classifier
    (code/vision/current-info) belongs in `model-router.ts` next.

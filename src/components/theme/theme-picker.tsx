@@ -106,10 +106,10 @@ export function ThemePicker({
   const classicForMode = themesForMode(resolved).filter((t) => !t.media);
 
   return (
-    <div className={cn("flex flex-col gap-5", className)}>
+    <div className={cn("flex flex-col gap-4 sm:gap-5", className)}>
       {/* Mode */}
       <fieldset>
-        <legend className="mb-2 text-xs font-extrabold tracking-[0.2em] text-muted uppercase">Mode</legend>
+        <legend className="mb-1.5 text-[11px] font-extrabold tracking-[0.14em] text-muted uppercase sm:mb-2 sm:text-xs sm:tracking-[0.2em]">Mode</legend>
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-hover p-1">
           {(["dark", "light", "system"] as const).map((option) => (
             <button
@@ -118,7 +118,7 @@ export function ThemePicker({
               onClick={() => chooseMode(option)}
               aria-pressed={preference === option}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold capitalize transition-colors duration-200",
+                "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] font-bold capitalize transition-colors duration-200 sm:min-h-11 sm:text-sm",
                 preference === option ? "bg-inverse text-on-inverse" : "text-muted hover:text-fg",
               )}
             >
@@ -136,14 +136,14 @@ export function ThemePicker({
       {/* Live Video & Photo Aesthetic Themes */}
       <fieldset>
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <legend className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+          <legend className="text-[11px] font-extrabold tracking-[0.14em] text-muted uppercase sm:text-xs sm:tracking-[0.2em]">
             Live &amp; aesthetic themes
           </legend>
           <span className="text-[11px] font-semibold text-subtle">
             {device === "mobile" ? "Fitted for mobile" : "Fitted for PC"}
           </span>
         </div>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
           {deviceMediaThemes.map((palette) => {
             const active = theme.id === palette.id;
             const thumb = palette.media?.poster ?? palette.media?.src;
@@ -155,7 +155,7 @@ export function ThemePicker({
                   onClick={() => choosePalette(palette)}
                   aria-pressed={active}
                   className={cn(
-                    "group flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition-[border-color,background-color,transform] duration-200",
+                    "group flex w-full flex-col gap-1.5 rounded-2xl border p-1.5 text-left transition-[border-color,background-color,transform] duration-200 sm:gap-2 sm:p-2",
                     active
                       ? "border-fg/50 bg-surface-hover"
                       : "border-line hover:border-line-strong hover:bg-surface-hover/60",
@@ -163,7 +163,7 @@ export function ThemePicker({
                 >
                   <span
                     aria-hidden
-                    className="relative flex h-16 w-full items-end justify-between overflow-hidden rounded-xl border border-line p-1.5"
+                    className="relative flex h-14 w-full items-end justify-between overflow-hidden rounded-xl border border-line p-1.5 sm:h-16"
                     style={{ backgroundColor: palette.tokens.bg }}
                   >
                     {thumb && (
@@ -213,12 +213,12 @@ export function ThemePicker({
       {/* Classic Gallery */}
       <fieldset>
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <legend className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+          <legend className="text-[11px] font-extrabold tracking-[0.14em] text-muted uppercase sm:text-xs sm:tracking-[0.2em]">
             {resolved === "dark" ? "Dark palettes" : "Light palettes"}
           </legend>
           <span className="text-[11px] font-semibold text-subtle">Tap to preview</span>
         </div>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
           {[...classicForMode, ...visibleCustom].map((palette) => {
             const active = theme.id === palette.id;
             return (
@@ -228,7 +228,7 @@ export function ThemePicker({
                   onClick={() => choosePalette(palette)}
                   aria-pressed={active}
                   className={cn(
-                    "group flex w-full flex-col gap-2 rounded-2xl border p-2.5 text-left transition-[border-color,background-color,transform] duration-200",
+                    "group flex w-full flex-col gap-1.5 rounded-2xl border p-2 text-left transition-[border-color,background-color,transform] duration-200 sm:gap-2 sm:p-2.5",
                     active
                       ? "border-fg/40 bg-surface-hover"
                       : "border-line hover:border-line-strong hover:bg-surface-hover/60",
@@ -236,7 +236,7 @@ export function ThemePicker({
                 >
                   <span
                     aria-hidden
-                    className="flex h-12 w-full items-end justify-end gap-1 overflow-hidden rounded-xl border border-line p-1.5"
+                    className="flex h-10 w-full items-end justify-end gap-1 overflow-hidden rounded-xl border border-line p-1.5 sm:h-12"
                     style={{
                       backgroundColor: palette.tokens.bg,
                       backgroundImage: `radial-gradient(120% 90% at 20% 0%, ${palette.tokens.accentSoft}, transparent 70%)`,
@@ -284,7 +284,7 @@ export function ThemePicker({
                 type="button"
                 onClick={() => setBuilderOpen((open) => !open)}
                 aria-expanded={builderOpen}
-                className="flex h-full min-h-[6.5rem] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong p-2.5 text-xs font-bold text-muted transition-colors duration-200 hover:border-fg/40 hover:text-fg"
+                className="flex h-full min-h-[5.5rem] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong p-2.5 text-xs font-bold text-muted transition-colors duration-200 hover:border-fg/40 hover:text-fg sm:min-h-[6.5rem]"
               >
                 <Plus weight="bold" className="size-5" aria-hidden />
                 Create your own
@@ -329,8 +329,8 @@ function CustomThemeBuilder({
   const ids = { name: useId(), bg: useId(), fg: useId(), accent: useId() };
 
   return (
-    <div className="rounded-2xl border border-line bg-surface-hover/50 p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-extrabold">
+    <div className="rounded-2xl border border-line bg-surface-hover/50 p-3 sm:p-4">
+      <p className="mb-2.5 flex items-center gap-2 text-[13px] font-extrabold sm:mb-3 sm:text-sm">
         <Drop weight="bold" className="size-4" aria-hidden /> Your theme
       </p>
 

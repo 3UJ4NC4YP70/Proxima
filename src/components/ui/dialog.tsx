@@ -74,14 +74,14 @@ export function Dialog({
       )}
     >
       {open && (
-        <div className={cn("p-6 sm:p-7", contentClassName)}>
-          <div className="mb-5 flex items-start justify-between gap-4">
+        <div className={cn("p-4 sm:p-7", contentClassName)}>
+          <div className="mb-3.5 flex items-start justify-between gap-3 sm:mb-5 sm:gap-4">
             <div>
-              <h2 id={titleId} className="text-lg font-black tracking-tight">
+              <h2 id={titleId} className="text-base font-black tracking-tight sm:text-lg">
                 {title}
               </h2>
               {description && (
-                <p id={descId} className="mt-1 text-sm text-muted">
+                <p id={descId} className="mt-0.5 text-[13px] text-muted sm:mt-1 sm:text-sm">
                   {description}
                 </p>
               )}

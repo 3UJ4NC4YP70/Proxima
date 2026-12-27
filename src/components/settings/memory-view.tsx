@@ -89,7 +89,7 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
 
   return (
     <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe">
-      <header className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
+      <header className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
         <Logo />
         <div className="flex items-center gap-1">
           <ButtonLink href="/settings" variant="ghost" className="px-3 whitespace-nowrap">
@@ -99,22 +99,22 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-20 sm:px-6">
-        <div className="animate-fade-up pt-4 pb-2">
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Memory</h1>
-          <p className="mt-2 text-sm text-muted">
+      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-3 pb-16 sm:gap-5 sm:px-6 sm:pb-20">
+        <div className="animate-fade-up pt-3 pb-1 sm:pt-4 sm:pb-2">
+          <h1 className="text-2xl font-black tracking-tight sm:text-4xl">Memory</h1>
+          <p className="mt-1 text-[13px] text-muted sm:text-sm">
             Short notes PROXIMA keeps between chats — and every one of them is yours to change.
           </p>
         </div>
 
-        <section className="glass-panel rounded-3xl p-5 sm:p-7">
+        <section className="glass-panel rounded-3xl p-4 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-extrabold">
                 Memory is {isEnabled ? "on" : "off"}
                 {isEnabled ? <Check weight="bold" className="ml-1.5 inline size-4 text-[var(--accent-text)]" /> : null}
               </p>
-              <p className="mt-1 max-w-md text-xs text-subtle">
+              <p className="mt-1 max-w-md text-[11px] leading-snug text-subtle sm:text-xs">
                 Off means nothing is read and nothing is saved. Existing notes are kept until you delete them.
               </p>
             </div>
@@ -131,7 +131,7 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
             </Button>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3 sm:mt-4 sm:pt-4">
             <a href="/api/memory?format=md" download className="text-xs font-bold text-muted hover:text-fg">
               <DownloadSimple weight="bold" className="mr-1 inline size-3.5" aria-hidden /> Export as Markdown
             </a>
@@ -141,18 +141,18 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
           </div>
         </section>
 
-        <section className="glass-panel rounded-3xl p-5 sm:p-7">
-          <h2 className="text-lg font-black tracking-tight">What&apos;s remembered</h2>
+        <section className="glass-panel rounded-3xl p-4 sm:p-7">
+          <h2 className="text-base font-black tracking-tight sm:text-lg">What&apos;s remembered</h2>
 
           {items.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-2 text-[13px] leading-snug text-muted sm:mt-3 sm:text-sm">
               Nothing yet. Say something like “I&apos;m training for a half marathon” in a chat with memory on and
               it will appear here.
             </p>
           ) : (
-            <ul className="mt-4 flex flex-col divide-y divide-line">
+            <ul className="mt-3 flex flex-col divide-y divide-line sm:mt-4">
               {items.map((item) => (
-                <li key={item.id} className="flex items-start gap-3 py-3">
+                <li key={item.id} className="flex items-start gap-2.5 py-2.5 sm:gap-3 sm:py-3">
                   <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
                   <div className="min-w-0 flex-1">
                     {editing?.id === item.id ? (
@@ -187,9 +187,9 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
                         </div>
                       </form>
                     ) : (
-                      <p className="text-sm leading-relaxed text-fg selectable">{item.text}</p>
+                      <p className="text-[13px] leading-snug text-fg selectable sm:text-sm sm:leading-relaxed">{item.text}</p>
                     )}
-                    <p className="mt-1 text-[11px] font-semibold text-subtle">
+                    <p className="mt-0.5 text-[11px] font-semibold text-subtle sm:mt-1">
                       {item.category} · added {date(item.createdAt)}
                       {item.expiresAt ? ` · expires ${date(item.expiresAt)}` : ""}
                     </p>
@@ -221,8 +221,8 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
           )}
 
           {items.length > 0 && (
-            <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted">Start over: this deletes every note above.</p>
+            <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-5">
+              <p className="text-[13px] text-muted sm:text-sm">Start over: this deletes every note above.</p>
               <Button variant="danger" disabled={busy} onClick={() => setConfirmAll(true)}>
                 <Trash weight="bold" className="size-4" aria-hidden /> Delete all memories
               </Button>
@@ -230,7 +230,7 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
           )}
         </section>
 
-        <p className="px-1 text-xs text-subtle">
+        <p className="px-1 text-[11px] leading-snug text-subtle sm:text-xs">
           Memories are never used to train a model and never shared.{" "}
           <Link href="/privacy" className="font-bold underline underline-offset-2 hover:text-fg">
             How memory fits the privacy policy

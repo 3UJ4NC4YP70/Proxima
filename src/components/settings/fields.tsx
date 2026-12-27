@@ -43,13 +43,16 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+    <div className="flex flex-col gap-1 sm:gap-1.5">
+      <label
+        htmlFor={id}
+        className="text-[11px] font-extrabold tracking-[0.14em] text-muted uppercase sm:text-xs sm:tracking-[0.2em]"
+      >
         {label}
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-xs font-semibold text-red-500">
+        <p id={`${id}-error`} className="text-[11px] font-semibold text-red-500 sm:text-xs">
           {error}
         </p>
       )}
@@ -74,7 +77,7 @@ export function NameAgeFields({
   onAge: (value: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_6rem] gap-3">
+    <div className="grid grid-cols-[1fr_5.5rem] gap-2.5 sm:grid-cols-[1fr_6rem] sm:gap-3">
       <Field id={ids.name} label="Your name" error={errors.name}>
         <input
           id={ids.name}
@@ -110,6 +113,7 @@ export function SwitchRow({
   checked,
   onChange,
   disabled = false,
+  bare = false,
 }: {
   id: string;
   title: string;
@@ -117,12 +121,19 @@ export function SwitchRow({
   checked: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  /** Drop the card border/radius — for rows inside a SettingsGroup panel. */
+  bare?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-line px-4 py-3">
-      <label htmlFor={id} className="text-sm">
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3",
+        !bare && "rounded-2xl border border-line",
+      )}
+    >
+      <label htmlFor={id} className="text-[13px] sm:text-sm">
         <span className="block font-bold">{title}</span>
-        <span className="block text-xs text-muted">{hint}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-muted sm:text-xs">{hint}</span>
       </label>
       <button
         id={id}
@@ -146,6 +157,26 @@ export function SwitchRow({
           )}
         />
       </button>
+    </div>
+  );
+}
+
+/** Small uppercase heading that labels a settings group. */
+export function GroupLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">{children}</p>
+  );
+}
+
+/**
+ * One bordered panel holding several rows separated by hairlines, instead of
+ * a stack of separate cards. Rows inside should use the SwitchRow `bare` variant.
+ */
+export function SettingsGroup({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 sm:gap-2.5">
+      {title && <GroupLabel>{title}</GroupLabel>}
+      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">{children}</div>
     </div>
   );
 }

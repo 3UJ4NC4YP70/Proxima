@@ -37,7 +37,13 @@ import type { SkillState } from "@/lib/skills/catalog";
 import { site } from "@/lib/site";
 import { ThemePicker } from "@/components/theme/theme-picker";
 import { customThemePayload } from "@/lib/theme/palettes";
-import { NameAgeFields, SwitchRow, validateProfile } from "./fields";
+import {
+  GroupLabel,
+  NameAgeFields,
+  SettingsGroup,
+  SwitchRow,
+  validateProfile,
+} from "./fields";
 import { SkillPreferences } from "./skill-preferences";
 import { GithubConnectorPanel } from "@/components/connectors/github-connector-panel";
 import type { GithubConnectorStatus } from "@/lib/connectors/types";
@@ -88,7 +94,7 @@ function SettingsScreen({
 
   return (
     <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe font-extrabold tracking-tight">
-      <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 py-4 sm:gap-2 sm:px-6">
+      <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 py-3 sm:gap-2 sm:px-6 sm:py-4">
         <Logo />
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <ButtonLink
@@ -113,13 +119,13 @@ function SettingsScreen({
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-20 sm:px-6">
-        <div className="animate-fade-up pt-4 pb-2">
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Settings</h1>
-          <p className="mt-2 text-sm text-muted">
+      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-3 pb-16 sm:gap-5 sm:px-6 sm:pb-20">
+        <div className="animate-fade-up pt-3 pb-1 sm:pt-4 sm:pb-2">
+          <h1 className="text-2xl font-black tracking-tight sm:text-4xl">Settings</h1>
+          <p className="mt-1 text-[13px] text-muted sm:text-sm">
             Saved to your account, so they follow you to every device.
           </p>
-          <nav aria-label="Settings sections" className="mt-5 flex flex-wrap gap-2">
+          <nav aria-label="Settings sections" className="mt-4 flex flex-wrap gap-1.5 sm:mt-5 sm:gap-2">
             {[
               { href: "#settings-profile", label: "Profile" },
               { href: "#settings-connectors", label: "Connectors" },
@@ -132,7 +138,7 @@ function SettingsScreen({
               <a
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface-hover/60 px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg"
+                className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface-hover/60 px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg sm:min-h-9 sm:px-3 sm:text-xs"
               >
                 {item.label}
               </a>
@@ -166,19 +172,19 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-3xl glass-panel p-5 sm:p-7">
-      <div className="mb-5 flex items-start gap-3">
+    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-3xl glass-panel p-4 sm:p-7">
+      <div className="mb-3.5 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
         <span
           aria-hidden
-          className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-line"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line sm:size-9 sm:rounded-xl"
         >
           {icon}
         </span>
         <div>
-          <h2 id={id} className="text-lg font-extrabold tracking-tight">
+          <h2 id={id} className="text-base font-extrabold tracking-tight sm:text-lg">
             {title}
           </h2>
-          <p className="text-sm text-muted">{description}</p>
+          <p className="text-[13px] leading-snug text-muted sm:text-sm">{description}</p>
         </div>
       </div>
       {children}
@@ -192,7 +198,7 @@ function ConnectorsSection({ initialStatus }: { initialStatus: GithubConnectorSt
       id="settings-connectors"
       title="Connectors"
       description="Connect GitHub to access your repositories."
-      icon={<GithubLogo weight="fill" className="size-5" aria-hidden />}
+      icon={<GithubLogo weight="fill" className="size-4 sm:size-5" aria-hidden />}
     >
       <GithubConnectorPanel initialStatus={initialStatus} />
     </Section>
@@ -248,7 +254,7 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
       id="settings-profile"
       title="Profile & appearance"
       description={`How ${site.shortName} greets you and how it looks.`}
-      icon={<UserCircle weight="bold" className="size-5" />}
+      icon={<UserCircle weight="bold" className="size-4 sm:size-5" />}
     >
       <form
         noValidate
@@ -256,15 +262,19 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
           e.preventDefault();
           void save();
         }}
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4 sm:gap-5"
       >
-        <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
-        <ThemePicker notify={notify} />
-        <div className="space-y-3">
-          <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
-            Preferences
-          </p>
+        <div className="flex flex-col gap-2 sm:gap-2.5">
+          <GroupLabel>Profile</GroupLabel>
+          <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
+        </div>
+        <div className="flex flex-col gap-2 sm:gap-2.5">
+          <GroupLabel>Appearance</GroupLabel>
+          <ThemePicker notify={notify} />
+        </div>
+        <SettingsGroup title="Preferences">
           <SwitchRow
+            bare
             id={ids.memes}
             title="Typing-box memes"
             hint="Show playful reactions in the composer when you type certain words."
@@ -272,6 +282,7 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
             onChange={(memesEnabled) => setVibes({ memesEnabled })}
           />
           <SwitchRow
+            bare
             id={ids.peeker}
             title="Peeking companion"
             hint="Show a small companion at the edge of the composer."
@@ -279,6 +290,7 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
             onChange={(peekerEnabled) => setVibes({ peekerEnabled })}
           />
           <SwitchRow
+            bare
             id={ids.particles}
             title="Background particles"
             hint="Turn off to save battery."
@@ -286,19 +298,20 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
             onChange={setParticles}
           />
           <SwitchRow
+            bare
             id={ids.reasoning}
             title="Show reasoning"
             hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
             checked={showReasoning}
             onChange={setShowReasoning}
           />
-        </div>
+        </SettingsGroup>
         <Button type="submit" size="lg" disabled={saving} className="sm:self-start">
           {saving ? "Saving…" : "Save changes"}
         </Button>
       </form>
       {profile.termsAcceptedAt && (
-        <p className="mt-4 text-xs text-subtle">
+        <p className="mt-3 text-[11px] text-subtle sm:mt-4 sm:text-xs">
           Terms of Use accepted on {formatLegalDate(profile.termsAcceptedAt.slice(0, 10))} ·{" "}
           <Link href="/terms" className="font-bold text-muted underline underline-offset-2 hover:text-fg">
             Read the Terms
@@ -353,7 +366,7 @@ function MemorySection({ profile, onSaved }: { profile: Profile; onSaved: (profi
           ? "PROXIMA remembers durable facts you mention (goals, routines, preferences) so later answers fit you."
           : "Off. Nothing is saved or used between chats — each conversation starts fresh."
       }
-      icon={<Brain weight="bold" className="size-5" />}
+      icon={<Brain weight="bold" className="size-4 sm:size-5" />}
     >
       <SwitchRow
         id="settings-memory-switch"
@@ -369,7 +382,7 @@ function MemorySection({ profile, onSaved }: { profile: Profile; onSaved: (profi
         }}
       />
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 sm:mt-4 sm:pt-4">
         <ButtonLink href="/settings/memory" variant="secondary">
           Review what&apos;s remembered
         </ButtonLink>
@@ -378,7 +391,7 @@ function MemorySection({ profile, onSaved }: { profile: Profile; onSaved: (profi
         </ButtonLink>
       </div>
 
-      <p className="mt-3 text-xs text-subtle">
+      <p className="mt-2.5 text-[11px] text-subtle sm:mt-3 sm:text-xs">
         Tip: the composer has a <strong>Temporary</strong> switch. With it on, that chat is not saved and
         memory is ignored either way.
       </p>
@@ -416,7 +429,7 @@ function DataSection({ chatCount, onCleared }: { chatCount: number; onCleared: (
           ? "You have no saved chats yet."
           : `You have ${chatCount} saved chat${chatCount === 1 ? "" : "s"}. Download a copy any time.`
       }
-      icon={<FileText weight="bold" className="size-5" />}
+      icon={<FileText weight="bold" className="size-4 sm:size-5" />}
     >
       <div className="flex flex-col gap-2 sm:flex-row">
         <a
@@ -442,8 +455,8 @@ function DataSection({ chatCount, onCleared }: { chatCount: number; onCleared: (
           <DownloadSimple weight="bold" className="size-4" aria-hidden /> Download all (JSON)
         </a>
       </div>
-      <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">Delete every chat. Your profile and settings stay.</p>
+      <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-5">
+        <p className="text-[13px] text-muted sm:text-sm">Delete every chat. Your profile and settings stay.</p>
         <Button variant="danger" disabled={empty} onClick={() => setConfirm(true)}>
           <Trash weight="bold" className="size-4" aria-hidden /> Delete all chats
         </Button>
@@ -485,26 +498,26 @@ function AccountSection({ profile }: { profile: Profile }) {
       id="settings-account"
       title="Account"
       description="You sign in with Google."
-      icon={<SignOut weight="bold" className="size-5" />}
+      icon={<SignOut weight="bold" className="size-4 sm:size-5" />}
     >
       <div className="flex items-center gap-3 rounded-2xl border border-line p-3">
         {profile.image ? (
-          <Image src={profile.image} alt="" width={44} height={44} className="size-11 rounded-xl" />
+          <Image src={profile.image} alt="" width={44} height={44} className="size-10 rounded-xl sm:size-11" />
         ) : (
           <span
             aria-hidden
-            className="grid size-11 place-items-center rounded-xl bg-inverse font-black text-on-inverse"
+            className="grid size-10 place-items-center rounded-xl bg-inverse font-black text-on-inverse sm:size-11"
           >
             {(profile.displayName ?? profile.name ?? profile.email ?? "?").charAt(0).toUpperCase()}
           </span>
         )}
         <div className="min-w-0">
-          <p className="truncate font-bold">{profile.name ?? profile.displayName ?? "Signed in"}</p>
-          <p className="truncate text-sm text-muted">{profile.email}</p>
+          <p className="truncate text-sm font-bold sm:text-base">{profile.name ?? profile.displayName ?? "Signed in"}</p>
+          <p className="truncate text-[13px] text-muted sm:text-sm">{profile.email}</p>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-3 flex flex-col gap-2 sm:mt-4 sm:flex-row">
         <Button
           variant="secondary"
           className="flex-1"
@@ -551,7 +564,7 @@ function DeleteAccountForm({ onClose }: { onClose: () => void }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3 sm:gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!ready || busy) return;
@@ -566,9 +579,9 @@ function DeleteAccountForm({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <p className="text-sm text-muted">Tip: download your chats first, under “Your data” on this page.</p>
+      <p className="text-[13px] text-muted sm:text-sm">Tip: download your chats first, under “Your data” on this page.</p>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-bold">
+        <label htmlFor={inputId} className="text-[13px] font-bold sm:text-sm">
           Type <span className="font-mono">DELETE</span> to confirm
         </label>
         <input
@@ -638,12 +651,12 @@ function AboutSection() {
       id="settings-about"
       title="About"
       description={`${site.shortName} · Core ${site.version}`}
-      icon={<Info weight="bold" className="size-5" />}
+      icon={<Info weight="bold" className="size-4 sm:size-5" />}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl glass-pill p-3">
           <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Name & Core</p>
-          <p className="mt-1 text-sm font-bold text-fg">
+          <p className="mt-1 text-[13px] font-bold text-fg sm:text-sm">
             {site.shortName} · <span className="font-mono text-xs">{site.version}</span>
           </p>
         </div>
@@ -660,7 +673,7 @@ function AboutSection() {
           </p>
         </div>
       </div>
-      <nav aria-label="Legal" className="mt-5 flex flex-wrap gap-x-1 border-t border-line pt-4 text-sm">
+      <nav aria-label="Legal" className="mt-4 flex flex-wrap gap-x-1 border-t border-line pt-3 text-[13px] sm:mt-5 sm:pt-4 sm:text-sm">
         <Link
           href="/privacy"
           className="inline-flex tap items-center rounded-xl px-2 font-bold text-muted hover:text-fg"

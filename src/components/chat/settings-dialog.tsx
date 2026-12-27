@@ -28,7 +28,13 @@ import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
 import type { Profile } from "@/lib/chat/types";
 import { cn } from "@/lib/cn";
-import { NameAgeFields, SwitchRow, validateProfile } from "@/components/settings/fields";
+import {
+  GroupLabel,
+  NameAgeFields,
+  SettingsGroup,
+  SwitchRow,
+  validateProfile,
+} from "@/components/settings/fields";
 import { ThemePicker } from "@/components/theme/theme-picker";
 import { MAX_SELECTED_SKILLS } from "@/lib/skills/constants";
 import type { SkillState } from "@/lib/skills/catalog";
@@ -116,7 +122,7 @@ function SettingsTabsBody({
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 sm:gap-5">
       <div
         role="tablist"
         aria-label="Settings sections"
@@ -224,17 +230,21 @@ function GeneralSettingsTab({
         e.preventDefault();
         void save();
       }}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4 sm:gap-5"
     >
-      <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
+      <div className="flex flex-col gap-2 sm:gap-2.5">
+        <GroupLabel>Profile</GroupLabel>
+        <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
+      </div>
 
-      <ThemePicker notify={notify} />
+      <div className="flex flex-col gap-2 sm:gap-2.5">
+        <GroupLabel>Appearance</GroupLabel>
+        <ThemePicker notify={notify} />
+      </div>
 
-      <div className="space-y-3">
-        <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
-          Preferences
-        </p>
+      <SettingsGroup title="Preferences">
         <SwitchRow
+          bare
           id={ids.memes}
           title="Typing-box memes"
           hint="Show playful reactions in the composer when you type certain words."
@@ -243,6 +253,7 @@ function GeneralSettingsTab({
         />
 
         <SwitchRow
+          bare
           id={ids.peeker}
           title="Peeking companion"
           hint="Show a small companion at the edge of the composer."
@@ -251,6 +262,7 @@ function GeneralSettingsTab({
         />
 
         <SwitchRow
+          bare
           id={ids.particles}
           title="Background particles"
           hint="Turn off to save battery."
@@ -259,19 +271,20 @@ function GeneralSettingsTab({
         />
 
         <SwitchRow
+          bare
           id={ids.reasoning}
           title="Show reasoning"
           hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
           checked={showReasoning}
           onChange={setShowReasoning}
         />
-      </div>
+      </SettingsGroup>
 
       <Button type="submit" size="lg" disabled={saving}>
         {saving ? "Saving…" : "Save changes"}
       </Button>
 
-      <div className="flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
+      <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:pt-5">
         <Button variant="danger" className="flex-1" onClick={() => setConfirmClear(true)}>
           <Trash weight="bold" className="size-4" aria-hidden /> Delete all chats
         </Button>
@@ -378,7 +391,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
 
   if (loading) {
     return (
-      <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted">
+      <div className="flex min-h-40 items-center justify-center gap-2 text-[13px] text-muted sm:min-h-48 sm:text-sm">
         <Spinner className="size-5" label="Loading memory" />
         <span>Loading memories…</span>
       </div>
@@ -386,7 +399,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <SwitchRow
         id={switchId}
         title="Remember facts between chats"
@@ -421,15 +434,15 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">
+        <p className="rounded-2xl border border-dashed border-line p-3 text-[13px] text-muted sm:p-4 sm:text-sm">
           No saved memories yet.{enabled ? " Say “remember that …” in chat to save one." : ""}
         </p>
       ) : (
-        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+        <ul className="flex max-h-64 flex-col divide-y divide-line overflow-y-auto rounded-2xl border border-line">
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-2 rounded-2xl border border-line bg-surface-hover/50 px-3 py-2.5"
+              className="flex items-center gap-2 px-3 py-2.5"
             >
               {editing?.id === item.id ? (
                 <form
@@ -465,7 +478,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
               ) : (
                 <>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{item.text}</p>
+                    <p className="text-[13px] font-medium sm:text-sm">{item.text}</p>
                     <p className="text-[10px] font-bold tracking-wider text-subtle uppercase">{item.category}</p>
                   </div>
                   <button
@@ -585,7 +598,7 @@ function SkillsSettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
 
   if (loading) {
     return (
-      <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted">
+      <div className="flex min-h-40 items-center justify-center gap-2 text-[13px] text-muted sm:min-h-48 sm:text-sm">
         <Spinner className="size-5" label="Loading skills" />
         <span>Loading skills…</span>
       </div>
@@ -593,7 +606,7 @@ function SkillsSettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <p>Choose up to {MAX_SELECTED_SKILLS} enabled skills to guide your chats.</p>
         <span className="rounded-full border border-line px-2.5 py-1 font-bold tabular-nums">
@@ -602,16 +615,17 @@ function SkillsSettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
       </div>
 
       {installed.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">
+        <p className="rounded-2xl border border-dashed border-line p-3 text-[13px] text-muted sm:p-4 sm:text-sm">
           You haven&apos;t installed any skills yet. Open the Skills library to install built-in skills.
         </p>
       ) : (
-        <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+        <div className="flex max-h-64 flex-col divide-y divide-line overflow-y-auto rounded-2xl border border-line">
           {installed.map((skill) => {
             const atLimit = !skill.selected && selectedCount >= MAX_SELECTED_SKILLS;
             const disabled = !skill.enabled || pendingIds.has(skill.id) || atLimit;
             return (
               <SwitchRow
+                bare
                 key={skill.id}
                 id={`${idPrefix}-${skill.id}`}
                 title={skill.displayName}

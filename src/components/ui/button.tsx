@@ -25,7 +25,7 @@ const variants: Record<Variant, string> = {
 
 const sizes: Record<Size, string> = {
   md: "px-5 py-2.5 text-sm",
-  lg: "px-7 py-4 text-sm sm:text-base",
+  lg: "px-5 py-3 text-sm sm:px-7 sm:py-4 sm:text-base",
   icon: "p-2.5",
 };
 

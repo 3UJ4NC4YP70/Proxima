@@ -82,6 +82,36 @@ describe("<CodeBlock />", () => {
 });
 
 describe("<MessageItem />", () => {
+  it("hides reply actions until the message is clicked, then toggles them", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { container } = render(
+      <MessageItem message={msg({ content: "Hello answer" })} onRetry={() => {}} canRetry />,
+    );
+    expect(await screen.findByText("Hello answer")).toBeInTheDocument();
+
+    // Query the DOM directly: while hidden the row is inert/aria-hidden,
+    // so accessibility queries would (correctly) not find the buttons.
+    const copy = container.querySelector('button[aria-label="Copy reply"]');
+    expect(copy).not.toBeNull();
+    const row = copy!.parentElement!;
+    expect(row).toHaveAttribute("aria-hidden", "true");
+    expect(row.hasAttribute("inert")).toBe(true);
+
+    // Clicking the message reveals the row; the buttons then work, and
+    // clicking a button does not toggle the row closed again.
+    fireEvent.click(screen.getByText("Hello answer"));
+    expect(row).not.toHaveAttribute("aria-hidden", "true");
+    expect(row.hasAttribute("inert")).toBe(false);
+    fireEvent.click(copy!);
+    expect(writeText).toHaveBeenCalledWith("Hello answer");
+    expect(row).not.toHaveAttribute("aria-hidden", "true");
+
+    // Clicking the message again hides them.
+    fireEvent.click(screen.getByText("Hello answer"));
+    expect(row).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("keeps the waiting label during a cold start and never says Connecting", () => {
     render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
@@ -257,6 +287,8 @@ describe("<MessageItem />", () => {
         onQuickAction={onQuickAction}
       />,
     );
+    // Reply actions stay hidden until the message itself is clicked.
+    await userEvent.click(await screen.findByText("A short answer."));
     await userEvent.click(screen.getByRole("button", { name: "Read this reply aloud" }));
     expect(onRead).toHaveBeenCalledWith("m1", "A short answer.");
     await userEvent.click(screen.getByRole("button", { name: "Explain this more simply" }));

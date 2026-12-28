@@ -57,5 +57,13 @@ export const GET = withApi(async (request: Request) => {
     }
   }
 
-  return json({ ai: { status, latencyMs, provider: provider.id }, version: site.version });
+  // Coarse resilience signal: whether the coding provider's fallback circuit
+  // is currently open (primary cooling down). Omitted when the active
+  // provider chain tracks no circuit state.
+  const circuit = getAiProvider("coding").health?.().state;
+
+  return json({
+    ai: { status, latencyMs, provider: provider.id, ...(circuit ? { circuit } : {}) },
+    version: site.version,
+  });
 });

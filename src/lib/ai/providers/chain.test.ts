@@ -298,6 +298,40 @@ describe("circuit breaker", () => {
     warn.mockRestore();
   });
 
+it("reports a health snapshot that tracks the circuit", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let nowMs = 0;
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => "fail", calls);
+    const chain = createFallbackProvider({
+      primary,
+      fallback,
+      failureThreshold: 2,
+      cooldownMs: 1000,
+      now: () => nowMs,
+    });
+    expect(chain.health?.()).toEqual({
+      state: "closed",
+      consecutiveFailures: 0,
+      cooldownRemainingMs: 0,
+    });
+
+    await collect(chain.stream!(request));
+    expect(chain.health?.()).toMatchObject({ state: "closed", consecutiveFailures: 1 });
+
+    await collect(chain.stream!(request));
+    expect(chain.health?.()).toEqual({
+      state: "open",
+      consecutiveFailures: 2,
+      cooldownRemainingMs: 1000,
+    });
+
+    // Cooldown elapsed: reported closed again even before the probe runs.
+    nowMs = 1001;
+    expect(chain.health?.().state).toBe("closed");
+    warn.mockRestore();
+  });
+
   it("success resets the consecutive-failure count", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let healthy = false;

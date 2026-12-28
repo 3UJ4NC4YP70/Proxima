@@ -32,6 +32,23 @@ export const RATE_LIMITS = {
 } as const;
 
 export type RateLimitRule = { limit: number; windowMs: number };
+
+/**
+ * Longest window across all rules. Pruning must retain rows for at least
+ * ten of these: pruning by the *current* rule's window would delete a
+ * still-active long-window counter (e.g. the hourly sandbox-proof limit)
+ * whenever a one-minute rule happened to tidy up.
+ */
+export const RATE_LIMIT_MAX_WINDOW_MS = Math.max(
+  ...Object.values(RATE_LIMITS).map((rule) => rule.windowMs),
+);
+
+/** Deletes counter rows older than ten longest windows. Exported for tests. */
+export async function pruneRateLimitRows(now = new Date()): Promise<void> {
+  await db.rateLimit.deleteMany({
+    where: { windowStart: { lt: new Date(now.getTime() - 10 * RATE_LIMIT_MAX_WINDOW_MS) } },
+  });
+}
 export type RateLimitResult = {
   allowed: boolean;
   limit: number;
@@ -67,11 +84,10 @@ export async function checkRateLimit(
   const weighted = (previous?.count ?? 0) * (1 - elapsed) + current.count;
   const resetAt = new Date(windowStartMs + rule.windowMs);
 
-  // Tidy up old counters now and then (about 1 in 50 requests).
+  // Tidy up old counters now and then (about 1 in 50 requests). The cutoff
+  // uses the longest rule window, never this rule's (see RATE_LIMIT_MAX_WINDOW_MS).
   if (Math.random() < 0.02) {
-    void db.rateLimit
-      .deleteMany({ where: { windowStart: { lt: new Date(now.getTime() - 10 * rule.windowMs) } } })
-      .catch(() => {});
+    void pruneRateLimitRows(now).catch(() => {});
   }
 
   return {

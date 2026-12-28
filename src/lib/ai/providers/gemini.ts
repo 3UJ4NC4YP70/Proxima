@@ -158,6 +158,7 @@ export function withGeminiVision(provider: AiProvider, options: GeminiVisionOpti
         }
       : {}),
     ...(provider.ping ? { ping: (signal: AbortSignal) => provider.ping!(signal) } : {}),
+    ...(provider.health ? { health: () => provider.health!() } : {}),
   };
 }
 

@@ -97,6 +97,16 @@ shell in `android/`.
    handler is now ~314 lines of orchestration. Covered by tests for
    the plain path, provider-error redaction, and client-gone saves.
 
+8. **Rate-limit pruning correctness (Phase 11) + circuit health (Phase 15).**
+   Counter cleanup previously used the *current* rule's window, so a
+   one-minute rule tidying up could delete a still-active hourly
+   sandbox-proof counter. Pruning now retains ten of the longest window
+   across all rules (`pruneRateLimitRows`). The fallback chain exposes a
+   `health()` snapshot (circuit state, failure count, cooldown remaining)
+   via the new optional `AiProvider.health`, passed through the Gemini
+   vision wrapper, and `/api/status` reports the coding chain's coarse
+   `circuit` state alongside the existing ping fields.
+
 ## Already sound (verified during audit — no change needed)
 
 - **Streaming (Phase 7):** client disconnect propagates

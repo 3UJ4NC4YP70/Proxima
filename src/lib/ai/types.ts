@@ -70,7 +70,21 @@ export interface AiProvider {
   stream?(request: AiRequest): AsyncIterable<AiDelta>;
   /** Optional health check / wake-up call. Resolves with latency in ms. */
   ping?(signal: AbortSignal): Promise<number>;
+  /**
+   * Optional resilience snapshot (e.g. fallback circuit state). Synchronous
+   * and allocation-light: safe to poll. Absent on providers without any
+   * failure-tracking state.
+   */
+  health?(): ProviderHealth;
 }
+
+export type ProviderHealth = {
+  /** "closed" = primary in rotation; "open" = cooling down on the fallback. */
+  state: "closed" | "open";
+  consecutiveFailures: number;
+  /** Milliseconds until a half-open probe is allowed (0 when closed). */
+  cooldownRemainingMs: number;
+};
 
 export type AiErrorCode =
   | "timeout"

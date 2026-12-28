@@ -142,6 +142,15 @@ export function createFallbackProvider({
       yield* generateReply(fallback, request);
     },
 
+    health() {
+      const remaining = Math.max(0, circuitOpenUntil - now());
+      return {
+        state: remaining > 0 ? ("open" as const) : ("closed" as const),
+        consecutiveFailures,
+        cooldownRemainingMs: remaining,
+      };
+    },
+
     async ping(signal) {
       // Report the primary's health; the fallback is checked only if it fails.
       if (primary.ping) {

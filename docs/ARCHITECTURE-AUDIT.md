@@ -107,6 +107,16 @@ shell in `android/`.
    vision wrapper, and `/api/status` reports the coding chain's coarse
    `circuit` state alongside the existing ping fields.
 
+9. **Preserved-context note for trimmed turns (Phase 4).** Budget trimming
+   stays oldest-first, but dropped *user* turns now leave a compact
+   deterministic excerpt note in the system section (first two + last two
+   dropped user turns, ≤140 chars each), so standing instructions stated
+   once don't silently vanish from long conversations. No AI call, recent
+   turns untouched, empty when nothing was trimmed. (Vision routing was
+   also audited for Phase 3: the NVIDIA provider already routes pictures
+   to its vision model in every mode and pre-reads via a vision model
+   when the answering model can't see — no gap found.)
+
 ## Already sound (verified during audit — no change needed)
 
 - **Streaming (Phase 7):** client disconnect propagates
@@ -136,8 +146,10 @@ shell in `android/`.
 2. **Intent-aware model routing (Phase 3):** today routing is mode-based
    plus multi-file escalation (`intent-router.ts`). A classifier
    (code/vision/current-info) belongs in `model-router.ts` next.
-3. **Summarised long-term context (Phase 4, continued):** rolling summary
-   of trimmed turns instead of dropping them, stored per conversation.
+3. **AI-summarised long-term context (Phase 4, continued):** rolling
+   summary of trimmed turns stored per conversation. The deterministic
+   excerpt note covers the common "stated once" case today without an
+   extra model call on the request path.
 4. **Memory consolidation (Phase 5, continued):** periodic merge of
    near-duplicates at write time (retrieval dedupe is the cheap 80%).
 5. **Provider health metrics (Phases 6/15):** failure counters surfaced

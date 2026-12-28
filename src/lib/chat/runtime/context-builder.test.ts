@@ -9,6 +9,7 @@ import {
   fitHistoryToBudget,
   historyBudgetForMode,
   selectContextImageIds,
+  summarizeDroppedUserTurns,
 } from "./context-builder";
 
 const turn = (content: string) => ({ role: "user" as const, content });
@@ -134,5 +135,47 @@ describe("selectContextImageIds", () => {
   it("returns [] when no earlier turn carries images", () => {
     const prior = [{ id: "m2", role: "user", attachments: [{ kind: "file", name: "a.txt" }] }];
     expect(selectContextImageIds({ ...base, priorMessages: prior })).toEqual([]);
+  });
+});
+
+describe("summarizeDroppedUserTurns", () => {
+  const u = (content: string) => ({ role: "user" as const, content });
+  const a = (content: string) => ({ role: "assistant" as const, content });
+
+  it("returns empty when nothing was dropped or no user turns were dropped", () => {
+    expect(summarizeDroppedUserTurns([])).toBe("");
+    expect(summarizeDroppedUserTurns([a("an old answer"), a("another")])).toBe("");
+  });
+
+  it("excerpts user turns with whitespace collapsed, ignoring assistant turns", () => {
+    const note = summarizeDroppedUserTurns([
+      u("Always answer in French."),
+      a("D'accord."),
+      u("My   project\nuses TypeScript."),
+    ]);
+    expect(note).toContain("Always answer in French.");
+    expect(note).toContain("My project uses TypeScript.");
+    expect(note).not.toContain("D'accord");
+    expect(note).toContain("still in effect");
+  });
+
+  it("truncates long excerpts at a word boundary with an ellipsis", () => {
+    const long = `please ${"word ".repeat(60)}end`;
+    const note = summarizeDroppedUserTurns([u(long)]);
+    expect(note).toContain("…");
+    expect(note.length).toBeLessThan(300);
+    expect(note).not.toContain("end");
+  });
+
+  it("keeps at most four excerpts: the first two and the last two dropped user turns", () => {
+    const turns = [1, 2, 3, 4, 5, 6, 7].map((n) => u(`instruction number ${n}`));
+    const note = summarizeDroppedUserTurns(turns);
+    expect(note).toContain("instruction number 1");
+    expect(note).toContain("instruction number 2");
+    expect(note).toContain("instruction number 6");
+    expect(note).toContain("instruction number 7");
+    expect(note).not.toContain("instruction number 3");
+    expect(note).not.toContain("instruction number 4");
+    expect(note).not.toContain("instruction number 5");
   });
 });

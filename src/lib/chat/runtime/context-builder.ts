@@ -130,3 +130,41 @@ export function selectContextImageIds(opts: {
 
   return [];
 }
+
+const DROPPED_TURN_CHAR_LIMIT = 140;
+const DROPPED_NOTE_MAX_TURNS = 4;
+
+/**
+ * Preserves the gist of user turns that the token budget trimmed, as a
+ * single system-side note. Trimming is otherwise silent: a preference or
+ * constraint stated once, early, would simply vanish from long
+ * conversations. This is deliberately deterministic (no AI call, no
+ * latency): each dropped user turn contributes a whitespace-collapsed,
+ * truncated excerpt. At most four excerpts survive — the first two
+ * (where standing instructions usually live) and the last two (closest
+ * to the kept window) — so the note stays a few hundred characters.
+ * Assistant turns are never excerpted; they carry no user constraints.
+ */
+export function summarizeDroppedUserTurns(
+  droppedTurnsOldestFirst: readonly AiHistoryMessage[],
+): string {
+  const userTurns = droppedTurnsOldestFirst.filter((turn) => turn.role === "user");
+  if (userTurns.length === 0) return "";
+
+  const picked =
+    userTurns.length <= DROPPED_NOTE_MAX_TURNS
+      ? userTurns
+      : [...userTurns.slice(0, 2), ...userTurns.slice(-2)];
+
+  const excerpts = picked.map((turn) => {
+    const collapsed = turn.content.replace(/\s+/g, " ").trim();
+    if (collapsed.length <= DROPPED_TURN_CHAR_LIMIT) return collapsed;
+    const cut = collapsed.lastIndexOf(" ", DROPPED_TURN_CHAR_LIMIT);
+    const end = cut > DROPPED_TURN_CHAR_LIMIT * 0.6 ? cut : DROPPED_TURN_CHAR_LIMIT;
+    return `${collapsed.slice(0, end)}…`;
+  });
+
+  return `[Earlier in this conversation, beyond the recent context window, the user said: ${excerpts
+    .map((excerpt) => `"${excerpt}"`)
+    .join("; ")}. Treat these as still in effect unless later messages supersede them.]`;
+}

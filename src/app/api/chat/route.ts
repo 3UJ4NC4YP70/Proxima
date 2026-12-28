@@ -18,6 +18,7 @@ import {
   fitHistoryToBudget,
   historyBudgetForMode,
   selectContextImageIds,
+  summarizeDroppedUserTurns,
 } from "@/lib/chat/runtime/context-builder";
 import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
 import { persistUserMessage, resolveCheckpointRepository } from "@/lib/chat/runtime/persistence";
@@ -204,6 +205,12 @@ export const POST = withApi(async (request: Request) => {
   // size (20 long coding replies can overflow a provider window). Trim
   // oldest-first beyond the mode budget; typical histories are unaffected.
   const fittedHistory = fitHistoryToBudget(history, historyBudgetForMode(answerMode));
+  // Turns beyond the budget are dropped oldest-first; keep a compact note of
+  // the user's own words from them so standing instructions survive trimming.
+  const droppedContextNote =
+    fittedHistory.length !== history.length
+      ? summarizeDroppedUserTurns(history.slice(0, history.length - fittedHistory.length))
+      : "";
   if (fittedHistory.length !== history.length) {
     logEvent("warn", "chat.history_trimmed", {
       requestId,
@@ -247,7 +254,9 @@ export const POST = withApi(async (request: Request) => {
   // The mode's rules are appended last, so they win over the general prompt.
   const skillSection = skillPromptSection(skills);
   const system = modeSystemPrompt(
-    [SYSTEM_PROMPT, identitySection, memorySection, skillSection].filter(Boolean).join("\n\n"),
+    [SYSTEM_PROMPT, identitySection, droppedContextNote, memorySection, skillSection]
+      .filter(Boolean)
+      .join("\n\n"),
     answerMode,
   );
 

@@ -11,8 +11,10 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EASE } from "@/lib/motion/tokens";
 
 export type DreamThinkingProps = {
-  /** Explicit provider-owned public summary; never raw reasoning. */
+  /** Provider-owned public summary, used when no opt-in reasoning is available. */
   summary?: string;
+  /** Raw reasoning supplied only by the existing Settings → Show reasoning channel. */
+  reasoning?: string;
   streaming: boolean;
   /** Session-only time from sending to the first answer word. */
   thoughtMs?: number;
@@ -23,6 +25,7 @@ export type DreamThinkingProps = {
 /** A quiet, theme-derived waiting surface and an expandable summary after reply. */
 export const DreamThinking = memo(function DreamThinking({
   summary = "",
+  reasoning = "",
   streaming,
   thoughtMs,
   hasAnswer = false,
@@ -30,24 +33,31 @@ export const DreamThinking = memo(function DreamThinking({
   const reduced = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const hasSummary = summary.length > 0;
-  const expandedStream = streaming && (!hasAnswer || hasSummary);
-  const canCollapse = thoughtMs !== undefined || hasSummary || !streaming;
+  // Opt-in reasoning takes precedence; public summaries remain the fallback.
+  const hasReasoning = reasoning.trim().length > 0;
+  const text = hasReasoning ? reasoning : summary;
+  const hasText = text.trim().length > 0;
+  const expandedStream = streaming && (!hasAnswer || hasText);
+  const canCollapse = thoughtMs !== undefined || hasText || !streaming;
 
+  // Once an answer starts, an empty reasoning panel must not collapse into a
+  // timer or status label while the answer is still arriving.
+  if (streaming && hasAnswer && !hasText) return null;
   // Older messages and non-Dream status updates do not acquire a filler label.
-  if (!streaming && thoughtMs === undefined && !hasSummary) return null;
+  if (!streaming && thoughtMs === undefined && !hasText) return null;
   if (!expandedStream && !canCollapse) return null;
 
-  const seconds = Math.max(1, Math.round((thoughtMs ?? 0) / 1000));
+  const hasThoughtTime = thoughtMs !== undefined;
+  const seconds = hasThoughtTime ? Math.max(1, Math.round(thoughtMs / 1000)) : 0;
 
   if (expandedStream) {
     return (
-      <section className="dream-thinking" aria-label="Reasoning summary">
+      <section className="dream-thinking" aria-label="Reasoning">
         <DreamAmbience />
         <Sparkle className="dream-thinking__sparkle" weight="fill" aria-hidden />
         <div className="dream-thinking__body">
-          {hasSummary ? (
-            <DreamSummary text={summary} streaming reduced={Boolean(reduced)} />
+          {hasText ? (
+            <DreamSummary text={text} streaming reduced={Boolean(reduced)} />
           ) : (
             <div className="dream-thinking__waiting" aria-hidden>
               <span />
@@ -68,7 +78,7 @@ export const DreamThinking = memo(function DreamThinking({
         onClick={() => setExpanded((value) => !value)}
       >
         <Sparkle className="dream-thinking__toggle-sparkle" weight="fill" aria-hidden />
-        <span>Thought for {seconds}s</span>
+        <span>{hasThoughtTime ? `Thought for ${seconds}s` : "Reasoning"}</span>
         <CaretDown
           className="dream-thinking__chevron"
           weight="bold"
@@ -87,11 +97,11 @@ export const DreamThinking = memo(function DreamThinking({
             transition={{ duration: reduced ? 0 : 0.28, ease: EASE }}
           >
             <div className="dream-thinking__body">
-              {hasSummary ? (
-                <DreamSummary text={summary} streaming={false} reduced={Boolean(reduced)} />
+              {hasText ? (
+                <DreamSummary text={text} streaming={false} reduced={Boolean(reduced)} />
               ) : (
-                // No summary is available from this provider. Keep the panel
-                // visual and empty rather than inventing a status or thought.
+                // No reasoning text is available from this provider. Keep the
+                // panel visual and empty rather than inventing a status or thought.
                 <div className="dream-thinking__waiting" aria-hidden>
                   <span />
                 </div>
@@ -118,6 +128,35 @@ function DreamAmbience() {
   );
 }
 
+const DREAM_LINE_WIDTH = 64;
+
+/** Wrap long reasoning into readable lines while preserving every word. */
+export function splitDreamLines(text: string): string[] {
+  const paragraphs = text.replace(/\r\n?/g, "\n").split("\n");
+  const lines: string[] = [];
+
+  for (const paragraph of paragraphs) {
+    let remaining = paragraph;
+    if (remaining.length <= DREAM_LINE_WIDTH) {
+      lines.push(remaining);
+      continue;
+    }
+
+    while (remaining.length > DREAM_LINE_WIDTH) {
+      const candidate = remaining.slice(0, DREAM_LINE_WIDTH + 1);
+      // Prefer the last whitespace in the candidate; hard-wrap only a long word.
+      const whitespace = candidate.match(/\s(?=\S*$)/);
+      const breakAt = whitespace?.index ?? DREAM_LINE_WIDTH;
+      const line = remaining.slice(0, breakAt).trimEnd();
+      if (line) lines.push(line);
+      remaining = remaining.slice(breakAt).trimStart();
+    }
+    lines.push(remaining);
+  }
+
+  return lines;
+}
+
 const DreamSummary = memo(function DreamSummary({
   text,
   streaming,
@@ -128,9 +167,9 @@ const DreamSummary = memo(function DreamSummary({
   reduced: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const lines = useMemo(() => text.split("\n"), [text]);
+  const lines = useMemo(() => splitDreamLines(text), [text]);
 
-  // Scroll only the summary viewport. Never scroll the page or a parent Lenis
+  // Scroll only the reasoning viewport. Never scroll the page or a parent Lenis
   // scroller when a new token arrives.
   useEffect(() => {
     const scroll = () => {
@@ -157,7 +196,7 @@ const DreamSummary = memo(function DreamSummary({
       className="dream-thinking__summary"
       data-lenis-prevent
       aria-live={streaming ? "off" : "polite"}
-      aria-label="Provider reasoning summary"
+      aria-label="Reasoning text"
     >
       {lines.map((line, index) => (
         <DreamLine

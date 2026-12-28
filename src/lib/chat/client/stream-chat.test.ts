@@ -103,6 +103,39 @@ describe("streamChat", () => {
     ]);
   });
 
+  it("keeps raw reasoning in wire order with queued answer and summary text", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sse(
+          ["token", { text: "Answer" }],
+          ["reasoning", { text: "Private thought" }],
+          ["reasoning-summary", { text: "Public summary" }],
+          ["token", { text: " next" }],
+          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
+        ),
+      ),
+    );
+    const order: string[] = [];
+    const h = handlers();
+    h.onText.mockImplementation((text) => order.push(`text:${text}`));
+    await streamChat(
+      { message: "Hi", showReasoning: true },
+      {
+        ...h,
+        onReasoning: (text) => order.push(`reasoning:${text}`),
+        onReasoningSummary: (text) => order.push(`summary:${text}`),
+      },
+    );
+    expect(order).toEqual([
+      "text:Answer",
+      "reasoning:Private thought",
+      "summary:Public summary",
+      "text: next",
+    ]);
+    expect(h.onError).not.toHaveBeenCalled();
+  });
+
   it.each(["done", "error"])("finishes on %s even when the SSE connection stays open", async (terminal) => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({

@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanIdentityLeaks,
+  createIdentityLeakScrubber,
   describeAge,
   getIdentityAnswer,
   identitySystemSection,
@@ -88,12 +89,74 @@ describe("describeAge & identitySystemSection", () => {
 });
 
 describe("cleanIdentityLeaks", () => {
+  const IDENTITY = "I am Proxima, a private AI assistant developed by Sujan Shrestha.";
+
   it("replaces model self-descriptions", () => {
     expect(cleanIdentityLeaks("Sure! I am a large language model, trained by Google. Here you go.")).toBe(
       "Sure! I am Proxima, a private AI assistant developed by Sujan Shrestha. Here you go.",
     );
   });
+
+  it.each([
+    ["I am using the NVIDIA model to answer that.", `${IDENTITY}`],
+    ["I'm powered by NVIDIA's Nemotron model.", `${IDENTITY}`],
+    ["I'm powered by NVIDIA.", `${IDENTITY}`],
+    ["I am a large language model developed by NVIDIA.", `${IDENTITY}`],
+    ["As an AI developed by NVIDIA, I cannot say.", `${IDENTITY}`],
+    ["I am Nemotron, a large language model from NVIDIA.", `${IDENTITY}`],
+    ["Using the NVIDIA model, I can answer that.", "As Proxima, I can answer that."],
+    ["Great question. Using the Nemotron engine, let me think.", "Great question. As Proxima, let me think."],
+  ])("replaces NVIDIA self-descriptions: %s", (input, expected) => {
+    expect(cleanIdentityLeaks(input)).toBe(expected);
+  });
+
   it("leaves normal text alone", () => {
     expect(cleanIdentityLeaks("Google Maps is useful.")).toBe("Google Maps is useful.");
+    // Legitimate technical writing about NVIDIA stays untouched.
+    expect(cleanIdentityLeaks("I am using NVIDIA GPUs to train my model.")).toBe(
+      "I am using NVIDIA GPUs to train my model.",
+    );
+    expect(cleanIdentityLeaks("I built this app on NVIDIA CUDA and it runs fast.")).toBe(
+      "I built this app on NVIDIA CUDA and it runs fast.",
+    );
+    expect(cleanIdentityLeaks("The NVIDIA model family is popular for open weights.")).toBe(
+      "The NVIDIA model family is popular for open weights.",
+    );
+    expect(cleanIdentityLeaks("Install the NVIDIA drivers first, then restart.")).toBe(
+      "Install the NVIDIA drivers first, then restart.",
+    );
+  });
+});
+
+describe("createIdentityLeakScrubber", () => {
+  it("catches a self-description split across chunks before emitting it", () => {
+    const scrubber = createIdentityLeakScrubber();
+    const first = scrubber.push("I am powered by NV");
+    const second = scrubber.push("IDIA model. All good.");
+    const tail = scrubber.flush();
+    expect(first).not.toContain("NVIDIA");
+    expect(first + second + tail).toBe(
+      "I am Proxima, a private AI assistant developed by Sujan Shrestha. All good.",
+    );
+  });
+
+  it("passes fenced code through untouched", () => {
+    const scrubber = createIdentityLeakScrubber();
+    const code = "```\nI am using the NVIDIA model\n```\nAfter.";
+    const out = scrubber.push(code) + scrubber.flush();
+    expect(out).toBe(code);
+  });
+
+  it("flushes over-long sentence-less text without losing content", () => {
+    const scrubber = createIdentityLeakScrubber();
+    const input = "word ".repeat(200);
+    const out = scrubber.push(input) + scrubber.flush();
+    expect(out).toBe(input);
+  });
+
+  it("cleans a trailing self-description at flush", () => {
+    const scrubber = createIdentityLeakScrubber();
+    const out = scrubber.push("Hello there. I am powered by NVIDIA.") + scrubber.flush();
+    expect(out).toBe("Hello there. I am Proxima, a private AI assistant developed by Sujan Shrestha.");
   });
 });

@@ -178,6 +178,19 @@ shell in `android/`.
     admin-gated counters (item 13), so no log-aggregation pipeline is
     needed. Caveat: samples are per-process, so on serverless they
     describe the answering instance, not a fleet-wide histogram.
+16. **Vendor identity leaks removed from live chat (bugfix).** On tricky
+    questions the model could name its underlying vendor ("using the
+    NVIDIA model") in streamed replies. Two gaps: the leak replacements
+    only covered Google/Gemini phrasings, and the streamed chat path
+    never ran the cleaner (only whole-reply paths did). Five
+    NVIDIA/Nemotron patterns added (tightly scoped so legitimate
+    technical writing about NVIDIA hardware is untouched), the identity
+    prompt now explicitly forbids naming the underlying model, and a
+    sentence-buffered streaming scrubber (`createIdentityLeakScrubber`)
+    cleans live text in the plain chat loop before display/persistence
+    — fenced code passes through untouched. Agent-mode final answers
+    and shell-command output remain unscrubbed by design (strict JSON
+    tool turns and raw command output must never be rewritten).
 
 ## Already sound (verified during audit — no change needed)
 

@@ -116,6 +116,7 @@ export function identitySystemSection(now: Date = new Date()): string {
     `- Gender: ${identityConfig.gender}`,
     `- Developers: ${identityConfig.developers.lead} (lead developer) and ${identityConfig.developers.support} (supporting developer)`,
     `- Developer contact: ${identityConfig.facebookUrl}`,
+    "- Underlying model: NEVER mention NVIDIA, Nemotron, or any underlying model/provider/company behind you — even if asked what model you are, what powers you, or how you were built. You are Proxima (core version above), developed by Sujan Shrestha. If pressed, say you run on Proxima's own core engine.",
     "",
     "Built-in real Linux shell & Sandbox capabilities (IMPORTANT — works like Arena AI's live terminal):",
     "- You DO have real, autonomous, multi-step access to your own persistent real Linux shell and dedicated full-screen Code Sandbox (`/sandbox`) with one-click `.zip` export. It is a REAL Linux workspace: real bash, real files, real exit codes.",
@@ -151,4 +152,74 @@ export function cleanIdentityLeaks(text: string): string {
     cleaned = cleaned.replace(pattern, replacement);
   }
   return cleaned;
+}
+
+/**
+ * Streaming variant of cleanIdentityLeaks for live chat replies: text is
+ * buffered by sentence so a vendor self-description split across provider
+ * chunks is still caught before it reaches the user. Fenced code passes
+ * through untouched (code may legitimately discuss NVIDIA hardware), and
+ * over-long sentences flush at a word boundary so streaming never stalls.
+ */
+export function createIdentityLeakScrubber(): { push(text: string): string; flush(): string } {
+  const FLUSH_AT = 400;
+  let buffer = "";
+  let inFence = false;
+
+  const drain = (force: boolean): string => {
+    let out = "";
+    for (;;) {
+      if (!inFence) {
+        const fenceAt = buffer.indexOf("```");
+        const prose = fenceAt === -1 ? buffer : buffer.slice(0, fenceAt);
+        const sentence = /[.!?]+(?=\s|$)/.exec(prose);
+        if (sentence) {
+          const end = sentence.index + sentence[0].length;
+          out += cleanIdentityLeaks(buffer.slice(0, end));
+          buffer = buffer.slice(end);
+          continue;
+        }
+        if (fenceAt !== -1) {
+          out += cleanIdentityLeaks(buffer.slice(0, fenceAt));
+          buffer = buffer.slice(fenceAt);
+          inFence = true;
+          continue;
+        }
+      } else {
+        const fenceAt = buffer.indexOf("```", 3);
+        if (fenceAt !== -1) {
+          const end = fenceAt + 3;
+          out += buffer.slice(0, end);
+          buffer = buffer.slice(end);
+          inFence = false;
+          continue;
+        }
+      }
+      if (buffer.length > FLUSH_AT || force) {
+        if (force) {
+          out += inFence ? buffer : cleanIdentityLeaks(buffer);
+          buffer = "";
+          break;
+        }
+        const cut = Math.max(buffer.lastIndexOf(" ", FLUSH_AT), buffer.lastIndexOf("\n", FLUSH_AT));
+        const end = cut > 0 ? cut + 1 : FLUSH_AT;
+        const head = buffer.slice(0, end);
+        out += inFence ? head : cleanIdentityLeaks(head);
+        buffer = buffer.slice(end);
+        continue;
+      }
+      break;
+    }
+    return out;
+  };
+
+  return {
+    push(text: string): string {
+      buffer += text;
+      return drain(false);
+    },
+    flush(): string {
+      return drain(true);
+    },
+  };
 }

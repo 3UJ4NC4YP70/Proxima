@@ -26,7 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { MODE_CONFIG } from "@/lib/ai/modes";
 import type { UiMessage } from "@/lib/chat/client/chat-state";
 import { extractGeneratedFiles, type GeneratedFile } from "@/lib/chat/client/code-bundle";
@@ -170,6 +170,17 @@ function AssistantMessage({
   const waiting = streaming && !message.content;
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
+  // Reply actions (read aloud / copy / regenerate / simplify / checklist)
+  // stay hidden until the message itself is clicked or tapped.
+  const [actionsVisible, setActionsVisible] = useState(false);
+
+  const toggleActions = (event: ReactMouseEvent<HTMLDivElement>) => {
+    // Clicks on controls or links keep their own behaviour, and an active
+    // text selection (copying by hand) must never toggle the row.
+    if ((event.target as HTMLElement).closest("button, a, input, textarea, select")) return;
+    if (window.getSelection()?.toString().trim()) return;
+    setActionsVisible((visible) => !visible);
+  };
   const done = !message.status && Boolean(message.content);
   // A reply that ends inside a fence was cut off. Offer the one action that
   // actually helps, instead of leaving half a file on screen.
@@ -206,6 +217,10 @@ function AssistantMessage({
       initial={message.fresh ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
+      onClick={toggleActions}
+      // Keyboard users tab into the message content first; reveal the
+      // actions then so the buttons can receive focus at all.
+      onFocusCapture={() => setActionsVisible(true)}
     >
       <div
         aria-hidden
@@ -429,10 +444,18 @@ function AssistantMessage({
           {done && (
             <m.div
               initial={{ opacity: 0, y: -2 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={{ opacity: actionsVisible ? 1 : 0, y: actionsVisible ? 0 : -2 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="mt-1.5 flex flex-wrap items-center gap-0.5 text-subtle"
+              // Hidden until the message is clicked/tapped. Inert keeps the
+              // buttons out of the tab order and hit-testing while invisible;
+              // layout space is preserved so messages never jump.
+              inert={!actionsVisible}
+              aria-hidden={!actionsVisible}
+              className={cn(
+                "mt-1.5 flex flex-wrap items-center gap-0.5 text-subtle",
+                !actionsVisible && "pointer-events-none",
+              )}
             >
               {onRead && (
                 <button

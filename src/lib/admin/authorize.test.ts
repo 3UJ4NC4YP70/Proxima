@@ -4,15 +4,18 @@
   ||  Sujan Shrestha.         ||
 */
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_EMAIL } from "./config";
 
 const state = vi.hoisted(() => ({
   findUnique: vi.fn(),
   verifyPassword: vi.fn(),
+  upsert: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ db: { user: { findUnique: state.findUnique } } }));
+vi.mock("@/lib/db", () => ({
+  db: { user: { findUnique: state.findUnique, upsert: state.upsert } },
+}));
 vi.mock("./password", async (importOriginal) => {
   const original = await importOriginal<typeof import("./password")>();
   return { ...original, verifyPassword: state.verifyPassword };
@@ -23,6 +26,7 @@ const { authenticateAdmin } = await import("./authorize");
 beforeEach(() => {
   state.findUnique.mockReset();
   state.verifyPassword.mockReset();
+  state.upsert.mockReset();
 });
 
 const adminRow = {
@@ -82,5 +86,74 @@ describe("authenticateAdmin", () => {
     expect(state.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: ADMIN_EMAIL } }),
     );
+  });
+});
+
+describe("authenticateAdmin with ADMIN_PASSWORD in the environment", () => {
+  const ENV_PASSWORD = "env-managed-password-1";
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("signs in with the env password before any provisioning (creates the row)", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ENV_PASSWORD);
+    state.findUnique.mockResolvedValue(null);
+    state.upsert.mockResolvedValue({ id: "user-env", email: ADMIN_EMAIL, name: "Administrator" });
+
+    const result = await authenticateAdmin(ADMIN_EMAIL, ENV_PASSWORD);
+    expect(result).toEqual({ id: "user-env", email: ADMIN_EMAIL, name: "Administrator" });
+    expect(state.upsert).toHaveBeenCalledOnce();
+    const args = state.upsert.mock.calls[0][0];
+    expect(args.create).toMatchObject({ email: ADMIN_EMAIL, role: "ADMIN" });
+    expect(args.create.passwordHash).toMatch(/^scrypt:/);
+  });
+
+  it("re-syncs a stale stored hash to the env password", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ENV_PASSWORD);
+    state.findUnique.mockResolvedValue(adminRow);
+    state.verifyPassword.mockResolvedValue(false); // stored hash is not the env password
+    state.upsert.mockResolvedValue({ id: "user-1", email: ADMIN_EMAIL, name: "Administrator" });
+
+    const result = await authenticateAdmin(ADMIN_EMAIL, ENV_PASSWORD);
+    expect(result?.id).toBe("user-1");
+    expect(state.upsert).toHaveBeenCalledOnce();
+  });
+
+  it("does not rewrite the row when the stored hash already matches the env password", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ENV_PASSWORD);
+    state.findUnique.mockResolvedValue(adminRow);
+    state.verifyPassword.mockResolvedValue(true);
+
+    const result = await authenticateAdmin(ADMIN_EMAIL, ENV_PASSWORD);
+    expect(result?.id).toBe("user-1");
+    expect(state.upsert).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the provisioned hash when the env password does not match", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ENV_PASSWORD);
+    state.findUnique.mockResolvedValue(adminRow);
+    state.verifyPassword.mockResolvedValue(true);
+
+    const result = await authenticateAdmin(ADMIN_EMAIL, "provisioned-password-1");
+    expect(result?.id).toBe("user-1");
+    expect(state.upsert).not.toHaveBeenCalled();
+  });
+
+  it("forgives quotes pasted into the env value", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", `"${ENV_PASSWORD}"`);
+    state.findUnique.mockResolvedValue(null);
+    state.upsert.mockResolvedValue({ id: "user-env", email: ADMIN_EMAIL, name: "Administrator" });
+
+    expect((await authenticateAdmin(ADMIN_EMAIL, ENV_PASSWORD))?.id).toBe("user-env");
+  });
+
+  it("rejects when neither the env nor the stored password matches", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ENV_PASSWORD);
+    state.findUnique.mockResolvedValue(adminRow);
+    state.verifyPassword.mockResolvedValue(false);
+
+    expect(await authenticateAdmin(ADMIN_EMAIL, "neither-password-1")).toBeNull();
+    expect(state.upsert).not.toHaveBeenCalled();
   });
 });

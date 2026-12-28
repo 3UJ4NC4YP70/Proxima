@@ -136,6 +136,20 @@ shell in `android/`.
     conversational cap. The reasoning modes keep the primary model —
     their pick is the reasoning itself, which the OpenRouter route
     cannot offer (`enableThinking: false` there by design).
+12. **Admin credential env handling (bugfix).** Both admin gates read
+    their secrets raw, so the common pasted-secret mistakes broke them
+    and one variable was read by nothing: `ADMIN_KEY` was only trimmed
+    (pasted quotes or a leading `ADMIN_KEY=` survived and never matched),
+    and `ADMIN_PASSWORD` was consulted by no login code at all —
+    `/admin/login` only ever accepted a locally provisioned DB hash, so
+    a password managed in the host environment settings could never
+    sign in ("Invalid administrator credentials" for the exact saved
+    password). Both keys now go through `cleanEnvValue` (and join
+    `CLEANED_ENV_KEYS`), the typed key is trimmed, and
+    `authenticateAdmin` accepts the env password (timing-safe compare,
+    ≥12 chars), re-syncing the stored hash to it on success with the
+    provisioned-hash path unchanged as fallback. Identity always comes
+    from a real ADMIN row (created on first env sign-in).
 
 ## Already sound (verified during audit — no change needed)
 

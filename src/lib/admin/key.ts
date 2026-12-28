@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { cleanEnvValue } from "@/lib/env-clean";
 
 /**
  * The ADMIN_KEY gate for the /admin/adminkey dashboard.
@@ -27,11 +28,14 @@ const TOKEN_PURPOSE = "proxima-admin-key-dashboard";
 /**
  * The configured admin key, or null when it is missing/too short (the
  * dashboard then shows setup instructions instead of a login form).
+ * Read through cleanEnvValue like every other secret: a value pasted
+ * into the host settings with quotes or a leading `ADMIN_KEY=` must
+ * still match the key typed into the form (a trim alone kept them).
  */
 export function getConfiguredAdminKey(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
-  const raw = env.ADMIN_KEY?.trim() ?? "";
+  const raw = cleanEnvValue(env.ADMIN_KEY, "ADMIN_KEY") ?? "";
   return raw.length >= ADMIN_KEY_MIN_LENGTH ? raw : null;
 }
 

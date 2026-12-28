@@ -16,7 +16,9 @@ import { endAdminKeySession, startAdminKeySession } from "@/lib/admin/key-sessio
 export type AdminKeyState = { status: "idle" | "error"; message?: string };
 
 const keySchema = z.object({
-  key: z.string().min(1, "Enter the admin key.").max(512),
+  // Trimmed like the configured side: pasted candidates often carry a
+  // trailing space/newline that must not fail an otherwise exact key.
+  key: z.string().trim().min(1, "Enter the admin key.").max(512),
 });
 
 /**

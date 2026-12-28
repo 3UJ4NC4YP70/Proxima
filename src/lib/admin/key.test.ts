@@ -20,6 +20,12 @@ describe("getConfiguredAdminKey", () => {
     expect(getConfiguredAdminKey({ ADMIN_KEY: `  ${KEY}  ` })).toBe(KEY);
   });
 
+  it("forgives quotes or a pasted KEY= line, like every other secret", () => {
+    expect(getConfiguredAdminKey({ ADMIN_KEY: `"${KEY}"` })).toBe(KEY);
+    expect(getConfiguredAdminKey({ ADMIN_KEY: `ADMIN_KEY=${KEY}` })).toBe(KEY);
+    expect(getConfiguredAdminKey({ ADMIN_KEY: ` '${KEY}' ` })).toBe(KEY);
+  });
+
   it("treats missing or short keys as not configured", () => {
     expect(getConfiguredAdminKey({})).toBeNull();
     expect(getConfiguredAdminKey({ ADMIN_KEY: "" })).toBeNull();

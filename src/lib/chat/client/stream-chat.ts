@@ -69,6 +69,8 @@ export type StreamHandlers = {
   onAgentApproval?: (data: Data<"agent-approval">) => void;
   /** Private "thinking" text. Only arrives when the user asked for it. */
   onReasoning?: (text: string) => void;
+  /** Provider-owned public reasoning summary for the Dream presentation. */
+  onReasoningSummary?: (text: string) => void;
   onDone: (data: Data<"done">) => void;
   onError: (error: StreamError) => void;
   /** The user pressed Stop. */
@@ -191,6 +193,12 @@ async function streamChatOnce(
   }
 
   const batcher = new FrameBatcher(handlers.onText);
+  const summaryBatcher = new FrameBatcher((text) => handlers.onReasoningSummary?.(text));
+  const flush = () => {
+    // Keep summary and answer callbacks in wire order, including terminal events.
+    summaryBatcher.flush();
+    batcher.flush();
+  };
   let finished = false;
   try {
     for await (const event of readChatStream(res.body)) {
@@ -199,14 +207,15 @@ async function streamChatOnce(
           if (!continuing) handlers.onMeta?.(event.data);
           break;
         case "status":
-          batcher.flush(); // Keep progress updates ordered after earlier file text.
+          flush(); // Keep progress updates ordered after earlier file text.
           handlers.onStatus?.(event.data);
           break;
         case "token":
+          summaryBatcher.flush();
           batcher.push(event.data.text);
           break;
         case "coding-continue":
-          batcher.flush();
+          flush();
           finished = true;
           if (
             typeof event.data.conversationId !== "string" ||
@@ -230,7 +239,7 @@ async function streamChatOnce(
             retry: event.data.retry,
           };
         case "agent-continue":
-          batcher.flush();
+          flush();
           finished = true;
           if (
             typeof event.data.conversationId !== "string" ||
@@ -257,31 +266,37 @@ async function streamChatOnce(
             retry: event.data.retry,
           };
         case "agent-approval":
-          batcher.flush();
+          flush();
           finished = true;
           handlers.onAgentApproval?.(event.data);
           return;
         case "file-preview":
-          batcher.flush();
+          flush();
           handlers.onFilePreview?.(event.data);
           break;
         case "reasoning":
           handlers.onReasoning?.(event.data.text);
           break;
-        case "done":
+        case "reasoning-summary":
+          // If answer text is already queued, deliver it before this summary;
+          // the next token will flush the summary before queuing more answer.
           batcher.flush();
+          summaryBatcher.push(event.data.text);
+          break;
+        case "done":
+          flush();
           finished = true;
           handlers.onDone(event.data);
           return;
         case "error":
-          batcher.flush();
+          flush();
           finished = true;
           handlers.onError(event.data);
           return;
       }
     }
     if (!finished) {
-      batcher.flush();
+      flush();
       handlers.onError({
         code: "interrupted",
         message: "The connection dropped before the reply finished.",
@@ -289,7 +304,7 @@ async function streamChatOnce(
       });
     }
   } catch {
-    batcher.flush();
+    flush();
     if (finished) return;
     if (signal?.aborted) handlers.onAbort?.();
     else
@@ -299,6 +314,7 @@ async function streamChatOnce(
         retryable: true,
       });
   } finally {
+    summaryBatcher.dispose();
     batcher.dispose();
   }
 }

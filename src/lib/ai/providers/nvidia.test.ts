@@ -49,7 +49,15 @@ function setup(
   return { provider, createStream, body: () => body };
 }
 
-const chunk = (delta: { content?: string; reasoning_content?: string }, finishReason = "stop") => ({
+const chunk = (
+  delta: {
+    content?: string;
+    reasoning_content?: string;
+    reasoning?: string;
+    reasoning_details?: unknown[];
+  },
+  finishReason = "stop",
+) => ({
   choices: [{ delta, finish_reason: finishReason }],
 });
 
@@ -127,6 +135,50 @@ describe("NVIDIA provider", () => {
       { type: "reasoning", text: "The user wants a one-liner." },
       { type: "text", text: "A Map stores key → value pairs." },
     ]);
+  });
+
+  it("deduplicates a repeated public summary across continuations", async () => {
+    let call = 0;
+    const createStream = vi.fn(async () => {
+      const first = call++ === 0;
+      return (async function* () {
+        yield first
+          ? chunk(
+              {
+                content: "Hello",
+                reasoning_details: [{ type: "reasoning.summary", summary: "Consider", index: 0 }],
+              },
+              "length",
+            )
+          : chunk({
+              content: " world",
+              reasoning_details: [
+                { type: "reasoning.summary", summary: "Considering the options", index: 0 },
+              ],
+            });
+      })();
+    });
+    const provider = createNvidiaProvider({
+      client: {} as OpenAI,
+      createStream,
+      settings: {
+        apiKey: "nvapi-test",
+        model: "nvidia/test-model",
+        visionModel: "",
+        maxTokens: 2048,
+        enableThinking: true,
+        firstTokenTimeoutMs: 1000,
+      },
+    });
+    const deltas = await collect(provider.stream!(request));
+    expect(
+      deltas.filter((delta) => delta.type === "reasoning-summary").map((delta) => delta.text).join(""),
+    ).toBe("Considering the options");
+    expect(deltas.filter((delta) => delta.type === "text").map((delta) => delta.text).join("")).toBe(
+      "Hello world",
+    );
+    expect(deltas.some((delta) => delta.type === "reasoning")).toBe(false);
+    expect(createStream).toHaveBeenCalledTimes(2);
   });
 
   it("finishes at the provider finish reason without waiting for the upstream to close", async () => {

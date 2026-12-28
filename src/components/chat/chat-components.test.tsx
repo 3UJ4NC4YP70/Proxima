@@ -112,11 +112,12 @@ describe("<MessageItem />", () => {
     expect(row).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("keeps the waiting label during a cold start and never says Connecting", () => {
-    render(
+  it("shows a quiet Dream surface during a cold start without status filler", () => {
+    const { container } = render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
+    expect(container.querySelector(".dream-thinking")).not.toBeNull();
+    expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
@@ -156,7 +157,7 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("never shows a “Still working on a reply…” filler during a long wait", async () => {
+  it("keeps the Dream surface quiet during a long wait without filler or step text", async () => {
     vi.useFakeTimers();
     try {
       const { container } = render(
@@ -165,10 +166,9 @@ describe("<MessageItem />", () => {
       await act(async () => {
         vi.advanceTimersByTime(11_500);
       });
-      // The elapsed counter proves we crossed the old 10s threshold…
-      expect(container.textContent).toMatch(/\d+s/);
-      expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
-      // …but the filler sentence is gone for good.
+      expect(container.querySelector(".dream-thinking")).not.toBeNull();
+      expect(container.textContent).not.toMatch(/\d+s/);
+      expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

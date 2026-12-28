@@ -1,0 +1,170 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AiProviderError, type AiProvider } from "@/lib/ai/types";
+import type { SseWriter } from "@/lib/api/sse";
+import type { ChatRequest } from "@/lib/validation";
+
+const dbMock = vi.hoisted(() => ({
+  createMessage: vi.fn(),
+  updateMessage: vi.fn(),
+  updateConversation: vi.fn(),
+  transaction: vi.fn(),
+}));
+
+// The generated Prisma client cannot be built in this sandbox (its engine
+// download is blocked); the runner only needs the DbNull sentinel by value.
+vi.mock("@/generated/prisma/client", () => ({
+  Prisma: { DbNull: "__Prisma_DbNull__" },
+  PrismaClient: class {},
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: {
+    message: { create: dbMock.createMessage, update: dbMock.updateMessage },
+    conversation: { update: dbMock.updateConversation },
+    $transaction: dbMock.transaction,
+  },
+}));
+
+import { runChatStream, type ChatStreamContext } from "./stream-runner";
+
+function fakeSse() {
+  const events: Array<[string, Record<string, unknown>]> = [];
+  const sse: SseWriter = {
+    send: (event, data) => {
+      events.push([event, data as Record<string, unknown>]);
+    },
+    ping: () => {},
+    close: () => {},
+    closed: false,
+  };
+  return { events, sse };
+}
+
+const textProvider = (chunks: string[]): AiProvider => ({
+  id: "fake",
+  label: "fake",
+  async *stream() {
+    for (const text of chunks) yield { type: "text" as const, text };
+  },
+});
+
+function baseCtx(overrides: Partial<ChatStreamContext> = {}): ChatStreamContext {
+  return {
+    userId: "u1",
+    answerMode: "thinking",
+    conversationId: "c1",
+    title: "T",
+    userMessageId: "m1",
+    resumedAssistant: null,
+    resumeCodingProgress: null,
+    resumeAgentCheckpoint: null,
+    input: { message: "hello" } as unknown as ChatRequest,
+    history: [],
+    system: "sys",
+    identitySection: "",
+    memorySection: "",
+    skillSection: "",
+    provider: textProvider(["Hello ", "world"]),
+    prompt: "hello",
+    sessionId: "s1",
+    signal: new AbortController().signal,
+    clientGone: new AbortController(),
+    timeout: new AbortController().signal,
+    interruptedError: () => new AiProviderError("Request was cancelled", "aborted"),
+    showReasoning: false,
+    temporary: false,
+    explicitAgentIntent: false,
+    commandPromptIntent: false,
+    repositoryMode: false,
+    selectedGithubRepository: null,
+    providerPictures: [],
+    memories: [],
+    useMemory: false,
+    request: new Request("http://localhost/api/chat", { method: "POST" }),
+    requestId: "r1",
+    startedAt: Date.now(),
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  dbMock.createMessage.mockResolvedValue({ id: "m-new" });
+  dbMock.updateMessage.mockResolvedValue({});
+  dbMock.updateConversation.mockResolvedValue({});
+  dbMock.transaction.mockImplementation(async (ops: unknown[]) => Promise.all(ops as never[]));
+});
+
+describe("runChatStream — plain streaming path", () => {
+  it("sends meta, streams tokens, persists the reply and finishes with done", async () => {
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx(), sse);
+
+    const names = events.map(([name]) => name);
+    expect(names[0]).toBe("meta");
+    expect(events[0][1]).toMatchObject({ conversationId: "c1", answerMode: "thinking" });
+    expect(names).toContain("token");
+    expect(names).toContain("done");
+    expect(names).not.toContain("error");
+
+    const done = events.find(([name]) => name === "done")![1];
+    expect(done.messageId).toBe("m-new");
+    expect(done.source).toBe("fake");
+    expect(done.text).toContain("Hello world");
+
+    // Assistant reply persisted exactly once (create path).
+    expect(dbMock.createMessage).toHaveBeenCalledOnce();
+    const createData = dbMock.createMessage.mock.calls[0][0].data;
+    expect(createData.role).toBe("assistant");
+    expect(createData.conversationId).toBe("c1");
+  });
+
+  it("surfaces a redacted provider error and never sends done", async () => {
+    const failing: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream() {
+        throw new AiProviderError("upstream rejected ghp_secret123456", "bad_response", 401);
+      },
+    };
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx({ provider: failing }), sse);
+
+    const names = events.map(([name]) => name);
+    expect(names).not.toContain("done");
+    const error = events.find(([name]) => name === "error")![1];
+    expect(error.code).toBe("bad_response");
+    expect(error.detail).toContain("[redacted]");
+    expect(error.detail).not.toContain("ghp_secret123456");
+    expect(dbMock.createMessage).not.toHaveBeenCalled();
+  });
+
+  it("saves the completed reply silently when the client already left", async () => {
+    const clientGone = new AbortController();
+    const leaving: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream() {
+        yield { type: "text" as const, text: "finished anyway" };
+        clientGone.abort();
+      },
+    };
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx({ provider: leaving, clientGone }), sse);
+
+    const names = events.map(([name]) => name);
+    expect(names).not.toContain("done");
+    expect(names).not.toContain("error");
+    // …but the completed answer was still persisted.
+    expect(dbMock.createMessage).toHaveBeenCalledOnce();
+  });
+});

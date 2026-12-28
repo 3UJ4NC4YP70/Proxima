@@ -91,6 +91,14 @@ export type ProviderHealth = {
   consecutiveFailures: number;
   /** Milliseconds until a half-open probe is allowed (0 when closed). */
   cooldownRemainingMs: number;
+  /** Cumulative counters since process start (fallback-chain providers only). */
+  counters?: {
+    requests: number;
+    primarySuccesses: number;
+    primaryFailures: number;
+    fallbacks: number;
+    circuitOpens: number;
+  };
 };
 
 export type AiErrorCode =

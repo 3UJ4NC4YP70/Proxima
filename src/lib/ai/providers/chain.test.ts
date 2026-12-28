@@ -314,6 +314,7 @@ it("reports a health snapshot that tracks the circuit", async () => {
       state: "closed",
       consecutiveFailures: 0,
       cooldownRemainingMs: 0,
+      counters: { requests: 0, primarySuccesses: 0, primaryFailures: 0, fallbacks: 0, circuitOpens: 0 },
     });
 
     await collect(chain.stream!(request));
@@ -324,11 +325,39 @@ it("reports a health snapshot that tracks the circuit", async () => {
       state: "open",
       consecutiveFailures: 2,
       cooldownRemainingMs: 1000,
+      counters: { requests: 2, primarySuccesses: 0, primaryFailures: 2, fallbacks: 2, circuitOpens: 1 },
     });
 
     // Cooldown elapsed: reported closed again even before the probe runs.
     nowMs = 1001;
     expect(chain.health?.().state).toBe("closed");
+    warn.mockRestore();
+  });
+
+  it("counts requests, successes, failures, fallbacks and circuit openings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let healthy = true;
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => (healthy ? "ok" : "fail"), calls);
+    const chain = createFallbackProvider({
+      primary,
+      fallback,
+      failureThreshold: 2,
+      cooldownMs: 1000,
+      now: () => 0,
+    });
+    await collect(chain.stream!(request)); // primary success
+    healthy = false;
+    await collect(chain.stream!(request)); // fail -> fallback
+    await collect(chain.stream!(request)); // fail -> circuit opens -> fallback
+    await collect(chain.stream!(request)); // circuit open -> direct fallback
+    expect(chain.health?.().counters).toEqual({
+      requests: 4,
+      primarySuccesses: 1,
+      primaryFailures: 2,
+      fallbacks: 3,
+      circuitOpens: 1,
+    });
     warn.mockRestore();
   });
 

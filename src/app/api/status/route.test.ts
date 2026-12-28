@@ -11,7 +11,13 @@ const state = vi.hoisted(() => ({
   enforceRateLimit: vi.fn(),
   runSetupCheck: vi.fn(),
   ping: vi.fn(),
-  provider: { id: "test-provider", label: "Test provider", ping: vi.fn() },
+  getAdminIdentity: vi.fn(),
+  provider: { id: "test-provider", label: "Test provider", ping: vi.fn() } as {
+    id: string;
+    label: string;
+    ping: unknown;
+    health?: () => unknown;
+  },
 }));
 
 vi.mock("@/lib/setup-access", () => ({ assertSetupAccess: state.assertSetupAccess }));
@@ -26,6 +32,7 @@ vi.mock("@/lib/setup-check", () => ({ runSetupCheck: state.runSetupCheck }));
 vi.mock("@/lib/api/security", () => ({ hashedClientId: () => "client-hash" }));
 vi.mock("@/lib/ai", () => ({ getAiProvider: () => state.provider }));
 vi.mock("@/lib/site", () => ({ site: { version: "test-version" } }));
+vi.mock("@/lib/admin/guard", () => ({ getAdminIdentity: state.getAdminIdentity }));
 
 const { ApiError } = await import("@/lib/api/http");
 const { GET } = await import("./route");
@@ -37,6 +44,8 @@ beforeEach(() => {
   state.enforceRateLimit.mockReset();
   state.runSetupCheck.mockReset();
   state.ping.mockReset();
+  state.getAdminIdentity.mockReset();
+  delete state.provider.health;
   state.provider.ping = state.ping;
   state.ping.mockResolvedValue(12);
   state.enforceRateLimit.mockResolvedValue({
@@ -102,5 +111,53 @@ describe("GET /api/status", () => {
     expect(state.assertSetupAccess).not.toHaveBeenCalled();
     expect(state.runSetupCheck).not.toHaveBeenCalled();
     expect(state.ping).toHaveBeenCalledOnce();
+  });
+});
+
+describe("GET /api/status provider counters", () => {
+  const counters = {
+    requests: 7,
+    primarySuccesses: 5,
+    primaryFailures: 2,
+    fallbacks: 2,
+    circuitOpens: 1,
+  };
+  const withHealth = () => {
+    state.provider.health = vi.fn(() => ({
+      state: "open",
+      consecutiveFailures: 2,
+      cooldownRemainingMs: 1000,
+      counters,
+    }));
+  };
+  const withCookie = () =>
+    GET(
+      new Request("https://proxima.test/api/status", {
+        headers: { cookie: "authjs.session-token=abc" },
+      }),
+      undefined as never,
+    );
+
+  it("includes counters only for an admin session", async () => {
+    withHealth();
+    state.getAdminIdentity.mockResolvedValue({ id: "a1", email: "a@b.c", role: "ADMIN" });
+    const body = await (await withCookie()).json();
+    expect(body.ai.circuit).toBe("open");
+    expect(body.ai.counters).toEqual(counters);
+  });
+
+  it("keeps the public circuit signal but omits counters for non-admins", async () => {
+    withHealth();
+    state.getAdminIdentity.mockResolvedValue(null);
+    const body = await (await withCookie()).json();
+    expect(body.ai.circuit).toBe("open");
+    expect(body.ai.counters).toBeUndefined();
+  });
+
+  it("never consults admin identity without a session cookie", async () => {
+    withHealth();
+    const body = await (await call("https://proxima.test/api/status")).json();
+    expect(body.ai.counters).toBeUndefined();
+    expect(state.getAdminIdentity).not.toHaveBeenCalled();
   });
 });

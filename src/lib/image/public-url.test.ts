@@ -36,6 +36,16 @@ afterEach(() => {
 });
 
 describe("signed image links", () => {
+  it("signs identically when the secret was pasted with quotes", () => {
+    const expires = Date.now() + 60_000;
+    delete process.env.AUTH_SECRET;
+    process.env.IMAGE_SIGNING_SECRET = '"quoted-secret"';
+    const quoted = signImageId(ID, expires);
+    process.env.IMAGE_SIGNING_SECRET = "quoted-secret";
+    expect(signImageId(ID, expires)).toBe(quoted);
+    expect(verifyImageLink(ID, expires, quoted!)).toBe(true);
+  });
+
   it("accepts its own signature and rejects anything else", () => {
     const expires = Date.now() + 60_000;
     const signature = signImageId(ID, expires)!;

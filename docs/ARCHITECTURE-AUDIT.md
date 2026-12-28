@@ -159,6 +159,18 @@ shell in `android/`.
     as failure tracking. TTFT percentiles remain deferred: request logs
     are stdout-only, so percentiles need an aggregation pipeline rather
     than an in-process tally.
+14. **Env-secret hygiene sweep (bugfix class).** After the admin
+    sign-in bug (item 12), every secret-shaped `process.env` read in
+    `src` was audited against `CLEANED_ENV_KEYS`. Three gaps closed:
+    `IMAGE_SIGNING_SECRET` (read raw + trim in `image/public-url.ts` —
+    a quoted paste would sign with different bytes than the same secret
+    pasted clean), `SETUP_CHECK_TOKEN` (already cleaned at its read
+    site; now in the list for uniformity), and `ALLOWED_ORIGINS` (a
+    quoted whole value poisoned the first/last allowlist entries).
+    Remaining uncleaned reads are platform-set (`NODE_ENV`,
+    `VERCEL_ENV`, `NEXT_RUNTIME`) or numeric timeouts that fall back
+    safely on NaN. (`AUTH_RESEND_KEY` exists in the host settings but
+    is read by no code — dead config, harmless.)
 
 ## Already sound (verified during audit — no change needed)
 

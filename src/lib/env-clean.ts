@@ -19,6 +19,8 @@ export const CLEANED_ENV_KEYS = [
   "AUTH_SECRET",
   "ADMIN_KEY",
   "ADMIN_PASSWORD",
+  "IMAGE_SIGNING_SECRET",
+  "SETUP_CHECK_TOKEN",
   "AUTH_GOOGLE_ID",
   "AUTH_GOOGLE_SECRET",
   "AUTH_GITHUB_ID",
@@ -41,6 +43,7 @@ export const CLEANED_ENV_KEYS = [
   "NVIDIA_FAST_MODEL",
   "NVIDIA_VISION_MODEL",
   "NVIDIA_BASE_URL",
+  "ALLOWED_ORIGINS",
 ] as const;
 
 export function cleanEnvValue(raw: string | undefined, key?: string): string | undefined {

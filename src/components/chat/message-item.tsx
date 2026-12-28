@@ -37,6 +37,7 @@ import { EASE } from "@/lib/motion/tokens";
 import { api } from "@/lib/chat/client/api";
 import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
+import { DreamThinking } from "./dream-thinking";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
 const Markdown = dynamic(() => import("./markdown"), {
@@ -168,6 +169,12 @@ function AssistantMessage({
 }) {
   const streaming = message.status === "streaming";
   const waiting = streaming && !message.content;
+  const showDream = streaming
+    ? !message.content ||
+      Boolean(message.reasoningSummary) ||
+      message.dreamActive === true ||
+      message.thoughtMs !== undefined
+    : Boolean(message.reasoningSummary || message.thoughtMs !== undefined);
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
   // Reply actions (read aloud / copy / regenerate / simplify / checklist)
@@ -291,10 +298,18 @@ function AssistantMessage({
 
         {pendingImage ? (
           <ImageGeneratingSkeleton width={pendingImage.width} height={pendingImage.height} />
-        ) : waiting ? (
-          <Thinking phase={message.phase} message={message.statusMessage} mode={message.mode} />
         ) : (
-          <>{message.content && <Markdown content={message.content} streaming={streaming} />}</>
+          <>
+            {showDream && (
+              <DreamThinking
+                summary={message.reasoningSummary}
+                streaming={streaming}
+                thoughtMs={message.thoughtMs}
+                hasAnswer={Boolean(message.content)}
+              />
+            )}
+            {!waiting && message.content && <Markdown content={message.content} streaming={streaming} />}
+          </>
         )}
 
         {streaming && message.filePreview && (
@@ -656,65 +671,6 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
         Creating your image…
       </span>
     </figure>
-  );
-}
-
-/**
- * The wait before the first word, in the Arena style: a theme-tinted orb, the
- * word "Thinking" with a light sweeping through it, three softly pulsing dots
- * and a live seconds counter. Screen readers hear one calm sentence instead of
- * the decoration. Once the reply starts this block simply goes away — no
- * filler status sentences are left behind in the conversation.
- */
-function Thinking({
-  phase,
-  message,
-  mode,
-}: {
-  phase?: UiMessage["phase"];
-  message?: string;
-  mode?: UiMessage["mode"];
-}) {
-  const reduced = useReducedMotion();
-  const waking = phase === "waking";
-  const label = mode ? MODE_CONFIG[mode].waiting : "Thinking";
-  const [seconds, setSeconds] = useState(0);
-
-  // A live counter, so a slow cold start feels like progress instead of a hang.
-  useEffect(() => {
-    if (reduced) return;
-    const started = performance.now();
-    const timer = window.setInterval(() => {
-      setSeconds(Math.floor((performance.now() - started) / 1000));
-    }, 500);
-    return () => window.clearInterval(timer);
-  }, [reduced]);
-
-  const isLiveCommand = Boolean(message && message.startsWith("$ "));
-
-  return (
-    <div className="flex flex-col gap-2 py-1.5" role="status" aria-live="polite">
-      <span className="sr-only">
-        {isLiveCommand ? `Running command ${message?.slice(2)}` : "Waiting for a reply"}
-      </span>
-      <div className="flex items-center gap-2.5" aria-hidden>
-        <span className="thinking-orb" />
-        <span className="thinking-label text-sm">
-          {isLiveCommand ? "Running command" : label}
-        </span>
-        <span className="thinking-dots">
-          <span />
-          <span />
-          <span />
-        </span>
-        {seconds > 0 && <span className="font-mono text-[11px] text-subtle tabular-nums">{seconds}s</span>}
-      </div>
-      {isLiveCommand && message ? (
-        <LiveCommandTicker command={message.slice(2)} />
-      ) : waking ? null : message ? (
-        <p className="max-w-md text-xs leading-relaxed text-muted">{message}</p>
-      ) : null}
-    </div>
   );
 }
 

@@ -61,10 +61,15 @@ export type AiRequest = {
 /**
  * A piece of the stream. `text` becomes the answer; `reasoning` is the model's
  * private thinking. Reasoning is never saved and never shown unless the user
- * turns on Settings → Show reasoning. `activity` is an empty keep-alive from a
- * provider buffering a continuation; it is never displayed or saved.
+ * turns on Settings → Show reasoning. `reasoning-summary` is a separate,
+ * provider-owned public summary and is the only reasoning channel the Dream
+ * presentation may display. `activity` is an empty keep-alive from a provider
+ * buffering a continuation; it is never displayed or saved.
  */
-export type AiDelta = { type: "text" | "reasoning" | "activity"; text: string };
+export type AiDelta = {
+  type: "text" | "reasoning" | "reasoning-summary" | "activity";
+  text: string;
+};
 
 export interface AiProvider {
   /** Short id used in AI_PROVIDER, e.g. "nvidia". */

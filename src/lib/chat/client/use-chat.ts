@@ -162,6 +162,7 @@ export function useChat({
         status: "streaming",
         phase: "thinking",
         mode: answerMode,
+        dreamActive: true,
         fresh: true,
         clientKey: assistantId,
       };
@@ -205,6 +206,9 @@ export function useChat({
       const controller = new AbortController();
       abortRef.current = controller;
       let currentKey = key;
+      // Dream metadata is session-only: time from send to the first answer word.
+      const startedAt = performance.now();
+      let firstWord = false;
 
       await streamChat(
         {
@@ -255,6 +259,15 @@ export function useChat({
           onStatus: (s) =>
             dispatch({ type: "phase", key: currentKey, id: assistantId, phase: s.state, message: s.message }),
           onText: (t) => {
+            if (!firstWord) {
+              firstWord = true;
+              dispatch({
+                type: "thought",
+                key: currentKey,
+                id: assistantId,
+                ms: Math.max(0, Math.round(performance.now() - startedAt)),
+              });
+            }
             dispatch({ type: "append", key: currentKey, id: assistantId, text: t });
           },
           onFilePreview: (draft) =>
@@ -269,7 +282,18 @@ export function useChat({
             notify(`Approval needed for "${approval.title}".`, "info");
           },
           onReasoning: (t) => dispatch({ type: "reasoning", key: currentKey, id: assistantId, text: t }),
+          onReasoningSummary: (t) =>
+            dispatch({ type: "reasoning-summary", key: currentKey, id: assistantId, text: t }),
           onDone: (d) => {
+            if (!firstWord) {
+              firstWord = true;
+              dispatch({
+                type: "thought",
+                key: currentKey,
+                id: assistantId,
+                ms: Math.max(0, Math.round(performance.now() - startedAt)),
+              });
+            }
             dispatch({
               type: "done",
               key: currentKey,

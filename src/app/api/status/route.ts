@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { getAiProvider } from "@/lib/ai";
+import type { ProviderHealth } from "@/lib/ai/types";
 import { json, withApi } from "@/lib/api/http";
 import { hashedClientId } from "@/lib/api/security";
 import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -60,10 +61,30 @@ export const GET = withApi(async (request: Request) => {
   // Coarse resilience signal: whether the coding provider's fallback circuit
   // is currently open (primary cooling down). Omitted when the active
   // provider chain tracks no circuit state.
-  const circuit = getAiProvider("coding").health?.().state;
+  const codingHealth = getAiProvider("coding").health?.();
+  const circuit = codingHealth?.state;
+
+  // Cumulative provider counters are operator diagnostics, not part of the
+  // public ping: only an admin session receives them. The guard import is
+  // lazy and cookie-gated so anonymous pings never load auth/DB code paths.
+  let counters: ProviderHealth["counters"];
+  if ((request.headers.get("cookie") ?? "").includes("authjs.session-token")) {
+    try {
+      const { getAdminIdentity } = await import("@/lib/admin/guard");
+      if (await getAdminIdentity()) counters = codingHealth?.counters;
+    } catch {
+      // Diagnostics must never break the wake-up ping.
+    }
+  }
 
   return json({
-    ai: { status, latencyMs, provider: provider.id, ...(circuit ? { circuit } : {}) },
+    ai: {
+      status,
+      latencyMs,
+      provider: provider.id,
+      ...(circuit ? { circuit } : {}),
+      ...(counters ? { counters } : {}),
+    },
     version: site.version,
   });
 });

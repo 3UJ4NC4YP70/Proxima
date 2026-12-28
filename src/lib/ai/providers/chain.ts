@@ -55,16 +55,29 @@ export function createFallbackProvider({
 }): AiProvider {
   let consecutiveFailures = 0;
   let circuitOpenUntil = 0;
+  // Cumulative diagnostics since process start (operator counters, not
+  // per-request state). Surfaced admin-only via /api/status.
+  const counters = {
+    requests: 0,
+    primarySuccesses: 0,
+    primaryFailures: 0,
+    fallbacks: 0,
+    circuitOpens: 0,
+  };
 
   const recordFailure = () => {
     consecutiveFailures += 1;
+    counters.primaryFailures += 1;
     if (consecutiveFailures >= failureThreshold) {
+      // Count openings, not extensions of an already-open cooldown.
+      if (circuitOpenUntil <= now()) counters.circuitOpens += 1;
       circuitOpenUntil = now() + cooldownMs;
     }
   };
   const recordSuccess = () => {
     consecutiveFailures = 0;
     circuitOpenUntil = 0;
+    counters.primarySuccesses += 1;
   };
 
   return {
@@ -72,10 +85,12 @@ export function createFallbackProvider({
     label: `${primary.label} → ${fallback.label}`,
 
     async *stream(request: AiRequest): AsyncGenerator<AiDelta> {
+      counters.requests += 1;
       // Circuit open: don't make the user wait on a known-sick primary.
       if (circuitOpenUntil > now()) {
         onFallback?.(`${primary.id} circuit open; using ${fallback.id}`);
         logEvent("warn", "ai.provider_circuit_open", { provider: primary.id, fallback: fallback.id });
+        counters.fallbacks += 1;
         yield* generateReply(fallback, request);
         return;
       }
@@ -139,6 +154,7 @@ export function createFallbackProvider({
       }
 
       // Fresh budget for the fallback: only the outer request signal applies.
+      counters.fallbacks += 1;
       yield* generateReply(fallback, request);
     },
 
@@ -148,6 +164,7 @@ export function createFallbackProvider({
         state: remaining > 0 ? ("open" as const) : ("closed" as const),
         consecutiveFailures,
         cooldownRemainingMs: remaining,
+        counters: { ...counters },
       };
     },
 

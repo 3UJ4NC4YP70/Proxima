@@ -150,6 +150,15 @@ shell in `android/`.
     ≥12 chars), re-syncing the stored hash to it on success with the
     provisioned-hash path unchanged as fallback. Identity always comes
     from a real ADMIN row (created on first env sign-in).
+13. **Provider health counters (Phases 6/15).** The fallback chain now
+    keeps cumulative counters (requests, primary successes/failures,
+    fallbacks, circuit openings) exposed via `ProviderHealth.counters`
+    and `/api/status` — admin-session-only (lazy, cookie-gated guard
+    import; anonymous pings never load auth/DB paths and still get just
+    the coarse public `circuit` state). User aborts never count, same
+    as failure tracking. TTFT percentiles remain deferred: request logs
+    are stdout-only, so percentiles need an aggregation pipeline rather
+    than an in-process tally.
 
 ## Already sound (verified during audit — no change needed)
 
@@ -189,12 +198,17 @@ shell in `android/`.
 4. ~~**Memory consolidation (Phase 5, continued):**~~ shipped as #10
    above (write-time supersede); retrieval dedupe remains as the read-side
    guard.
-5. **Provider health metrics (Phases 6/15):** failure counters surfaced
-   via `/api/status` (admin-gated), TTFT percentiles from `chat.request`
-   logs.
-6. **Repository intelligence (Phase 9):** symbol-aware retrieval ranking
-   exists via contract tools; incremental indexing is the next step when
-   repository sizes demand it.
+5. ~~**Provider health metrics (Phases 6/15):**~~ failure counters
+   shipped admin-gated as item 13. TTFT percentiles from `chat.request`
+   logs remain deferred (logs are stdout-only; needs aggregation).
+6. **Repository intelligence (Phase 9):** audited — there is no
+   persistent index to incrementally maintain. Retrieval is live
+   (`repository_command` runs grep/find/rg in the sandbox workspace;
+   `repository_status` lists up to 120 files). A maintained symbol
+   index would need invalidation across every workspace mutation path
+   (write/delete/command) plus storage, so it stays deferred until
+   repository sizes or agent-run evidence demand it — not built
+   speculatively.
 7. **Android (Phase 18):** lifecycle/network audit requires a device
    build to verify — not attempted blind.
 

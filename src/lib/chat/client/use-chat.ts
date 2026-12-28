@@ -6,6 +6,7 @@
 */
 
 import { temporaryHistory } from "./history";
+import { enabledCustomSkillPayload, loadCustomSkills } from "../../skills/custom";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatMode } from "@/lib/ai/modes";
@@ -221,6 +222,12 @@ export function useChat({
           mode: answerMode,
           effort,
           skills: skills?.length ? skills : undefined,
+          // Enabled device-stored custom skills (read fresh each send; the
+          // server re-validates the same caps and applies them for signed-in users).
+          customSkills: (() => {
+            const payload = enabledCustomSkillPayload(loadCustomSkills());
+            return payload.length ? payload : undefined;
+          })(),
           temporary,
           // Signed-in chats are rebuilt from the database on the server.
           // Sending the same history from the browser made every request tens

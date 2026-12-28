@@ -32,7 +32,7 @@ import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { identitySystemSection } from "@/lib/identity";
 import { memoryEnabled, memoryPrompt, relevantMemories } from "@/lib/memory/store";
 import { enforceRateLimit, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
-import { resolveSelectedSkills, skillPromptSection } from "@/lib/skills/runtime";
+import { customSkillPromptSection, resolveSelectedSkills, skillPromptSection } from "@/lib/skills/runtime";
 import { chatRequestSchema, LIMITS } from "@/lib/validation";
 
 /**
@@ -125,6 +125,11 @@ export const POST = withApi(async (request: Request) => {
   // Resolve only app-owned skills the signed-in user has installed, enabled,
   // and selected in Settings. The request carries IDs, never instructions or code.
   const skills = await resolveSelectedSkills(userId, input.skills ?? []);
+  // Custom skills are the user's own device-stored instructions: bounded by
+  // request validation and applied for signed-in users only. A guest session
+  // (or an expired one) simply ignores them so chat never breaks over skills
+  // stored on the device.
+  const customSkills = userId ? (input.customSkills ?? []) : [];
 
   // ── Pictures belonging to this person ──
   // The browser only sends ids; the bytes (and the size) come from the database,
@@ -252,7 +257,9 @@ export const POST = withApi(async (request: Request) => {
   const memorySection = memories.length ? memoryPrompt(memories) : "";
   const identitySection = identitySystemSection();
   // The mode's rules are appended last, so they win over the general prompt.
-  const skillSection = skillPromptSection(skills);
+  const skillSection = [skillPromptSection(skills), customSkillPromptSection(customSkills)]
+    .filter(Boolean)
+    .join("\n\n");
   const system = modeSystemPrompt(
     [SYSTEM_PROMPT, identitySection, droppedContextNote, memorySection, skillSection]
       .filter(Boolean)

@@ -10,8 +10,11 @@ import {
   FileText,
   Globe,
   ImageSquare,
+  Stack,
+  Layout,
   Lightbulb,
   ListChecks,
+  Palette,
   PencilLine,
   Wrench,
 } from "@phosphor-icons/react";
@@ -40,5 +43,11 @@ export function SkillIcon({ icon, className }: { icon: SkillCatalogItem["icon"];
       return <ImageSquare {...props} />;
     case "wrench":
       return <Wrench {...props} />;
+    case "palette":
+      return <Palette {...props} />;
+    case "layout":
+      return <Layout {...props} />;
+    case "layers":
+      return <Stack {...props} />;
   }
 }

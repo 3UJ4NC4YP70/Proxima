@@ -41,6 +41,8 @@ export type ChatRequestBody = {
   effort?: ThinkingEffort;
   /** IDs of enabled, installed skills selected in Settings for chat replies. */
   skills?: string[];
+  /** The user's device-stored custom skills (bounded copies; signed-in only). */
+  customSkills?: { name: string; instructions: string }[];
   /** Temporary chat: nothing is saved and memory is not used. */
   temporary?: boolean;
   /** Guest/temporary recent turns; images are owner-checked IDs, never bytes. */

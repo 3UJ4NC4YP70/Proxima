@@ -116,6 +116,14 @@ shell in `android/`.
    also audited for Phase 3: the NVIDIA provider already routes pictures
    to its vision model in every mode and pre-reads via a vision model
    when the answering model can't see — no gap found.)
+10. **Write-time memory consolidation (Phase 5).** New memories now
+    supersede older near-duplicate rows at write time (token-Jaccard
+    ≥ 0.75 over content tokens) inside one transaction — delete and
+    insert commit together, so a fact is never lost mid-consolidation
+    and the store stops accumulating re-worded copies of the same fact.
+    Exact duplicates still merge via the `(userId, key)` unique index;
+    distinct facts (subset similarity ≈ 0.67) are untouched. Consent,
+    expiry, and category behavior unchanged; no schema change.
 
 ## Already sound (verified during audit — no change needed)
 
@@ -127,8 +135,8 @@ shell in `android/`.
   two models mid-answer), first-token deadline cleared on first delta so
   long healthy streams aren't cut.
 - **Memory write path:** deterministic extraction, `(userId, key)` unique
-  index + `skipDuplicates`, expired rows pruned on write, server-side
-  consent gate.
+  index + `skipDuplicates`, expired rows pruned on write, near-duplicate
+  supersede at write time (item 10), server-side consent gate.
 - **Agent checkpoints:** coding/agent continuations re-validate scope and
   approval ownership server-side on every resume; stale approvals 409.
 - **Images:** single Cloudflare provider, owner-scoped DB storage,
@@ -150,8 +158,9 @@ shell in `android/`.
    summary of trimmed turns stored per conversation. The deterministic
    excerpt note covers the common "stated once" case today without an
    extra model call on the request path.
-4. **Memory consolidation (Phase 5, continued):** periodic merge of
-   near-duplicates at write time (retrieval dedupe is the cheap 80%).
+4. ~~**Memory consolidation (Phase 5, continued):**~~ shipped as #10
+   above (write-time supersede); retrieval dedupe remains as the read-side
+   guard.
 5. **Provider health metrics (Phases 6/15):** failure counters surfaced
    via `/api/status` (admin-gated), TTFT percentiles from `chat.request`
    logs.

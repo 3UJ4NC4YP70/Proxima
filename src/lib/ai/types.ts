@@ -42,6 +42,13 @@ export type AiRequest = {
   /** Thinking effort for the reasoning modes (hidden-reasoning token budget). */
   effort?: ThinkingEffort;
   /**
+   * Intent-driven output floor (code builds asked in a conversational
+   * mode). Raises the effective max_tokens toward — never past — the
+   * provider ceiling; persona, temperature, and reasoning settings still
+   * come from `mode`.
+   */
+  maxTokens?: number;
+  /**
    * Optional override for hidden reasoning. The agent loop passes `false` so
    * the model answers directly (strict JSON tool actions) instead of spending
    * the output budget on reasoning and risking an empty answer.

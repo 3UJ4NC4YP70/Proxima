@@ -73,7 +73,7 @@ export const POST = withApi(async (request: Request) => {
     input,
     attachments.map((attachment) => attachment.name),
   );
-  const { explicitAgentIntent, commandPromptIntent, temporary } = intent;
+  const { explicitAgentIntent, commandPromptIntent, temporary, codeBuildIntent } = intent;
   const modeConfig = intent.modeConfig;
   let answerMode = intent.answerMode;
   assertContinuationShape(input, userId, temporary);
@@ -261,7 +261,7 @@ export const POST = withApi(async (request: Request) => {
   );
 
   // ── Stream the reply ──
-  const provider = getAiProvider(answerMode);
+  const provider = getAiProvider(answerMode, { codeBuild: codeBuildIntent });
   const prompt = composePrompt(input.message, attachments, pictures.length) + imageContextNote;
   const sessionId = conversationId ?? `demo-${input.demoSessionId ?? crypto.randomUUID()}`;
 
@@ -305,6 +305,7 @@ export const POST = withApi(async (request: Request) => {
           temporary,
           explicitAgentIntent,
           commandPromptIntent,
+          codeBuildIntent,
           repositoryMode,
           selectedGithubRepository,
           providerPictures,

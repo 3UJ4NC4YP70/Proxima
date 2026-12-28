@@ -125,6 +125,18 @@ shell in `android/`.
     distinct facts (subset similarity ≈ 0.67) are untouched. Consent,
     expiry, and category behavior unchanged; no schema change.
 
+11. **Intent-aware code routing (Phase 3).** Recognised code-build intent
+    (`codeBuildIntent` in `intent-router.ts`, message-local and
+    agent-gated) now routes without touching the picked persona:
+    Fast-mode builds join the long-output OpenRouter-first chain (shared
+    cached instance and circuit breaker with Coding mode), and every
+    mode carries a code-artifact output floor (`CODE_BUILD_MAX_TOKENS`
+    via `AiRequest.maxTokens`, clamped to the provider ceiling), so a
+    script asked in Fast mode no longer truncates at Fast's 768-token
+    conversational cap. The reasoning modes keep the primary model —
+    their pick is the reasoning itself, which the OpenRouter route
+    cannot offer (`enableThinking: false` there by design).
+
 ## Already sound (verified during audit — no change needed)
 
 - **Streaming (Phase 7):** client disconnect propagates
@@ -151,9 +163,11 @@ shell in `android/`.
    the runner's four execution branches further is only worthwhile once
    the SSE contract tests in `src/test/api/` run in CI (they currently
    can't load without a database).
-2. **Intent-aware model routing (Phase 3):** today routing is mode-based
-   plus multi-file escalation (`intent-router.ts`). A classifier
-   (code/vision/current-info) belongs in `model-router.ts` next.
+2. ~~**Intent-aware model routing (Phase 3):**~~ code-build intent
+   routing shipped as item 11; vision already handled in-provider.
+   Current-info routing (a search tool in plain chat) remains deferred:
+   the plain stream path has no tool loop, and adding one safely is a
+   larger contract change than the routing win.
 3. **AI-summarised long-term context (Phase 4, continued):** rolling
    summary of trimmed turns stored per conversation. The deterministic
    excerpt note covers the common "stated once" case today without an

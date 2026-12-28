@@ -157,6 +157,14 @@ export function resolveModeConfig(value: unknown): ModeConfig {
  * A reasonable ceiling always wins; only an absurdly small one (under 256) is
  * lifted, because an answer shorter than that is not an answer.
  */
+/**
+ * Output budget for recognised code-build requests, whatever mode answers
+ * them. Fast mode's conversational cap (768) would truncate any real
+ * artifact mid-file, so code-build intent carries this floor instead —
+ * still clamped to the provider's own ceiling at request time.
+ */
+export const CODE_BUILD_MAX_TOKENS = MODE_CONFIG.coding.maxTokens;
+
 export function modeModelSettings(mode: ChatMode, tokenCeiling = MODE_CONFIG[mode].maxTokens) {
   const config = MODE_CONFIG[mode];
   return {

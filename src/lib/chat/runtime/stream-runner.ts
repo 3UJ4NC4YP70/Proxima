@@ -36,7 +36,7 @@ import {
   planCodingTask,
   type CodingTaskProgress,
 } from "@/lib/ai/coding-task";
-import { resolveModeConfig, type ChatMode } from "@/lib/ai/modes";
+import { CODE_BUILD_MAX_TOKENS, resolveModeConfig, type ChatMode } from "@/lib/ai/modes";
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { generateReply } from "@/lib/ai/reply";
@@ -118,6 +118,8 @@ export type ChatStreamContext = {
   temporary: boolean;
   explicitAgentIntent: boolean;
   commandPromptIntent: boolean;
+  /** Routing-level code-build intent (provider/budget), from the intent router. */
+  codeBuildIntent: boolean;
   repositoryMode: boolean;
   selectedGithubRepository: GithubRepository | null;
   providerPictures: AiImage[];
@@ -155,6 +157,7 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     temporary,
     explicitAgentIntent,
     commandPromptIntent,
+    codeBuildIntent,
     repositoryMode,
     selectedGithubRepository,
     providerPictures,
@@ -367,14 +370,17 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   let codingProgress = resumeCodingProgress;
   let agentCheckpoint = resumeAgentCheckpoint;
   const directSlashCommand = !resumedAssistant ? parseSlashCommand(input.message) : null;
-  const codeBuildIntent =
+  // File-plan intent is narrower than the routing intent in ctx: a
+  // follow-up edit of already-generated code streams plainly instead of
+  // re-entering the file-by-file planner, whatever provider answered.
+  const filePlanCodeBuildIntent =
     isExplicitCodeBuildRequest(input.message) && !isFollowUpSingleFileEdit(input.message, history);
   const fileByFile = Boolean(
     !directSlashCommand &&
       !resumeAgentCheckpoint &&
       !repositoryMode &&
       !explicitAgentIntent &&
-      (resumeCodingProgress || (answerMode === "coding" && codeBuildIntent && !resumedAssistant)),
+      (resumeCodingProgress || (answerMode === "coding" && filePlanCodeBuildIntent && !resumedAssistant)),
   );
   /**
    * Coding Agent: for signed-in users with a cloud sandbox configured,
@@ -830,6 +836,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           showReasoning: round === 0 ? showReasoning : false,
           mode: answerMode,
           effort: input.effort,
+          // Code artifacts must not truncate at a conversational mode's
+          // cap (Fast allows 768 tokens); the provider clamps to its ceiling.
+          maxTokens: codeBuildIntent ? CODE_BUILD_MAX_TOKENS : undefined,
           images: currentImages,
           system: roundSystem,
         });

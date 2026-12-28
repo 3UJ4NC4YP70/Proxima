@@ -171,6 +171,13 @@ shell in `android/`.
     `VERCEL_ENV`, `NEXT_RUNTIME`) or numeric timeouts that fall back
     safely on NaN. (`AUTH_RESEND_KEY` exists in the host settings but
     is read by no code — dead config, harmless.)
+15. **In-process TTFT percentiles (Phases 6/15).** The fallback chain
+    now samples time-to-first-delta per primary attempt (last 200,
+    reasoning counts as alive — same semantics as the first-token
+    deadline) and `health()` reports nearest-rank p50/p95 inside the
+    admin-gated counters (item 13), so no log-aggregation pipeline is
+    needed. Caveat: samples are per-process, so on serverless they
+    describe the answering instance, not a fleet-wide histogram.
 
 ## Already sound (verified during audit — no change needed)
 
@@ -206,13 +213,16 @@ shell in `android/`.
 3. **AI-summarised long-term context (Phase 4, continued):** rolling
    summary of trimmed turns stored per conversation. The deterministic
    excerpt note covers the common "stated once" case today without an
-   extra model call on the request path.
+   extra model call on the request path. Storage audit: `Conversation`
+   has no JSON/metadata field, so a rolling summary needs a schema
+   migration that cannot be verified against a real database from the
+   sandbox — deferred until migrations can be proven end-to-end.
 4. ~~**Memory consolidation (Phase 5, continued):**~~ shipped as #10
    above (write-time supersede); retrieval dedupe remains as the read-side
    guard.
 5. ~~**Provider health metrics (Phases 6/15):**~~ failure counters
-   shipped admin-gated as item 13. TTFT percentiles from `chat.request`
-   logs remain deferred (logs are stdout-only; needs aggregation).
+   shipped admin-gated as item 13; in-process TTFT percentiles shipped
+   as item 15 (no log pipeline needed).
 6. **Repository intelligence (Phase 9):** audited — there is no
    persistent index to incrementally maintain. Retrieval is live
    (`repository_command` runs grep/find/rg in the sandbox workspace;

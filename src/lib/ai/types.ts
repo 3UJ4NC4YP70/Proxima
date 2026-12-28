@@ -98,6 +98,12 @@ export type ProviderHealth = {
     primaryFailures: number;
     fallbacks: number;
     circuitOpens: number;
+    /**
+     * Time-to-first-delta over recent primary attempts (ms). Reasoning
+     * counts as alive, matching the first-token deadline semantics.
+     * In-process samples: percentiles describe this instance only.
+     */
+    ttft: { samples: number; p50Ms: number | null; p95Ms: number | null };
   };
 };
 

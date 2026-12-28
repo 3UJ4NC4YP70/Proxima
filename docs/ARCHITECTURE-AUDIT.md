@@ -85,6 +85,18 @@ shell in `android/`.
    backfills with the next distinct memory. Consent checks, expiry filter
    and user scoping unchanged. DB-mocked tests added.
 
+7. **Route decomposition — increment 4 (stream runner).** The ~810-line
+   SSE callback moved verbatim into `runtime/stream-runner.ts`
+   (`runChatStream`): meta/status events, waking indicator + heartbeat,
+   the direct-command / file-by-file coding / agent-loop / plain
+   streaming branches, checkpoint persistence, done/error events. The
+   handler prepares a context object and passes it in; abort plumbing
+   (client disconnect → `clientGone`, timeout) stays in the handler.
+   Shell execution helpers moved with it (still fetch-based against
+   the isolated internal route — no sandbox SDK in the graph). The
+   handler is now ~314 lines of orchestration. Covered by tests for
+   the plain path, provider-error redaction, and client-gone saves.
+
 ## Already sound (verified during audit — no change needed)
 
 - **Streaming (Phase 7):** client disconnect propagates
@@ -106,11 +118,11 @@ shell in `android/`.
 
 ## Roadmap (deferred, in priority order)
 
-1. **Route decomposition (Phase 2, continued):** extract the POST handler's
-   remaining sections (agent/coding branches, stream runner) into
-   `lib/chat/runtime/*` one section at a time, each behind tests.
-   Intent, context, persistence and error detail are out; the stream
-   runner (closure over request state) is the last big piece.
+1. **Stream-runner branch split (Phase 2, optional):** decomposition is
+   complete — the handler is orchestration-only (~314 lines). Splitting
+   the runner's four execution branches further is only worthwhile once
+   the SSE contract tests in `src/test/api/` run in CI (they currently
+   can't load without a database).
 2. **Intent-aware model routing (Phase 3):** today routing is mode-based
    plus multi-file escalation (`intent-router.ts`). A classifier
    (code/vision/current-info) belongs in `model-router.ts` next.

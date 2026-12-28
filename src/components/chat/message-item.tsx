@@ -169,12 +169,18 @@ function AssistantMessage({
 }) {
   const streaming = message.status === "streaming";
   const waiting = streaming && !message.content;
+  const reasoning = message.reasoning?.trim() ? message.reasoning : undefined;
+  const hasReasoning = Boolean(reasoning);
   const showDream = streaming
     ? !message.content ||
       Boolean(message.reasoningSummary) ||
+      hasReasoning ||
       message.dreamActive === true ||
       message.thoughtMs !== undefined
-    : Boolean(message.reasoningSummary || message.thoughtMs !== undefined);
+    : Boolean(message.reasoningSummary || hasReasoning || message.thoughtMs !== undefined);
+  // Dream is the single presentation for opt-in reasoning. Keep the old
+  // collapsible block only as a fallback when Dream cannot be shown.
+  const dreamReasoningVisible = showDream && !message.imagePending;
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
   // Reply actions (read aloud / copy / regenerate / simplify / checklist)
@@ -303,6 +309,8 @@ function AssistantMessage({
             {showDream && (
               <DreamThinking
                 summary={message.reasoningSummary}
+                // This field exists only when Settings → Show reasoning is on.
+                reasoning={reasoning}
                 streaming={streaming}
                 thoughtMs={message.thoughtMs}
                 hasAnswer={Boolean(message.content)}
@@ -352,7 +360,9 @@ function AssistantMessage({
 
         {message.usedMemory?.length ? <MemoryUsed memories={message.usedMemory} /> : null}
 
-        {message.reasoning && <ReasoningBlock text={message.reasoning} streaming={streaming} />}
+        {reasoning && !dreamReasoningVisible && (
+          <ReasoningBlock text={reasoning} streaming={streaming} />
+        )}
 
         {message.status === "error" && message.error && (
           <div

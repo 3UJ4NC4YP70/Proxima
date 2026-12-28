@@ -275,6 +275,10 @@ async function streamChatOnce(
           handlers.onFilePreview?.(event.data);
           break;
         case "reasoning":
+          // Raw reasoning is delivered immediately rather than frame-batched.
+          // Flush queued answer/summary callbacks first so every channel keeps
+          // the same order as the SSE wire stream.
+          flush();
           handlers.onReasoning?.(event.data.text);
           break;
         case "reasoning-summary":

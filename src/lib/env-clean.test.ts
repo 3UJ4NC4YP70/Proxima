@@ -43,4 +43,16 @@ describe("cleanEnv", () => {
       OTHER: '"kept"',
     });
   });
+
+  it("also cleans the image/setup secrets and ALLOWED_ORIGINS", () => {
+    const env: Record<string, string | undefined> = {
+      IMAGE_SIGNING_SECRET: '"image-secret"',
+      SETUP_CHECK_TOKEN: "SETUP_CHECK_TOKEN=tok-123",
+      ALLOWED_ORIGINS: '"https://a.example, https://b.example"',
+    };
+    cleanEnv(env);
+    expect(env.IMAGE_SIGNING_SECRET).toBe("image-secret");
+    expect(env.SETUP_CHECK_TOKEN).toBe("tok-123");
+    expect(env.ALLOWED_ORIGINS).toBe("https://a.example, https://b.example");
+  });
 });

@@ -5,6 +5,7 @@
 */
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cleanEnvValue } from "@/lib/env-clean";
 
 /**
  * A short-lived public address for one picture.
@@ -25,8 +26,15 @@ export const IMAGE_LINK_TTL_MS = 10 * 60 * 1000;
 
 function signingSecret(): string {
   // AUTH_SECRET always exists in a working deployment; the dedicated variable
-  // is there for people who rotate their auth secret.
-  return (process.env.IMAGE_SIGNING_SECRET ?? process.env.AUTH_SECRET ?? "").trim();
+  // is there for people who rotate their auth secret. Both go through
+  // cleanEnvValue: a secret pasted with quotes must produce the same
+  // signatures as the same secret pasted clean, or rotating the paste
+  // format would silently break every outstanding signed link.
+  return (
+    cleanEnvValue(process.env.IMAGE_SIGNING_SECRET, "IMAGE_SIGNING_SECRET") ??
+    cleanEnvValue(process.env.AUTH_SECRET, "AUTH_SECRET") ??
+    ""
+  );
 }
 
 /** Exported for tests: is signing possible at all? */

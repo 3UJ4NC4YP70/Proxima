@@ -5,6 +5,7 @@
 */
 import "server-only";
 import { createHash } from "node:crypto";
+import { cleanEnvValue } from "@/lib/env-clean";
 import { apiErrors } from "./http";
 
 /**
@@ -15,7 +16,7 @@ import { apiErrors } from "./http";
  * so other websites can't read our responses either.
  */
 function allowedOrigins(): string[] {
-  return (process.env.ALLOWED_ORIGINS ?? "")
+  return (cleanEnvValue(process.env.ALLOWED_ORIGINS, "ALLOWED_ORIGINS") ?? "")
     .split(",")
     .map((s) => s.trim().replace(/\/$/, ""))
     .filter(Boolean);

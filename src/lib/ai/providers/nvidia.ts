@@ -187,6 +187,11 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     const ceiling =
       !isOpenRouter && mode === "coding" ? Math.min(settings.maxTokens, 16_384) : settings.maxTokens;
     const tuning = modeModelSettings(mode, ceiling);
+    // A code build asked in Fast mode must not truncate at Fast's
+    // conversational cap: widen toward this provider's ceiling (never
+    // past it). The reasoning budget below stays based on the mode
+    // tuning, so private thinking can never consume the widened room.
+    const maxTokens = Math.min(ceiling, Math.max(tuning.maxTokens, request.maxTokens ?? 0));
     const pictures = request.images ?? [];
     const effort = request.effort ?? DEFAULT_THINKING_EFFORT;
     const desiredBudget = request.effort ? EFFORT_BUDGETS[effort] : settings.reasoningBudget;
@@ -307,7 +312,7 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       messages,
       temperature: tuning.temperature,
       top_p: tuning.topP,
-      max_tokens: tuning.maxTokens,
+      max_tokens: maxTokens,
       stream: true,
       ...(isOpenRouter
         ? { reasoning: { enabled: thinking } }

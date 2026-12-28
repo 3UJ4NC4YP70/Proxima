@@ -5,7 +5,7 @@
 */
 
 import { isAgentTaskRequest } from "@/lib/ai/agent/runner";
-import { isMultiFileCodingRequest } from "@/lib/ai/coding-task";
+import { isExplicitCodeBuildRequest, isMultiFileCodingRequest } from "@/lib/ai/coding-task";
 import { resolveChatMode, resolveModeConfig, type ChatMode, type ModeConfig } from "@/lib/ai/modes";
 import { apiErrors } from "@/lib/api/http";
 import { hasCommandPromptIntent } from "@/lib/sandbox/chat-command-bridge";
@@ -34,6 +34,13 @@ export type ChatIntent = {
   explicitAgentIntent: boolean;
   commandPromptIntent: boolean;
   multiFileIntent: boolean;
+  /**
+   * Message-local code-build detection for provider/budget routing.
+   * Deliberately wider than the runner's file-plan intent (which also
+   * excludes follow-up single-file edits): routing only picks a provider
+   * and an output floor, never the answering persona.
+   */
+  codeBuildIntent: boolean;
 };
 
 export function resolveChatIntent(
@@ -47,6 +54,7 @@ export function resolveChatIntent(
   const multiFileIntent =
     !explicitAgentIntent &&
     isMultiFileCodingRequest([input.message, ...attachmentNames].join("\n"));
+  const codeBuildIntent = !explicitAgentIntent && isExplicitCodeBuildRequest(input.message);
   const answerMode: ChatMode = multiFileIntent ? "coding" : mode;
   return {
     mode,
@@ -56,6 +64,7 @@ export function resolveChatIntent(
     explicitAgentIntent,
     commandPromptIntent,
     multiFileIntent,
+    codeBuildIntent,
   };
 }
 

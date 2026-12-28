@@ -61,6 +61,43 @@ describe("resolveChatIntent", () => {
     ).toBe(true);
   });
 
+  it("flags code-build intent for routing without changing the answering mode", () => {
+    const fast = resolveChatIntent(
+      request({ message: "write a python script that renames files", mode: "fast" }),
+      [],
+    );
+    expect(fast.codeBuildIntent).toBe(true);
+    // Routing only: the picked persona/mode is untouched.
+    expect(fast.answerMode).toBe("fast");
+
+    const thinking = resolveChatIntent(
+      request({ message: "write a function that sorts an array", mode: "thinking" }),
+      [],
+    );
+    expect(thinking.codeBuildIntent).toBe(true);
+    expect(thinking.answerMode).toBe("thinking");
+  });
+
+  it("does not flag conversational messages as code builds", () => {
+    for (const message of [
+      "explain how closures work",
+      "make me a workout plan",
+      "hello, how are you?",
+      "fix the typo in my essay",
+    ]) {
+      expect(resolveChatIntent(request({ message }), []).codeBuildIntent).toBe(false);
+    }
+  });
+
+  it("agent intent suppresses code-build routing (the agent loop routes itself)", () => {
+    const intent = resolveChatIntent(
+      request({ message: "/agent write a python script", mode: "fast" }),
+      [],
+    );
+    expect(intent.explicitAgentIntent).toBe(true);
+    expect(intent.codeBuildIntent).toBe(false);
+  });
+
   it("reads the temporary flag strictly", () => {
     expect(resolveChatIntent(request({ message: "hi", temporary: true }), []).temporary).toBe(true);
     expect(resolveChatIntent(request({ message: "hi" }), []).temporary).toBe(false);

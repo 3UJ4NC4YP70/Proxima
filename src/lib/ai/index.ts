@@ -22,7 +22,8 @@ import type { AiProvider } from "./types";
  * ─── The swappable AI provider ───
  *
  * AI_PROVIDER selects the provider (nvidia by default, or mock).
- * Coding mode can route through OpenRouter first when configured.
+ * Coding mode can route through OpenRouter first when configured;
+ * recognised code builds in Fast mode join that route (see usesCodingChain).
  * When GEMINI_API_KEY or GOOGLE_API_KEY is set, it is used only to describe pictures.
  *
  * To add another AI service:
@@ -45,13 +46,22 @@ export function openRouterFirstTokenTimeoutMs(env: Record<string, string | undef
 
 let cached: { key: string; provider: AiProvider } | undefined;
 
-function cacheKey(mode?: ChatMode): string {
+function usesCodingChain(mode: ChatMode | undefined, codeBuild: boolean | undefined): boolean {
+  // Coding mode always tries the long-output OpenRouter route first. A
+  // recognised code build in Fast mode joins it: Fast's own cap truncates
+  // artifacts, and the chain falls back to the NVIDIA fast model untouched
+  // if OpenRouter stalls. The reasoning modes keep the primary model —
+  // their pick IS the reasoning, which the OpenRouter route can't offer.
+  return mode === "coding" || (codeBuild === true && mode === "fast");
+}
+
+function cacheKey(mode?: ChatMode, codeBuild?: boolean): string {
   const settings = resolveAiSettings();
   const nvidia = resolveNvidiaSettings();
   const geminiVision = resolveGeminiVisionSettings();
   return [
     settings.id,
-    mode === "coding" ? "coding" : "other",
+    usesCodingChain(mode, codeBuild) ? "coding" : "other",
     openRouterConfigured() ? "openrouter-key:yes" : "openrouter-key:no",
     nvidia.model,
     nvidia.fastModel,
@@ -69,9 +79,9 @@ function cacheKey(mode?: ChatMode): string {
   ].join("|");
 }
 
-/** The provider for this request. */
-export function getAiProvider(mode?: ChatMode): AiProvider {
-  const key = cacheKey(mode);
+/** The provider for this request. `codeBuild` marks recognised code-build intent. */
+export function getAiProvider(mode?: ChatMode, options?: { codeBuild?: boolean }): AiProvider {
+  const key = cacheKey(mode, options?.codeBuild);
   if (cached?.key === key) return cached.provider;
 
   const settings = resolveAiSettings();
@@ -83,7 +93,7 @@ export function getAiProvider(mode?: ChatMode): AiProvider {
     console.warn("[proxima] NVIDIA_API_KEY is not set — NVIDIA requests will fail until a key is configured.");
   }
 
-  if (mode === "coding" && settings.id !== "mock" && openRouterConfigured()) {
+  if (usesCodingChain(mode, options?.codeBuild) && settings.id !== "mock" && openRouterConfigured()) {
     provider = createFallbackProvider({
       primary: createOpenRouterProvider(),
       fallback: provider,

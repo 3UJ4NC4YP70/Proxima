@@ -5,7 +5,8 @@
 */
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AiProviderError, type AiProvider } from "@/lib/ai/types";
+import { CODE_BUILD_MAX_TOKENS } from "@/lib/ai/modes";
+import { AiProviderError, type AiProvider, type AiRequest } from "@/lib/ai/types";
 import type { SseWriter } from "@/lib/api/sse";
 import type { ChatRequest } from "@/lib/validation";
 
@@ -81,6 +82,7 @@ function baseCtx(overrides: Partial<ChatStreamContext> = {}): ChatStreamContext 
     temporary: false,
     explicitAgentIntent: false,
     commandPromptIntent: false,
+    codeBuildIntent: false,
     repositoryMode: false,
     selectedGithubRepository: null,
     providerPictures: [],
@@ -126,6 +128,26 @@ describe("runChatStream — plain streaming path", () => {
     const createData = dbMock.createMessage.mock.calls[0][0].data;
     expect(createData.role).toBe("assistant");
     expect(createData.conversationId).toBe("c1");
+  });
+
+  it("passes the code-build token floor only when code-build intent is set", async () => {
+    const seen: AiRequest[] = [];
+    const capturing: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream(req) {
+        seen.push(req);
+        yield { type: "text" as const, text: "ok" };
+      },
+    };
+    const { sse } = fakeSse();
+
+    await runChatStream(baseCtx({ provider: capturing, codeBuildIntent: true }), sse);
+    expect(seen[0]?.maxTokens).toBe(CODE_BUILD_MAX_TOKENS);
+
+    seen.length = 0;
+    await runChatStream(baseCtx({ provider: capturing }), sse);
+    expect(seen[0]?.maxTokens).toBeUndefined();
   });
 
   it("surfaces a redacted provider error and never sends done", async () => {

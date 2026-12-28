@@ -158,6 +158,26 @@ describe("OpenRouter coding provider", () => {
       expect(body).toMatchObject({ model: "nvidia/nemotron-3.5-lightning:free", max_tokens: 65_536 });
   });
 
+  it("routes fast-mode code builds through OpenRouter first, but leaves reasoning modes on the primary", () => {
+    vi.stubEnv("AI_PROVIDER", "nvidia");
+    vi.stubEnv("NVIDIA_API_KEY", "test-key");
+    vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
+
+    const fastBuild = getAiProvider("fast", { codeBuild: true });
+    expect(fastBuild.id).toContain("openrouter");
+    // Same cached chain instance as coding mode — one circuit serves both.
+    expect(getAiProvider("coding")).toBe(fastBuild);
+
+    resetAiProviderCache();
+    expect(getAiProvider("fast").id).not.toContain("openrouter");
+
+    // The reasoning picks are the reasoning itself: never rerouted.
+    resetAiProviderCache();
+    expect(getAiProvider("thinking", { codeBuild: true }).id).not.toContain("openrouter");
+    resetAiProviderCache();
+    expect(getAiProvider("analyze", { codeBuild: true }).id).not.toContain("openrouter");
+  });
+
   it("uses the normal provider when OpenRouter refuses a request before streaming", async () => {
     vi.stubEnv("AI_PROVIDER", "nvidia");
     vi.stubEnv("NVIDIA_API_KEY", "test-key");

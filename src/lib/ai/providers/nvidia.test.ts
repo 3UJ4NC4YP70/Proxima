@@ -198,6 +198,26 @@ describe("NVIDIA provider", () => {
     expect((sent.messages as unknown[]).length).toBeLessThanOrEqual(1 + 6 + 1);
   });
 
+  it("widens fast mode's cap for code-build intent, clamped to the provider ceiling", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })], { maxTokens: 16_384 });
+    await collect(provider.stream!({ ...request, mode: "fast", maxTokens: 65_536 }));
+    const sent = body()!;
+    // Persona untouched: still Fast temperature, thinking still off...
+    expect(sent.temperature).toBe(0.3);
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: false });
+    // ...but the artifact budget widens to the provider ceiling, never past it.
+    expect(sent.max_tokens).toBe(16_384);
+  });
+
+  it("never lets the code-build floor exceed a small provider ceiling", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })]); // ceiling 2048
+    await collect(provider.stream!({ ...request, mode: "fast", maxTokens: 65_536 }));
+    expect(body()!.max_tokens).toBe(2048);
+    // And without the floor, Fast keeps its 768 conversational cap.
+    await collect(provider.stream!({ ...request, mode: "fast" }));
+    expect(body()!.max_tokens).toBe(768);
+  });
+
   it("coding reserves its output budget while analyze mode still uses private thinking", async () => {
     for (const [mode, expectedThinking] of [
       ["coding", false],

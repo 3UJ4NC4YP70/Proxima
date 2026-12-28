@@ -22,6 +22,7 @@ describe("<DreamThinking />", () => {
       <DreamThinking streaming hasAnswer summary="Consider" />,
     );
     expect(container.textContent).toContain("Consider");
+    expect(screen.getByLabelText("Provider reasoning summary")).toBeInTheDocument();
     rerender(<DreamThinking streaming hasAnswer summary={"Considering the options\nNext line"} />);
     expect(container.textContent).toContain("Considering the options");
     expect(container.textContent).toContain("Next line");
@@ -36,6 +37,7 @@ describe("<DreamThinking />", () => {
     );
     expect(container.textContent).toContain("First genuine thought");
     expect(container.textContent).not.toContain("Public summary");
+    expect(screen.getByLabelText("Reasoning text")).toBeInTheDocument();
 
     rerender(
       <DreamThinking

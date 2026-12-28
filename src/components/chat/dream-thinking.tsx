@@ -52,12 +52,20 @@ export const DreamThinking = memo(function DreamThinking({
 
   if (expandedStream) {
     return (
-      <section className="dream-thinking" aria-label="Reasoning">
+      <section
+        className="dream-thinking"
+        aria-label={hasReasoning ? "Reasoning" : "Reasoning summary"}
+      >
         <DreamAmbience />
         <Sparkle className="dream-thinking__sparkle" weight="fill" aria-hidden />
         <div className="dream-thinking__body">
           {hasText ? (
-            <DreamSummary text={text} streaming reduced={Boolean(reduced)} />
+            <DreamSummary
+              text={text}
+              streaming
+              reduced={Boolean(reduced)}
+              label={hasReasoning ? "Reasoning text" : "Provider reasoning summary"}
+            />
           ) : (
             <div className="dream-thinking__waiting" aria-hidden>
               <span />
@@ -98,7 +106,12 @@ export const DreamThinking = memo(function DreamThinking({
           >
             <div className="dream-thinking__body">
               {hasText ? (
-                <DreamSummary text={text} streaming={false} reduced={Boolean(reduced)} />
+                <DreamSummary
+                  text={text}
+                  streaming={false}
+                  reduced={Boolean(reduced)}
+                  label={hasReasoning ? "Reasoning text" : "Provider reasoning summary"}
+                />
               ) : (
                 // No reasoning text is available from this provider. Keep the
                 // panel visual and empty rather than inventing a status or thought.
@@ -161,10 +174,12 @@ const DreamSummary = memo(function DreamSummary({
   text,
   streaming,
   reduced,
+  label,
 }: {
   text: string;
   streaming: boolean;
   reduced: boolean;
+  label: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => splitDreamLines(text), [text]);
@@ -196,7 +211,7 @@ const DreamSummary = memo(function DreamSummary({
       className="dream-thinking__summary"
       data-lenis-prevent
       aria-live={streaming ? "off" : "polite"}
-      aria-label="Reasoning text"
+      aria-label={label}
     >
       {lines.map((line, index) => (
         <DreamLine

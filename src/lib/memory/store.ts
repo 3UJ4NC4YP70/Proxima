@@ -40,6 +40,49 @@ function tokens(text: string): string[] {
     .filter((word) => word.length >= 3 && !STOP.has(word));
 }
 
+/**
+ * Write-time consolidation threshold (Jaccard over content tokens).
+ * 0.75 catches re-statements with a word or two changed in a typical
+ * extracted fact, while keeping distinct facts untouched ("likes tea"
+ * vs "likes green tea" ≈ 0.67; "training for a marathon" vs adding
+ * "race" ≈ 0.67).
+ */
+export const MEMORY_CONSOLIDATION_THRESHOLD = 0.75;
+
+/** Jaccard similarity over content-token sets; empty sets fall back to key equality. */
+export function memoryTokenSimilarity(a: string, b: string): number {
+  const setA = new Set(tokens(a));
+  const setB = new Set(tokens(b));
+  if (setA.size === 0 && setB.size === 0) return memoryKey(a) === memoryKey(b) ? 1 : 0;
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  for (const token of setA) if (setB.has(token)) intersection += 1;
+  return intersection / (setA.size + setB.size - intersection);
+}
+
+/**
+ * Ids of existing rows that a new fact supersedes: near-identical
+ * re-statements of the same fact. Pure — the caller deletes + inserts
+ * inside one transaction so a fact is never lost mid-consolidation.
+ */
+export function findSupersededMemoryIds(
+  existing: readonly { id: string; text: string }[],
+  candidateTexts: readonly string[],
+): string[] {
+  if (candidateTexts.length === 0) return [];
+  const ids: string[] = [];
+  for (const row of existing) {
+    if (
+      candidateTexts.some(
+        (text) => memoryTokenSimilarity(row.text, text) >= MEMORY_CONSOLIDATION_THRESHOLD,
+      )
+    ) {
+      ids.push(row.id);
+    }
+  }
+  return ids;
+}
+
 /** Memory is on, and it was switched on by the person. */
 export async function memoryEnabled(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { memoryEnabled: true } });
@@ -155,16 +198,35 @@ export async function rememberMessage(
     // Free a unique key once its old time-bound row has expired, so a new
     // occurrence of the same fact can be learned again.
     await db.userMemory.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } });
-    const result = await db.userMemory.createMany({
-      data: found.map((memory) => ({
-        userId,
-        text: memory.text,
-        category: memory.category,
-        key: memoryKey(memory.text),
-        sourceSessionId: sourceSessionId ?? null,
-        expiresAt: memory.expiresAt,
-      })),
-      skipDuplicates: true, // the (userId, key) unique index merges duplicates
+    // Consolidate near-duplicates at write time: older rows that restate
+    // the same fact (below-threshold wording changes the unique key can't
+    // catch) are superseded by the fresh wording. Deletion and insert
+    // share one transaction, so a fact can never be lost mid-consolidation.
+    const existing = await db.userMemory.findMany({
+      where: { userId },
+      select: { id: true, text: true },
+      orderBy: { createdAt: "desc" },
+      take: 500,
+    });
+    const supersededIds = findSupersededMemoryIds(
+      existing,
+      found.map((memory) => memory.text),
+    );
+    const result = await db.$transaction(async (tx) => {
+      if (supersededIds.length > 0) {
+        await tx.userMemory.deleteMany({ where: { id: { in: supersededIds } } });
+      }
+      return tx.userMemory.createMany({
+        data: found.map((memory) => ({
+          userId,
+          text: memory.text,
+          category: memory.category,
+          key: memoryKey(memory.text),
+          sourceSessionId: sourceSessionId ?? null,
+          expiresAt: memory.expiresAt,
+        })),
+        skipDuplicates: true, // the (userId, key) unique index merges exact duplicates
+      });
     });
     return result.count;
   } catch {

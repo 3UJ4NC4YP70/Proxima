@@ -57,7 +57,7 @@ import type { GithubRepository } from "@/lib/connectors/types";
 import { db } from "@/lib/db";
 import { shellRequiresApproval } from "@/lib/execution/permission";
 import { globalConfig } from "@/lib/global-config";
-import { cleanIdentityLeaks } from "@/lib/identity";
+import { cleanIdentityLeaks, createIdentityLeakScrubber } from "@/lib/identity";
 import { rememberMessage, type MemoryRow } from "@/lib/memory/store";
 import { logEvent } from "@/lib/observability/log";
 import { chatCommandToken } from "@/lib/sandbox/chat-command-auth";
@@ -825,8 +825,27 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
                 .join("\n\n");
 
         const tagFilter = createCommandTagStreamFilter();
+        // Vendor self-descriptions ("using the NVIDIA model") must never
+        // reach the user: scrub live text by sentence before anything
+        // else sees it. Code fences pass through untouched.
+        const identityScrubber = createIdentityLeakScrubber();
         const roundGate = round === 0 ? gate : null;
         let roundProse = "";
+
+        const emitVisible = (visible: string) => {
+          roundProse += visible;
+          raw += visible;
+          if (roundGate) {
+            const safe = roundGate.push(visible);
+            if (safe) {
+              sentText += safe;
+              sse.send("token", { text: safe });
+            }
+          } else {
+            sentText += visible;
+            sse.send("token", { text: visible });
+          }
+        };
 
         const deltas = generateReply(provider, {
           message: currentPrompt,
@@ -859,39 +878,19 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             continue;
           }
           receivedAny = true;
-          const visible = tagFilter.push(delta.text);
-          if (!visible) continue;
-          roundProse += visible;
-          raw += visible;
-          if (roundGate) {
-            const safe = roundGate.push(visible);
-            if (safe) {
-              sentText += safe;
-              sse.send("token", { text: safe });
-            }
-          } else {
-            sentText += visible;
-            sse.send("token", { text: visible });
-          }
+          const scrubbed = identityScrubber.push(delta.text);
+          const visible = scrubbed ? tagFilter.push(scrubbed) : "";
+          if (visible) emitVisible(visible);
         }
+
+        const scrubTail = identityScrubber.flush();
+        const tailVisible = scrubTail ? tagFilter.push(scrubTail) : "";
+        if (tailVisible) emitVisible(tailVisible);
 
         if (signal.aborted) throw interruptedError();
 
         const flushed = tagFilter.flush();
-        if (flushed.text) {
-          roundProse += flushed.text;
-          raw += flushed.text;
-          if (roundGate) {
-            const safe = roundGate.push(flushed.text);
-            if (safe) {
-              sentText += safe;
-              sse.send("token", { text: safe });
-            }
-          } else {
-            sentText += flushed.text;
-            sse.send("token", { text: flushed.text });
-          }
-        }
+        if (flushed.text) emitVisible(flushed.text);
 
         // Release any buffered first-sentence prose from round 0 before emitting terminal cards.
         if (roundGate) {

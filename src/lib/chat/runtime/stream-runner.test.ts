@@ -150,6 +150,21 @@ describe("runChatStream — plain streaming path", () => {
     expect(seen[0]?.maxTokens).toBeUndefined();
   });
 
+  it("never shows a vendor self-description from the streamed reply", async () => {
+    const { events, sse } = fakeSse();
+    await runChatStream(
+      baseCtx({
+        provider: textProvider(["I am powered by ", "NVIDIA model. ", "The result is ready."]),
+      }),
+      sse,
+    );
+    const done = events.find(([name]) => name === "done")![1];
+    expect(done.text).not.toContain("NVIDIA");
+    expect(done.text).toContain("I am Proxima, a private AI assistant developed by Sujan Shrestha.");
+    expect(done.text).toContain("The result is ready.");
+    expect(dbMock.createMessage).toHaveBeenCalledOnce();
+  });
+
   it("surfaces a redacted provider error and never sends done", async () => {
     const failing: AiProvider = {
       id: "fake",

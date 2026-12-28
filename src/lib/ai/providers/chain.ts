@@ -32,6 +32,21 @@ import { AiProviderError, type AiDelta, type AiProvider, type AiRequest } from "
  * instance (one per server process), which is the right granularity here:
  * a sick primary is sick for everyone until it recovers.
  */
+/** Nearest-rank percentiles over TTFT samples (ms); nulls when none yet. */
+export function summarizeTtft(samples: readonly number[]): {
+  samples: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+} {
+  if (samples.length === 0) return { samples: 0, p50Ms: null, p95Ms: null };
+  const sorted = [...samples].sort((a, b) => a - b);
+  const at = (p: number): number => {
+    const idx = Math.max(0, Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1));
+    return sorted[idx] ?? 0;
+  };
+  return { samples: sorted.length, p50Ms: at(50), p95Ms: at(95) };
+}
+
 export function createFallbackProvider({
   primary,
   fallback,
@@ -64,6 +79,10 @@ export function createFallbackProvider({
     fallbacks: 0,
     circuitOpens: 0,
   };
+  // Recent time-to-first-delta samples (ms) for primary attempts, capped
+  // so percentiles track current provider behaviour, not ancient history.
+  const TTFT_SAMPLE_LIMIT = 200;
+  const ttftSamples: number[] = [];
 
   const recordFailure = () => {
     consecutiveFailures += 1;
@@ -108,6 +127,7 @@ export function createFallbackProvider({
       // A plain AbortSignal.timeout() cannot be cleared, so use a controller and
       // clear the timer on the first delta: this is a time-to-first-token limit,
       // not a cap on how long a good answer may take.
+      const attemptStartedAt = now();
       const attempt = new AbortController();
       const timer = setTimeout(() => {
         attempt.abort(
@@ -121,6 +141,8 @@ export function createFallbackProvider({
           if (!live) {
             live = true;
             clearTimeout(timer);
+            ttftSamples.push(Math.max(0, now() - attemptStartedAt));
+            if (ttftSamples.length > TTFT_SAMPLE_LIMIT) ttftSamples.shift();
           }
           // Reasoning alone is not an answer: we can still fall back safely.
           if (delta.type === "text") emitted = true;
@@ -164,7 +186,7 @@ export function createFallbackProvider({
         state: remaining > 0 ? ("open" as const) : ("closed" as const),
         consecutiveFailures,
         cooldownRemainingMs: remaining,
-        counters: { ...counters },
+        counters: { ...counters, ttft: summarizeTtft(ttftSamples) },
       };
     },
 

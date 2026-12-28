@@ -6,7 +6,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { AiDelta, AiProvider } from "../types";
-import { createFallbackProvider } from "./chain";
+import { createFallbackProvider, summarizeTtft } from "./chain";
 
 const request = {
   message: "hello",
@@ -314,7 +314,14 @@ it("reports a health snapshot that tracks the circuit", async () => {
       state: "closed",
       consecutiveFailures: 0,
       cooldownRemainingMs: 0,
-      counters: { requests: 0, primarySuccesses: 0, primaryFailures: 0, fallbacks: 0, circuitOpens: 0 },
+      counters: {
+        requests: 0,
+        primarySuccesses: 0,
+        primaryFailures: 0,
+        fallbacks: 0,
+        circuitOpens: 0,
+        ttft: { samples: 0, p50Ms: null, p95Ms: null },
+      },
     });
 
     await collect(chain.stream!(request));
@@ -325,7 +332,14 @@ it("reports a health snapshot that tracks the circuit", async () => {
       state: "open",
       consecutiveFailures: 2,
       cooldownRemainingMs: 1000,
-      counters: { requests: 2, primarySuccesses: 0, primaryFailures: 2, fallbacks: 2, circuitOpens: 1 },
+      counters: {
+        requests: 2,
+        primarySuccesses: 0,
+        primaryFailures: 2,
+        fallbacks: 2,
+        circuitOpens: 1,
+        ttft: { samples: 0, p50Ms: null, p95Ms: null },
+      },
     });
 
     // Cooldown elapsed: reported closed again even before the probe runs.
@@ -357,7 +371,45 @@ it("reports a health snapshot that tracks the circuit", async () => {
       primaryFailures: 2,
       fallbacks: 3,
       circuitOpens: 1,
+      // Only the successful first attempt produced a delta (sample 0ms on
+      // the frozen test clock); pre-delta failures sample nothing.
+      ttft: { samples: 1, p50Ms: 0, p95Ms: 0 },
     });
+    warn.mockRestore();
+  });
+
+  it("records time-to-first-delta samples and summarises percentiles", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let nowMs = 0;
+    const delays = [100, 200, 300, 400];
+    let call = 0;
+    const primary: AiProvider = {
+      id: "nvidia",
+      label: "nvidia",
+      async *stream() {
+        nowMs += delays[call++]!;
+        yield { type: "text" as const, text: "hi" };
+      },
+    };
+    const chain = createFallbackProvider({
+      primary,
+      fallback: provider("fallback", "ok"),
+      now: () => nowMs,
+    });
+    for (let i = 0; i < 4; i += 1) await collect(chain.stream!(request));
+    // Each attempt starts at the accumulated clock, so samples are the delays.
+    expect(chain.health?.().counters?.ttft).toEqual({ samples: 4, p50Ms: 200, p95Ms: 400 });
+    warn.mockRestore();
+  });
+
+  it("does not sample TTFT for attempts that fail before any delta", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const calls = { primary: 0, fallback: 0 };
+    const { primary, fallback } = counting("nvidia", () => "fail", calls);
+    const chain = createFallbackProvider({ primary, fallback, now: () => 0 });
+    await collect(chain.stream!(request));
+    await collect(chain.stream!(request));
+    expect(chain.health?.().counters?.ttft).toEqual({ samples: 0, p50Ms: null, p95Ms: null });
     warn.mockRestore();
   });
 
@@ -377,5 +429,17 @@ it("reports a health snapshot that tracks the circuit", async () => {
     // Never reached 3 consecutive: primary still attempted every time.
     expect(calls.primary).toBe(5);
     warn.mockRestore();
+  });
+});
+
+describe("summarizeTtft", () => {
+  it("reports nulls with no samples", () => {
+    expect(summarizeTtft([])).toEqual({ samples: 0, p50Ms: null, p95Ms: null });
+  });
+
+  it("uses nearest-rank percentiles over sorted samples", () => {
+    expect(summarizeTtft([42])).toEqual({ samples: 1, p50Ms: 42, p95Ms: 42 });
+    expect(summarizeTtft([300, 100, 200])).toEqual({ samples: 3, p50Ms: 200, p95Ms: 300 });
+    expect(summarizeTtft([100, 200, 300, 400])).toEqual({ samples: 4, p50Ms: 200, p95Ms: 400 });
   });
 });

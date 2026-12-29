@@ -1,0 +1,116 @@
+/* Minimal inline thinking: no card, orb, glow, or separate panel. */
+.inline-thinking {
+  width: 100%;
+  margin: 0.2rem 0 0.45rem;
+  color: var(--muted);
+}
+
+.inline-thinking__header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.inline-thinking__icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--muted);
+  animation: inline-thinking-pulse 1.8s ease-in-out infinite;
+}
+
+.inline-thinking__label {
+  animation: inline-thinking-pulse 1.8s ease-in-out infinite;
+}
+
+.inline-thinking__viewport {
+  max-height: 320px;
+  margin: 0.2rem 0 0.25rem;
+  padding: 0.35rem 0 0.35rem 0.8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--line-strong);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.inline-thinking__text {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0.02em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: inline-thinking-text-in 240ms var(--ease-premium) both;
+}
+
+@keyframes inline-thinking-pulse {
+  0%,
+  100% {
+    opacity: 0.58;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes inline-thinking-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .inline-thinking__header {
+    font-size: 12px;
+  }
+
+  .inline-thinking__viewport {
+    max-height: 280px;
+    padding-left: 0.65rem;
+  }
+
+  .inline-thinking__text {
+    font-size: 11px;
+    line-height: 1.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-thinking__icon,
+  .inline-thinking__label,
+  .inline-thinking__text {
+    animation: none;
+  }
+}
+
+html[data-fx="static"] .inline-thinking__icon,
+html[data-fx="static"] .inline-thinking__label,
+html[data-fx="static"] .inline-thinking__text {
+  animation: none;
+}

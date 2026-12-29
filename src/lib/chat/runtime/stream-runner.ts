@@ -55,7 +55,7 @@ import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import type { SseWriter } from "@/lib/api/sse";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { db } from "@/lib/db";
-import { shellRequiresApproval } from "@/lib/execution/permission";
+import { redactSensitiveText, shellRequiresApproval } from "@/lib/execution/permission";
 import { globalConfig } from "@/lib/global-config";
 import { cleanIdentityLeaks, createIdentityLeakScrubber } from "@/lib/identity";
 import { rememberMessage, type MemoryRow } from "@/lib/memory/store";
@@ -448,7 +448,10 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
 
     if (directSlashCommand) {
       receivedAny = true;
-      sse.send("status", { state: "thinking", message: `$ ${directSlashCommand}` });
+      sse.send("status", {
+        state: "thinking",
+        message: `$ ${redactSensitiveText(directSlashCommand)}`,
+      });
       let runs;
       const directWorkspaceFiles = extractWorkspaceFilesFromHistory(history);
       if (userId) {
@@ -521,7 +524,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         await saveIncomplete(raw, codingProgress as unknown as Prisma.InputJsonValue);
         sse.send("status", {
           state: "thinking",
-          message: `Writing file ${index + 1} of ${codingProgress.files.length}: ${file.path}`,
+          message: `Writing file ${index + 1} of ${codingProgress.files.length}: ${redactSensitiveText(file.path)}`,
         });
         const code = await generateCodingFile(provider, codingRequest, {
           file,
@@ -530,7 +533,10 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           completedContent: raw,
           onDraft: (text) => sse.send("file-preview", { path: file.path, text }),
           onActivity: () =>
-            sse.send("status", { state: "thinking", message: `Continuing ${file.path}…` }),
+            sse.send("status", {
+              state: "thinking",
+              message: `Continuing ${redactSensitiveText(file.path)}…`,
+            }),
           onRepair: () =>
             sse.send("status", {
               state: "thinking",
@@ -867,6 +873,11 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             noteModelActivity();
             continue;
           }
+          if (delta.type === "reasoning-summary") {
+            noteModelActivity();
+            if (delta.text) sse.send("reasoning-summary", { text: delta.text });
+            continue;
+          }
           if (delta.type === "reasoning") {
             noteModelActivity();
             // A reasoning trace is only ever forwarded in the reasoning
@@ -910,7 +921,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           onCommandStart: (cmd: string) => {
             sse.send("status", {
               state: "thinking",
-              message: `$ ${cmd}`,
+              message: `$ ${redactSensitiveText(cmd)}`,
             });
           },
           onCommandFinish: (run: Parameters<typeof formatTerminalToolBlock>[0]) => {

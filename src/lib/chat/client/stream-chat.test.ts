@@ -25,6 +25,36 @@ function handlers() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("streamChat", () => {
+  it("delivers public summaries through their own callback", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sse(
+          ["reasoning-summary", { text: "Consider" }],
+          ["reasoning-summary", { text: "ing the options" }],
+          ["token", { text: "Answer" }],
+          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
+        ),
+      ),
+    );
+    const order: string[] = [];
+    const h = handlers();
+    h.onText.mockImplementation((text) => order.push(`text:${text}`));
+    await streamChat(
+      { message: "Hi" },
+      {
+        ...h,
+        onReasoningSummary: (text) => order.push(`summary:${text}`),
+      },
+    );
+    expect(order).toEqual([
+      "summary:Consider",
+      "summary:ing the options",
+      "text:Answer",
+    ]);
+    expect(h.onError).not.toHaveBeenCalled();
+  });
+
   it("reports meta → text → done", async () => {
     vi.stubGlobal(
       "fetch",

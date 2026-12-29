@@ -269,6 +269,8 @@ export function useChat({
             notify(`Approval needed for "${approval.title}".`, "info");
           },
           onReasoning: (t) => dispatch({ type: "reasoning", key: currentKey, id: assistantId, text: t }),
+          onReasoningSummary: (t) =>
+            dispatch({ type: "reasoning-summary", key: currentKey, id: assistantId, text: t }),
           onDone: (d) => {
             dispatch({
               type: "done",

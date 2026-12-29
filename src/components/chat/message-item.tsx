@@ -20,11 +20,10 @@ import {
   Planet,
   Play,
   SpeakerHigh,
-  TerminalWindow,
   TextAlignLeft,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import dynamic from "next/dynamic";
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { MODE_CONFIG } from "@/lib/ai/modes";
@@ -37,7 +36,7 @@ import { EASE } from "@/lib/motion/tokens";
 import { api } from "@/lib/chat/client/api";
 import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
-import { InlineThinking, explicitThinkingActivity } from "./InlineThinking";
+import { ThinkingStream, explicitThinkingActivity } from "./ThinkingStream";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
 const Markdown = dynamic(() => import("./markdown"), {
@@ -170,7 +169,7 @@ function AssistantMessage({
   const streaming = message.status === "streaming";
   const waiting = streaming && !message.content;
   const thinkingActivity = explicitThinkingActivity(message.statusMessage);
-  const showInlineThinking =
+  const showThinkingStream =
     streaming &&
     !message.imagePending &&
     (waiting || Boolean(message.reasoningSummary?.trim()) || Boolean(thinkingActivity));
@@ -299,8 +298,8 @@ function AssistantMessage({
           <ImageGeneratingSkeleton width={pendingImage.width} height={pendingImage.height} />
         ) : (
           <>
-            {showInlineThinking && (
-              <InlineThinking
+            {showThinkingStream && (
+              <ThinkingStream
                 summary={message.reasoningSummary}
                 activity={thinkingActivity}
                 streaming={streaming}
@@ -316,17 +315,6 @@ function AssistantMessage({
           <LiveCodeDraftCard path={message.filePreview.path} text={message.filePreview.text} />
         )}
 
-        {streaming && message.content && message.statusMessage && !showInlineThinking && (
-          message.statusMessage.startsWith("$ ") ? (
-            <div className="mt-3">
-              <LiveCommandTicker command={message.statusMessage.slice(2)} />
-            </div>
-          ) : (
-            <p role="status" className="mt-3 text-sm text-muted">
-              {message.statusMessage}
-            </p>
-          )
-        )}
         {streaming && message.content && <span className="stream-caret" aria-hidden />}
 
         {cutOffCode && (
@@ -735,45 +723,6 @@ function LiveCodeDraftCard({ path, text }: { path: string; text: string }) {
         <span className="stream-caret" aria-hidden />
       </pre>
     </m.section>
-  );
-}
-
-/**
- * Animated frosted command ticker showing each command Proxima executes live
- * with a smooth blur + fade transition between consecutive commands.
- */
-function LiveCommandTicker({ command }: { command: string }) {
-  const reduced = useReducedMotion();
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="inline-flex max-w-full items-center gap-2.5 overflow-hidden rounded-2xl glass-card px-3.5 py-2"
-    >
-      <span className="relative flex size-2.5 shrink-0 items-center justify-center" aria-hidden>
-        {!reduced && (
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75" />
-        )}
-        <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-      </span>
-      <TerminalWindow weight="bold" className="size-4 shrink-0 text-emerald-500" aria-hidden />
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div
-            key={command}
-            initial={reduced ? { opacity: 1 } : { opacity: 0, y: 6, filter: "blur(5px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(5px)" }}
-            transition={{ duration: 0.28, ease: EASE }}
-            className="flex min-w-0 items-center gap-1.5 font-mono text-xs"
-          >
-            <span className="shrink-0 font-bold text-emerald-500">$</span>
-            <span className="thinking-label truncate font-semibold text-fg">{command}</span>
-          </m.div>
-        </AnimatePresence>
-      </div>
-    </div>
   );
 }
 

@@ -117,7 +117,7 @@ describe("<MessageItem />", () => {
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
     expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
-    expect(container.querySelector(".inline-thinking")).not.toBeNull();
+    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
     expect(container.querySelector(".thinking-orb")).toBeNull();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".inline-thinking__viewport")).toBeNull();
+    expect(container.querySelector(".thinking-viewport__scroll")).toBeNull();
     expect(screen.queryByText("Planning task steps…")).not.toBeInTheDocument();
   });
 
@@ -153,10 +153,10 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".inline-thinking__viewport")?.textContent).toContain(
+    expect(container.querySelector(".thinking-viewport__scroll")?.textContent).toContain(
       "Considering the options",
     );
-    expect(container.querySelector(".inline-thinking")?.textContent).not.toContain(
+    expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain(
       "Private chain of thought",
     );
     expect(screen.getByText("Private chain of thought")).toBeInTheDocument();
@@ -209,7 +209,7 @@ describe("<MessageItem />", () => {
       });
       expect(container.textContent).not.toMatch(/\d+s/);
       expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
-      expect(container.querySelector(".inline-thinking")).not.toBeNull();
+      expect(container.querySelector(".thinking-viewport")).not.toBeNull();
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

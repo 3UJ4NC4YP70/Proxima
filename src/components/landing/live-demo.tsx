@@ -9,6 +9,7 @@ import { ArrowClockwise, ArrowUp, Planet, SpeakerHigh, Stop, WarningCircle } fro
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { ComposerMemeStage, type ActiveComposerMeme } from "@/components/chat/composer-vibes";
+import { ThinkingStream } from "@/components/chat/ThinkingStream";
 import {
   COMPOSER_MEMES,
   detectComposerMeme,
@@ -463,14 +464,7 @@ function DemoReply({
             <p className="text-[14px] leading-7 break-words whitespace-pre-wrap">{m.content}</p>
           )
         ) : streaming ? (
-          <p className="flex items-center gap-3 pt-1.5 text-sm font-semibold text-muted">
-            <span className="thinking-dots" aria-hidden>
-              <span />
-              <span />
-              <span />
-            </span>
-            Thinking…
-          </p>
+          <ThinkingStream streaming={streaming} />
         ) : null}
 
         {m.content && !streaming && !m.status && canRead && (

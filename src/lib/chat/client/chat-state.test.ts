@@ -77,34 +77,6 @@ describe("chatReducer", () => {
     expect(s.sessions[0]).toMatchObject({ id: "c1", messageCount: 2 });
   });
 
-  it("keeps public summaries transient and preserves the thought timer", () => {
-    let s = start();
-    s = chatReducer(s, {
-      type: "sendStart",
-      key: DRAFT,
-      assistant: msg("ai", "assistant", "", {
-        status: "streaming",
-        complete: false,
-        phase: "thinking",
-        dreamActive: true,
-      }),
-    });
-    s = chatReducer(s, { type: "reasoning-summary", key: DRAFT, id: "ai", text: "Consider" });
-    s = chatReducer(s, { type: "reasoning-summary", key: DRAFT, id: "ai", text: "ing the options" });
-    s = chatReducer(s, { type: "thought", key: DRAFT, id: "ai", ms: 1200 });
-    s = chatReducer(s, { type: "append", key: DRAFT, id: "ai", text: "Answer" });
-    s = chatReducer(s, { type: "done", key: DRAFT, id: "ai", newId: "m2", latencyMs: 5000 });
-
-    const reply = s.conversations[DRAFT].messages[0];
-    expect(reply).toMatchObject({
-      content: "Answer",
-      reasoningSummary: "Considering the options",
-      thoughtMs: 1200,
-      dreamActive: false,
-    });
-    expect(reply.reasoning).toBeUndefined();
-  });
-
   it.each(["failed", "stopped", "done"] as const)("discards an unsaved draft on %s", (ending) => {
     let s = start();
     s = chatReducer(s, {

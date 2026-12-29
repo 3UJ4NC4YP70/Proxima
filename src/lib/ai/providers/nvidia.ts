@@ -6,7 +6,6 @@
 import "server-only";
 import OpenAI from "openai";
 import { hasUnclosedCodeFence } from "@/lib/chat/client/markdown-blocks";
-import { ReasoningSummaryAccumulator, readReasoningSummaryEntries } from "../reasoning-summary";
 import { DEFAULT_THINKING_EFFORT, EFFORT_BUDGETS, modeModelSettings, resolveChatMode } from "../modes";
 import { buildMessages, SYSTEM_PROMPT } from "../prompt";
 import { resolveNvidiaSettings, type NvidiaSettings } from "../settings";
@@ -276,7 +275,6 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     });
     let attemptMessages = baseMessages;
     let partialAnswer = "";
-    let partialSummary = "";
     let continuations = 0;
     let transientRetries = 0;
     const retryWait = options.retryWait ?? waitForRetry;
@@ -359,8 +357,6 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       let finishReason: string | null = null;
       let attemptText = "";
       let attemptReasoning = "";
-      let attemptSummary = "";
-      const summaryAccumulator = new ReasoningSummaryAccumulator();
       let streamError: unknown;
       /** Native OpenAI tool calls the model emitted instead of content. */
       const toolCalls: ToolCallMap = new Map();
@@ -374,22 +370,9 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
             throw new AiProviderError("OpenRouter stream failed", "upstream", status);
           }
           absorbToolCalls(raw, toolCalls);
-          const summaryEntries = readReasoningSummaryEntries(raw);
           const delta = readDelta(raw);
-          if (!delta && summaryEntries.length === 0) continue;
-          if (delta?.finishReason) finishReason = delta.finishReason;
-          for (const entry of summaryEntries) {
-            const text = summaryAccumulator.push(entry);
-            if (!text) continue;
-            attemptSummary += text;
-            if (buffering) {
-              yield { type: "activity", text: "" };
-            } else {
-              partialSummary += text;
-              yield { type: "reasoning-summary", text };
-            }
-          }
           if (!delta) continue;
+          if (delta.finishReason) finishReason = delta.finishReason;
           if (delta.reasoning_content) {
             if (buffering) {
               attemptReasoning += delta.reasoning_content;
@@ -416,13 +399,6 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       }
 
       if (buffering && attemptReasoning) yield { type: "reasoning", text: attemptReasoning };
-      if (buffering && attemptSummary) {
-        const unique = removeRepeatedPrefix(partialSummary, attemptSummary);
-        if (unique) {
-          partialSummary += unique;
-          yield { type: "reasoning-summary", text: unique };
-        }
-      }
       if (buffering && attemptText) {
         const unique = removeRepeatedPrefix(partialAnswer, attemptText);
         if (unique) {

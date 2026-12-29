@@ -26,7 +26,7 @@ const state = vi.hoisted(() => ({
     system?: string;
   }[],
   reply: "Hello from the **fake** AI." as string | Error,
-  stream: null as ({ type: "text" | "reasoning" | "reasoning-summary"; text: string } | Error)[] | null,
+  stream: null as ({ type: "text" | "reasoning"; text: string } | Error)[] | null,
   responses: [] as (string | string[] | Error)[],
   fileGate: null as Promise<void> | null,
   fileDelayMs: 0,
@@ -802,26 +802,6 @@ describe("POST /api/chat — context, reasoning and clean answers", () => {
 
     const saved = await t.prisma.message.findMany({ where: { role: "assistant" } });
     expect(saved.every((m) => !m.content.includes("The user wants"))).toBe(true);
-  });
-
-  it("forwards public summaries without enabling private reasoning", async () => {
-    state.userId = alice;
-    state.stream = [
-      { type: "reasoning", text: "private chain" },
-      { type: "reasoning-summary", text: "Consider" },
-      { type: "reasoning-summary", text: "ing the options" },
-      { type: "text", text: "Use a Map." },
-    ];
-
-    const events = await readSse(await send({ message: "Which collection?" }));
-    const summaries = events
-      .filter((event) => event.event === "reasoning-summary")
-      .map((event) => String(event.data.text))
-      .join("");
-    expect(summaries).toBe("Considering the options");
-    expect(reasoningText(events)).toBe("");
-    expect(replyText(events)).toBe("Use a Map.");
-    expect(state.calls[0].showReasoning).toBe(false);
   });
 
   it("strips filler from the streamed text and from what is saved", async () => {

@@ -867,13 +867,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             noteModelActivity();
             continue;
           }
-          if (delta.type === "reasoning-summary") {
-            noteModelActivity();
-            // Only an explicitly provider-owned public summary crosses this
-            // boundary. Raw reasoning remains on the opt-in branch below.
-            if (delta.text) sse.send("reasoning-summary", { text: delta.text });
-            continue;
-          }
           if (delta.type === "reasoning") {
             noteModelActivity();
             // A reasoning trace is only ever forwarded in the reasoning

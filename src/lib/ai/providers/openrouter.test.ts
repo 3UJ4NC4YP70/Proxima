@@ -66,38 +66,6 @@ describe("OpenRouter coding provider", () => {
     expect(bodies[0]).not.toHaveProperty("chat_template_kwargs");
   });
 
-  it("forwards explicit public summaries without promoting private reasoning", async () => {
-    const createStream = vi.fn(async () =>
-      (async function* () {
-        yield chunk(
-          {
-            reasoning: "private raw reasoning",
-            reasoning_details: [
-              { type: "reasoning.summary", summary: "Consider", index: 0 },
-              { type: "reasoning.text", text: "private detail", index: 1 },
-            ],
-          },
-          null,
-        );
-        yield chunk(
-          { reasoning_details: [{ type: "reasoning.summary", summary: "ing the options", index: 0 }] },
-          null,
-        );
-        yield chunk({ content: "Done" });
-      })(),
-    );
-    const provider = createOpenRouterProvider({ client: {} as OpenAI, createStream });
-    const result = await collect(provider.stream!(request));
-    expect(result.filter((delta) => delta.type === "reasoning-summary").map((delta) => delta.text).join("")).toBe(
-      "Considering the options",
-    );
-    expect(result.filter((delta) => delta.type === "reasoning").map((delta) => delta.text)).toEqual([
-      "private raw reasoning",
-    ]);
-    expect(result.some((delta) => delta.text.includes("private detail"))).toBe(false);
-    expect(result.at(-1)).toEqual({ type: "text", text: "Done" });
-  });
-
   it("continues a truncated response without repeating its suffix", async () => {
     let calls = 0;
     const createStream = vi.fn(async () =>

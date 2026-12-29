@@ -49,7 +49,10 @@ function setup(
   return { provider, createStream, body: () => body };
 }
 
-const chunk = (delta: { content?: string; reasoning_content?: string }, finishReason = "stop") => ({
+const chunk = (
+  delta: { content?: string; reasoning_content?: string; reasoning_details?: unknown[] },
+  finishReason = "stop",
+) => ({
   choices: [{ delta, finish_reason: finishReason }],
 });
 

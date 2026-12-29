@@ -55,7 +55,7 @@ import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import type { SseWriter } from "@/lib/api/sse";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { db } from "@/lib/db";
-import { redactSensitiveText, shellRequiresApproval } from "@/lib/execution/permission";
+import { shellRequiresApproval } from "@/lib/execution/permission";
 import { globalConfig } from "@/lib/global-config";
 import { cleanIdentityLeaks, createIdentityLeakScrubber } from "@/lib/identity";
 import { rememberMessage, type MemoryRow } from "@/lib/memory/store";
@@ -73,45 +73,6 @@ import {
 import { shouldShowErrorDetail, toPublicErrorDetail } from "./error-detail";
 import type { PersistedTurn } from "./persistence";
 import type { ChatRequest } from "@/lib/validation";
-import type { AgentToolCall, AgentToolResult } from "@/lib/ai/agent/types";
-
-type ToolActivityStatus = "streaming" | "complete" | "error" | "stopped";
-
-/**
- * Build a public activity row from a real tool call. In particular, do not
- * forward tool output, commands, credentials, or any raw reasoning here.
- */
-function toolActivity(
-  call: AgentToolCall,
-  status: ToolActivityStatus,
-  observation?: AgentToolResult,
-) {
-  const isSearch = call.toolName === "search_files";
-  const query = isSearch && typeof call.args.query === "string" ? call.args.query : "";
-  const path = typeof call.args.path === "string" ? call.args.path : "";
-  const publicQuery = redactSensitiveText(query).replace(/\s+/g, " ").trim();
-  const publicPath = redactSensitiveText(path).replace(/\s+/g, " ").trim();
-  const label = isSearch
-    ? `Searched for '${publicQuery.slice(0, 160) || "workspace files"}'`
-    : `Tool: ${call.toolName}`;
-  const detail = isSearch
-    ? publicQuery
-      ? `Query: ${publicQuery.slice(0, 240)}`
-      : undefined
-    : publicPath
-      ? `Path: ${publicPath.slice(0, 240)}`
-      : undefined;
-  return {
-    key: `tool:${call.id}`,
-    kind: isSearch ? ("search" as const) : ("tool" as const),
-    label,
-    ...(detail ? { text: detail } : {}),
-    status,
-    ...(observation && Number.isFinite(observation.durationMs)
-      ? { durationMs: observation.durationMs }
-      : {}),
-  };
-}
 
 /**
  * The chat stream runner, extracted from POST /api/chat (runtime
@@ -487,10 +448,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
 
     if (directSlashCommand) {
       receivedAny = true;
-      sse.send("status", {
-        state: "thinking",
-        message: `$ ${redactSensitiveText(directSlashCommand)}`,
-      });
+      sse.send("status", { state: "thinking", message: `$ ${directSlashCommand}` });
       let runs;
       const directWorkspaceFiles = extractWorkspaceFilesFromHistory(history);
       if (userId) {
@@ -649,16 +607,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         system: agentSystem,
       };
 
-      const onToolStart = (call: AgentToolCall) => {
-        sse.send("activity", toolActivity(call, "streaming"));
-      };
-      const onToolFinish = (call: AgentToolCall, observation: AgentToolResult) => {
-        sse.send(
-          "activity",
-          toolActivity(call, observation.ok ? "complete" : "error", observation),
-        );
-      };
-
       if (!agentCheckpoint) {
         receivedAny = true;
         sse.send("status", { state: "thinking", message: "Planning task steps…" });
@@ -684,8 +632,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             registry,
             ctx: { userId: userId ?? "guest", signal },
             resolveAction: () => null,
-            onToolStart,
-            onToolFinish,
           });
           break;
         }
@@ -712,8 +658,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           resolveAction: (step, cp) =>
             resolveAgentAction(agentProvider, agentRequest, step, cp, registry),
           approvedStepId: input.approvedStepId,
-          onToolStart,
-          onToolFinish,
         });
 
         if (nextCheckpoint.phase === "paused" && nextCheckpoint.pendingApprovalStepId) {
@@ -973,7 +917,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           onCommandStart: (cmd: string) => {
             sse.send("status", {
               state: "thinking",
-              message: `$ ${redactSensitiveText(cmd)}`,
+              message: `$ ${cmd}`,
             });
           },
           onCommandFinish: (run: Parameters<typeof formatTerminalToolBlock>[0]) => {

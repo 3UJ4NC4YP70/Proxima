@@ -10,7 +10,6 @@ import {
   type AgentStep,
   type AgentToolCall,
   type AgentToolContext,
-  type AgentToolResult,
 } from "./types";
 import type { AgentToolRegistry } from "./tools";
 import type { GithubRepositoryReference } from "@/lib/connectors/types";
@@ -156,11 +155,8 @@ export async function executeNextAgentStep(options: {
   resolveAction: (step: AgentStep, checkpoint: AgentCheckpoint) => Promise<AgentToolCall | null> | AgentToolCall | null;
   /** Optional explicit user approval for the pending approval step. */
   approvedStepId?: string;
-  /** Observe real tool execution without changing the agent's security boundary. */
-  onToolStart?: (call: AgentToolCall) => void;
-  onToolFinish?: (call: AgentToolCall, observation: AgentToolResult) => void;
 }): Promise<AgentCheckpoint> {
-  const { checkpoint, registry, ctx, resolveAction, approvedStepId, onToolStart, onToolFinish } = options;
+  const { checkpoint, registry, ctx, resolveAction, approvedStepId } = options;
 
   if (checkpoint.phase === "done" || checkpoint.phase === "failed") {
     return checkpoint;
@@ -219,7 +215,6 @@ export async function executeNextAgentStep(options: {
   // Act → Observe
   step.status = "running";
   step.attempts += 1;
-  onToolStart?.(toolCall);
   const observation = await registry.invoke({
     callId: toolCall.id,
     toolName: toolCall.toolName,
@@ -229,7 +224,6 @@ export async function executeNextAgentStep(options: {
     timeoutMs: checkpoint.budget.stepTimeoutMs,
     maxOutputChars: checkpoint.budget.maxToolOutputChars,
   });
-  onToolFinish?.(toolCall, observation);
   step.observation = observation;
 
   // Evaluate → Continue / Retry / Fail

@@ -69,10 +69,8 @@ export type StreamHandlers = {
   onAgentApproval?: (data: Data<"agent-approval">) => void;
   /** Private "thinking" text. Only arrives when the user asked for it. */
   onReasoning?: (text: string) => void;
-  /** Provider-owned public reasoning summary for the inline thinking timeline. */
+  /** Provider-owned public reasoning summary for the Dream presentation. */
   onReasoningSummary?: (text: string) => void;
-  /** Real search/tool activity, with no raw output or private reasoning. */
-  onActivity?: (data: Data<"activity">) => void;
   onDone: (data: Data<"done">) => void;
   onError: (error: StreamError) => void;
   /** The user pressed Stop. */
@@ -275,12 +273,6 @@ async function streamChatOnce(
         case "file-preview":
           flush();
           handlers.onFilePreview?.(event.data);
-          break;
-        case "activity":
-          // Activity is ordered with the other user-facing channels. Flush
-          // queued text first so a tool row cannot overtake an earlier token.
-          flush();
-          handlers.onActivity?.(event.data);
           break;
         case "reasoning":
           // Raw reasoning is delivered immediately rather than frame-batched.

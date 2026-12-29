@@ -388,37 +388,4 @@ describe("streamChat", () => {
     });
     expect(h.onError).not.toHaveBeenCalled();
   });
-
-  it("forwards real activity in wire order with public summaries and answer text", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        sse(
-          ["reasoning-summary", { text: "Consider" }],
-          [
-            "activity",
-            { key: "search-1", kind: "search", label: "Searched for \"potato\"", status: "streaming" },
-          ],
-          [
-            "activity",
-            { key: "search-1", kind: "search", label: "Searched for \"potato\"", status: "complete", durationMs: 20 },
-          ],
-          ["token", { text: "Answer" }],
-          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
-        ),
-      ),
-    );
-    const order: string[] = [];
-    const h = handlers();
-    await streamChat(
-      { message: "Hi" },
-      {
-        ...h,
-        onReasoningSummary: (text) => order.push(`summary:${text}`),
-        onActivity: (event) => order.push(`activity:${event.status}`),
-        onText: (text) => order.push(`text:${text}`),
-      },
-    );
-    expect(order).toEqual(["summary:Consider", "activity:streaming", "activity:complete", "text:Answer"]);
-  });
 });

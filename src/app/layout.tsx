@@ -14,7 +14,6 @@ import { THEME_COLORS, THEME_STYLE_ID, themeInitScript, themeStyleSheet } from "
 import { fontInitScript } from "@/lib/theme/fonts-init";
 import { jetbrainsMono, montserrat } from "./fonts";
 import "./globals.css";
-import "../components/chat/thinkingRenderer.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

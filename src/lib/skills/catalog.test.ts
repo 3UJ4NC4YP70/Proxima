@@ -5,12 +5,12 @@
 */
 import { describe, expect, it } from "vitest";
 import { SKILL_CATALOG, SKILL_CATEGORIES, buildSkillState, getSelectedSkillSummaries } from "./catalog";
-import { customSkillsSchema, skillSelectionSchema } from "./validation";
+import { skillSelectionSchema } from "./validation";
 
 describe("built-in skill catalog", () => {
   it("has unique Agent Skills-style names and complete user-facing metadata", () => {
-    expect(SKILL_CATEGORIES).toHaveLength(11);
-    expect(SKILL_CATALOG).toHaveLength(13);
+    expect(SKILL_CATEGORIES).toHaveLength(10);
+    expect(SKILL_CATALOG).toHaveLength(10);
     expect(new Set(SKILL_CATALOG.map((skill) => skill.id)).size).toBe(SKILL_CATALOG.length);
 
     for (const skill of SKILL_CATALOG) {
@@ -59,22 +59,6 @@ describe("built-in skill catalog", () => {
   });
 });
 
-describe("premium built-in skills", () => {
-  it("ships the website-designer skill in the Web Design category", () => {
-    const designer = SKILL_CATALOG.find((skill) => skill.id === "website-designer");
-    expect(designer).toMatchObject({ displayName: "Website designer", category: "Web Design" });
-    expect(designer?.description).toContain("Framer Motion");
-    expect(SKILL_CATEGORIES).toContain("Web Design");
-  });
-
-  it("ships useful design and full-stack companions", () => {
-    expect(SKILL_CATALOG.find((skill) => skill.id === "ui-designer")?.category).toBe("Web Design");
-    expect(SKILL_CATALOG.find((skill) => skill.id === "fullstack-builder")?.category).toBe(
-      "Coding Assistant",
-    );
-  });
-});
-
 describe("skill selection validation", () => {
   it("accepts only unique, catalogued skill ids within the Settings selection limit", () => {
     expect(skillSelectionSchema.safeParse(["coding-assistant", "writing-assistant"]).success).toBe(true);
@@ -83,35 +67,6 @@ describe("skill selection validation", () => {
     expect(
       skillSelectionSchema.safeParse(["coding-assistant", "writing-assistant", "mathematics", "productivity"])
         .success,
-    ).toBe(false);
-  });
-
-  it("accepts the new premium skills as selectable ids", () => {
-    expect(skillSelectionSchema.safeParse(["website-designer", "ui-designer", "fullstack-builder"]).success).toBe(
-      true,
-    );
-  });
-});
-
-describe("custom skill request validation", () => {
-  it("accepts bounded user skills within the per-request cap", () => {
-    expect(
-      customSkillsSchema.safeParse([{ name: "Landing pages", instructions: "Always dark hero sections." }])
-        .success,
-    ).toBe(true);
-  });
-
-  it("rejects oversized names, oversized instructions, and too many skills", () => {
-    expect(customSkillsSchema.safeParse([{ name: "x".repeat(81), instructions: "ok" }]).success).toBe(false);
-    expect(customSkillsSchema.safeParse([{ name: "ok", instructions: "x".repeat(6001) }]).success).toBe(false);
-    expect(customSkillsSchema.safeParse([{ name: "", instructions: "ok" }]).success).toBe(false);
-    expect(
-      customSkillsSchema.safeParse([
-        { name: "a", instructions: "1" },
-        { name: "b", instructions: "2" },
-        { name: "c", instructions: "3" },
-        { name: "d", instructions: "4" },
-      ]).success,
     ).toBe(false);
   });
 });

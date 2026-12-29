@@ -20,7 +20,6 @@ export const SKILL_CATEGORIES = [
   "Creative Assistant",
   "Image Understanding",
   "Developer Tools",
-  "Web Design",
 ] as const;
 
 export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
@@ -201,63 +200,6 @@ export const SKILL_CATALOG = [
     permissions: ["Read conversation text and attached text files", "Compose a response"],
     allowedTools: [],
   },
-  {
-    id: "website-designer",
-    name: "website-designer",
-    displayName: "Website designer",
-    category: "Web Design",
-    description:
-      "Design and build premium, production-quality websites — complete multi-file React apps with Tailwind and Framer Motion animation, real designer layout and copy, not a single plain HTML file.",
-    summary: "Designer-grade websites with real structure and motion.",
-    icon: "palette",
-    whatItDoes: [
-      "Builds complete multi-file React + Tailwind websites",
-      "Adds purposeful Framer Motion animation and micro-interactions",
-      "Ships responsive, accessible pages with realistic copy and working interactive states",
-    ],
-    compatibility:
-      "Works best with Coding mode or multi-file build requests; also guides single-file pages when you explicitly ask for one file.",
-    permissions: ["Read conversation text and attached files", "Write website code in replies"],
-    allowedTools: [],
-  },
-  {
-    id: "ui-designer",
-    name: "ui-designer",
-    displayName: "UI designer",
-    category: "Web Design",
-    description:
-      "Create design systems and interface components with colour, typography, and spacing tokens, full state coverage, and accessible responsive layout — designer output you can drop straight into code.",
-    summary: "Tokens, components, and every state — a real design system.",
-    icon: "layout",
-    whatItDoes: [
-      "Defines colour, type, spacing, radius, and shadow tokens first",
-      "Builds components covering default, hover, focus, disabled, loading, empty, and error states",
-      "Specifies responsive breakpoints and dark-mode token variants",
-    ],
-    compatibility:
-      "Produces design tokens and components as code in chat; pair with Website designer for full pages.",
-    permissions: ["Read conversation text and attached files", "Write design code and specifications in replies"],
-    allowedTools: [],
-  },
-  {
-    id: "fullstack-builder",
-    name: "fullstack-builder",
-    displayName: "Full-stack builder",
-    category: "Coding Assistant",
-    description:
-      "Build complete applications end-to-end — frontend, API, database schema, auth approach, and exact run steps — instead of a front-end-only demo shell.",
-    summary: "Whole apps that actually run, not just screens.",
-    icon: "layers",
-    whatItDoes: [
-      "Plans project structure, data model, and API surface up front",
-      "Writes complete runnable files with server-side validation",
-      "Finishes with env vars, seed data, and exact run commands",
-    ],
-    compatibility:
-      "Best with Coding mode multi-file builds; database and server code are generated as project files for you to run.",
-    permissions: ["Read conversation text and attached files", "Write application code in replies"],
-    allowedTools: [],
-  },
 ] as const satisfies readonly SkillCatalogItem[];
 
 export type SkillId = (typeof SKILL_CATALOG)[number]["id"];
@@ -280,10 +222,7 @@ export type SkillCatalogItem = {
     | "productivity"
     | "creative"
     | "image"
-    | "wrench"
-    | "palette"
-    | "layout"
-    | "layers";
+    | "wrench";
   whatItDoes: readonly string[];
   compatibility: string;
   /** App-level scope, not arbitrary shell or network permissions. */

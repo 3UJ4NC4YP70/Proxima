@@ -4,7 +4,6 @@
   ||  Sujan Shrestha.         ||
 */
 import type { Metadata } from "next";
-import { CustomSkillsWorkspace } from "@/components/skills/custom-skills-workspace";
 import { SkillsMarketplace } from "@/components/skills/skills-marketplace";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -23,9 +22,5 @@ export default async function SkillsPage() {
     select: { skillId: true, enabled: true, selected: true },
   });
 
-  return (
-    <SkillsMarketplace initialSkills={buildSkillState(installations)}>
-      <CustomSkillsWorkspace />
-    </SkillsMarketplace>
-  );
+  return <SkillsMarketplace initialSkills={buildSkillState(installations)} />;
 }

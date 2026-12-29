@@ -14,7 +14,7 @@ import {
   Sparkle,
   XCircle,
 } from "@phosphor-icons/react";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ToastProvider, useToast } from "@/components/ui/toast";
@@ -23,21 +23,15 @@ import { cn } from "@/lib/cn";
 import type { SkillCategory, SkillState } from "@/lib/skills/catalog";
 import type { SkillMutation } from "@/lib/skills/validation";
 
-export function SkillsMarketplace({
-  initialSkills,
-  children,
-}: {
-  initialSkills: SkillState[];
-  children?: ReactNode;
-}) {
+export function SkillsMarketplace({ initialSkills }: { initialSkills: SkillState[] }) {
   return (
     <ToastProvider>
-      <SkillsScreen initialSkills={initialSkills}>{children}</SkillsScreen>
+      <SkillsScreen initialSkills={initialSkills} />
     </ToastProvider>
   );
 }
 
-function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]; children?: ReactNode }) {
+function SkillsScreen({ initialSkills }: { initialSkills: SkillState[] }) {
   const notify = useToast();
   const searchId = useId();
   const [skills, setSkills] = useState(initialSkills);
@@ -153,7 +147,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
                 A little more focused.
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-                Create your own skills below, then install and enable built-in skills here. Choose up to three built-ins in Settings; enabled custom skills guide replies automatically.
+                Install and enable skills here, then choose up to three in Settings. Your selections guide every new reply.
               </p>
             </div>
             <div
@@ -169,8 +163,6 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
             </div>
           </div>
         </section>
-
-        {children}
 
         <section aria-label="Browse skills">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -287,20 +279,19 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
             aria-hidden
           />
           <div>
-            <h2 className="text-sm font-extrabold">Built-in skills stay permission-limited</h2>
+            <h2 className="text-sm font-extrabold">Built-in, permission-limited skills</h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">
-              Built-in skills add trusted instructions to replies only after you install and enable them, then
-              select them in Settings. Up to three selected skills apply automatically to every new reply.
-              They do not download or run code, browse the web, or access anything beyond the conversation
-              and attachments described on each skill. Your custom skills stay on this device and are sent
-              only as bounded guidance, with the same no-tools boundary.
+              Skills add trusted instructions to replies only after you install and enable them, then select
+              them in Settings. Up to three selected skills apply automatically to every new reply. They do
+              not download or run code, browse the web, or access anything beyond the conversation and
+              attachments described on each skill.
             </p>
           </div>
         </aside>
 
         <footer className="mt-8 border-t border-line pt-5 text-center text-[11px] text-subtle">
-          Built-in skill instructions stay in PROXIMA&apos;s app-owned catalog. Your custom skills stay on
-          this device. No external skill links or unverified sources are loaded.
+          Skill instructions stay in PROXIMA&apos;s app-owned catalog. No external skill links or unverified
+          sources are loaded.
         </footer>
       </main>
     </div>

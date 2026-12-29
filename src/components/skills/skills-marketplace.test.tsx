@@ -33,17 +33,6 @@ describe("Skills marketplace", () => {
     expect(chatLink.querySelector("span")).toHaveClass("hidden", "min-[480px]:inline");
   });
 
-  it("renders custom workspace content inside the skills page main", () => {
-    render(
-      <SkillsMarketplace initialSkills={buildSkillState([])}>
-        <div>My custom workspace</div>
-      </SkillsMarketplace>,
-    );
-
-    const main = screen.getByRole("main");
-    expect(within(main).getByText("My custom workspace")).toBeInTheDocument();
-  });
-
   it("searches and filters by skill category", async () => {
     renderMarketplace();
     const search = screen.getByRole("searchbox", { name: "Search skills or capabilities" });

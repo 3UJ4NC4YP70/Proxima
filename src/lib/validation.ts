@@ -9,7 +9,7 @@ import { IMAGE_LIMITS, IMAGE_STYLES } from "./image/limits";
 import { LIMITS } from "./limits";
 import { ONBOARDING, TERMS_VERSION, composeDisplayName } from "./onboarding";
 import { CUSTOM_THEME_LIMIT, ThemeError, buildCustomTheme, type ThemeMode } from "./theme/palettes";
-import { customSkillsSchema, skillSelectionSchema } from "./skills/validation";
+import { skillSelectionSchema } from "./skills/validation";
 
 /**
  * Input rules shared by the server (enforced) and the browser (for nice
@@ -113,12 +113,6 @@ export const chatRequestSchema = z.object({
   effort: z.enum(THINKING_EFFORTS).optional(),
   /** Settings-selected skills; the server verifies catalog, ownership, enabled, and selected state. */
   skills: skillSelectionSchema.optional(),
-  /**
-   * The user's own custom skills (Skills workspace, stored on their device).
-   * Signed-in only; length-capped here and applied as guidance, never as
-   * tool/external-access permission.
-   */
-  customSkills: customSkillsSchema.optional(),
   /**
    * Temporary chat: nothing is written to the database and memory is neither
    * read nor written for this message.

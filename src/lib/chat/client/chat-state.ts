@@ -33,12 +33,6 @@ export type UiMessage = ChatMessageDTO & {
   mode?: ChatMode;
   /** The model's private reasoning (only when Settings → Show reasoning is on). */
   reasoning?: string;
-  /** Provider-owned public summary; transient UI state, never persisted. */
-  reasoningSummary?: string;
-  /** Time from sending to the first answer word; session-only Dream metadata. */
-  thoughtMs?: number;
-  /** Whether this reply entered the Dream thinking presentation. */
-  dreamActive?: boolean;
   /** Memories the answer used (only when Memory is on) — shown as a small chip. */
   usedMemory?: { id: string; text: string }[];
   /** Attached file contents kept in memory so "Try again" can resend them. */
@@ -129,8 +123,6 @@ export type ChatAction =
   | { type: "append"; key: string; id: string; text: string }
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
   | { type: "reasoning"; key: string; id: string; text: string }
-  | { type: "reasoning-summary"; key: string; id: string; text: string }
-  | { type: "thought"; key: string; id: string; ms: number }
   | {
       type: "done";
       key: string;
@@ -469,9 +461,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...m,
         phase: action.phase,
         statusMessage: action.message,
-        dreamActive:
-          m.dreamActive ??
-          (action.phase === "thinking" || action.phase === "waking" ? true : undefined),
       }));
 
     case "append":
@@ -494,18 +483,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         reasoning: (m.reasoning ?? "") + action.text,
       }));
 
-    case "reasoning-summary":
-      return updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        reasoningSummary: (m.reasoningSummary ?? "") + action.text,
-        dreamActive: m.status === "streaming" ? true : m.dreamActive,
-      }));
-
-    case "thought":
-      return updateMessage(state, action.key, action.id, (m) =>
-        m.thoughtMs === undefined ? { ...m, thoughtMs: action.ms } : m,
-      );
-
     case "done": {
       const next = updateMessage(state, action.key, action.id, (m) => ({
         ...m,
@@ -520,8 +497,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         filePreview: undefined,
         pendingApproval: undefined,
         latencyMs: action.latencyMs,
-        thoughtMs: m.thoughtMs ?? (m.dreamActive || m.phase ? action.latencyMs : undefined),
-        dreamActive: false,
       }));
       return { ...next, streamingKey: null, sessions: touchSession(next.sessions, action.key, 1) };
     }
@@ -535,9 +510,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         statusMessage: undefined,
         filePreview: undefined,
         pendingApproval: action.approval,
-        dreamActive: false,
-        reasoningSummary: undefined,
-        thoughtMs: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -552,9 +524,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         filePreview: undefined,
         pendingApproval: undefined,
         error: action.error,
-        dreamActive: false,
-        reasoningSummary: undefined,
-        thoughtMs: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -567,9 +536,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         phase: undefined,
         statusMessage: undefined,
         filePreview: undefined,
-        dreamActive: false,
-        reasoningSummary: undefined,
-        thoughtMs: undefined,
       }));
       return { ...next, streamingKey: null };
     }

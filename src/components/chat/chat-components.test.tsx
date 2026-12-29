@@ -112,82 +112,14 @@ describe("<MessageItem />", () => {
     expect(row).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("shows a quiet Dream surface during a cold start without status filler", () => {
-    const { container } = render(
+  it("keeps the waiting label during a cold start and never says Connecting", () => {
+    render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(container.querySelector(".dream-thinking")).not.toBeNull();
-    expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
-
-  it("shows opt-in reasoning only inside Dream, without a duplicate Reasoning block", () => {
-    const { container } = render(
-      <MessageItem
-        message={msg({
-          status: "streaming",
-          complete: false,
-          content: "Answer",
-          reasoning: "First genuine thought\nSecond genuine thought",
-          reasoningSummary: "Public summary",
-        })}
-        onRetry={() => {}}
-        canRetry
-      />,
-    );
-    const dream = container.querySelector(".dream-thinking");
-    expect(dream?.textContent).toContain("First genuine thought");
-    expect(dream?.textContent).toContain("Second genuine thought");
-    expect(dream?.textContent).not.toContain("Public summary");
-    expect(container.querySelector("details.group\\/reasoning")).toBeNull();
-    expect(container.textContent?.match(/First genuine thought/g)).toHaveLength(1);
-  });
-
-  it("keeps the provider summary separate when raw reasoning was not requested", () => {
-    const { container } = render(
-      <MessageItem
-        message={msg({
-          status: "streaming",
-          complete: false,
-          content: "Answer",
-          reasoningSummary: "Public summary",
-        })}
-        onRetry={() => {}}
-        canRetry
-      />,
-    );
-    expect(container.querySelector(".dream-thinking")?.textContent).toContain("Public summary");
-    expect(container.querySelector("details.group\\/reasoning")).toBeNull();
-  });
-
-  it.each(["done", "failed", "stopped"] as const)(
-    "keeps raw-only reasoning available after %s",
-    async (ending) => {
-      const status = ending === "done" ? undefined : ending === "failed" ? "error" : "stopped";
-      const { container } = render(
-        <MessageItem
-          message={msg({
-            status,
-            complete: ending === "done",
-            content: "Answer",
-            reasoning: "Private thought",
-          })}
-          onRetry={() => {}}
-          canRetry
-        />,
-      );
-      expect(container.querySelector(".dream-thinking")).not.toBeNull();
-      expect(container.querySelector("details.group\\/reasoning")).toBeNull();
-      await userEvent.click(screen.getByRole("button", { name: "Reasoning" }));
-      await waitFor(() =>
-        expect(container.querySelector(".dream-thinking__summary")?.textContent).toContain(
-          "Private thought",
-        ),
-      );
-      expect(container.textContent?.match(/Private thought/g)).toHaveLength(1);
-    },
-  );
 
   it("shows an image skeleton instead of Thinking while a picture is being created", () => {
     const { container } = render(
@@ -224,7 +156,7 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the Dream surface quiet during a long wait without filler or step text", async () => {
+  it("never shows a “Still working on a reply…” filler during a long wait", async () => {
     vi.useFakeTimers();
     try {
       const { container } = render(
@@ -233,9 +165,10 @@ describe("<MessageItem />", () => {
       await act(async () => {
         vi.advanceTimersByTime(11_500);
       });
-      expect(container.querySelector(".dream-thinking")).not.toBeNull();
-      expect(container.textContent).not.toMatch(/\d+s/);
-      expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
+      // The elapsed counter proves we crossed the old 10s threshold…
+      expect(container.textContent).toMatch(/\d+s/);
+      expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
+      // …but the filler sentence is gone for good.
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

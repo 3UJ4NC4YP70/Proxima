@@ -43,8 +43,6 @@ export type ChatStreamEvent =
     }
   /** Only sent when the user turned on Settings → Show reasoning. */
   | { event: "reasoning"; data: { text: string } }
-  /** Provider-owned public summary; safe to show without Show reasoning. */
-  | { event: "reasoning-summary"; data: { text: string } }
   | {
       event: "done";
       data: {

@@ -6,6 +6,7 @@
 import "server-only";
 import OpenAI from "openai";
 import { hasUnclosedCodeFence } from "@/lib/chat/client/markdown-blocks";
+import { PublicSummaryAccumulator, readPublicSummary } from "../public-summary";
 import { DEFAULT_THINKING_EFFORT, EFFORT_BUDGETS, modeModelSettings, resolveChatMode } from "../modes";
 import { buildMessages, SYSTEM_PROMPT } from "../prompt";
 import { resolveNvidiaSettings, type NvidiaSettings } from "../settings";
@@ -275,6 +276,7 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     });
     let attemptMessages = baseMessages;
     let partialAnswer = "";
+    const publicSummaryAccumulator = new PublicSummaryAccumulator();
     let continuations = 0;
     let transientRetries = 0;
     const retryWait = options.retryWait ?? waitForRetry;
@@ -370,9 +372,15 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
             throw new AiProviderError("OpenRouter stream failed", "upstream", status);
           }
           absorbToolCalls(raw, toolCalls);
+          const publicSummaries = readPublicSummary(raw);
           const delta = readDelta(raw);
+          if (!delta && publicSummaries.length === 0) continue;
+          if (delta?.finishReason) finishReason = delta.finishReason;
+          for (const summary of publicSummaries) {
+            const text = publicSummaryAccumulator.push(summary);
+            if (text) yield { type: "reasoning-summary", text };
+          }
           if (!delta) continue;
-          if (delta.finishReason) finishReason = delta.finishReason;
           if (delta.reasoning_content) {
             if (buffering) {
               attemptReasoning += delta.reasoning_content;

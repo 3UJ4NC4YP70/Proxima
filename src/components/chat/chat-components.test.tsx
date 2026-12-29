@@ -112,13 +112,55 @@ describe("<MessageItem />", () => {
     expect(row).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("keeps the waiting label during a cold start and never says Connecting", () => {
-    render(
+  it("shows the new inline thinking viewport during a cold start", () => {
+    const { container } = render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
+    expect(container.querySelector(".inline-thinking")).not.toBeNull();
+    expect(container.querySelector(".thinking-orb")).toBeNull();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
+  });
+
+  it("does not put generic status prose inside the thinking viewport", () => {
+    const { container } = render(
+      <MessageItem
+        message={msg({
+          status: "streaming",
+          complete: false,
+          statusMessage: "Planning task steps…",
+        })}
+        onRetry={() => {}}
+        canRetry
+      />,
+    );
+    expect(container.querySelector(".inline-thinking__viewport")).toBeNull();
+    expect(screen.queryByText("Planning task steps…")).not.toBeInTheDocument();
+  });
+
+  it("keeps public thinking text separate from opt-in private reasoning", () => {
+    const { container } = render(
+      <MessageItem
+        message={msg({
+          status: "streaming",
+          complete: false,
+          content: "Answer",
+          reasoningSummary: "Considering the options",
+          reasoning: "Private chain of thought",
+        })}
+        onRetry={() => {}}
+        canRetry
+      />,
+    );
+    expect(container.querySelector(".inline-thinking__viewport")?.textContent).toContain(
+      "Considering the options",
+    );
+    expect(container.querySelector(".inline-thinking")?.textContent).not.toContain(
+      "Private chain of thought",
+    );
+    expect(screen.getByText("Private chain of thought")).toBeInTheDocument();
+    expect(container.querySelector(".dream-thinking")).toBeNull();
   });
 
   it("shows an image skeleton instead of Thinking while a picture is being created", () => {
@@ -138,7 +180,7 @@ describe("<MessageItem />", () => {
     expect(container.querySelector(".skeleton")).not.toBeNull();
     expect(container.querySelector(".image-skeleton")).not.toBeNull();
     expect(container.querySelector(".image-skeleton__bar")).not.toBeNull();
-    expect(screen.queryByText("Thinking", { exact: true })).toBeNull();
+    expect(screen.queryByText("Thinking...", { exact: true })).toBeNull();
     expect(screen.queryByText(/you can stop without leaving/i)).toBeNull();
   });
 
@@ -156,7 +198,7 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("never shows a “Still working on a reply…” filler during a long wait", async () => {
+  it("keeps the new thinking animation quiet during a long wait", async () => {
     vi.useFakeTimers();
     try {
       const { container } = render(
@@ -165,10 +207,9 @@ describe("<MessageItem />", () => {
       await act(async () => {
         vi.advanceTimersByTime(11_500);
       });
-      // The elapsed counter proves we crossed the old 10s threshold…
-      expect(container.textContent).toMatch(/\d+s/);
-      expect(screen.getByText("Thinking", { exact: true })).toBeInTheDocument();
-      // …but the filler sentence is gone for good.
+      expect(container.textContent).not.toMatch(/\d+s/);
+      expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
+      expect(container.querySelector(".inline-thinking")).not.toBeNull();
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

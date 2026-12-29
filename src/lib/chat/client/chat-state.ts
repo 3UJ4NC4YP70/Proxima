@@ -33,6 +33,8 @@ export type UiMessage = ChatMessageDTO & {
   mode?: ChatMode;
   /** The model's private reasoning (only when Settings → Show reasoning is on). */
   reasoning?: string;
+  /** Provider-owned public summary; transient UI state, never persisted. */
+  reasoningSummary?: string;
   /** Memories the answer used (only when Memory is on) — shown as a small chip. */
   usedMemory?: { id: string; text: string }[];
   /** Attached file contents kept in memory so "Try again" can resend them. */
@@ -123,6 +125,7 @@ export type ChatAction =
   | { type: "append"; key: string; id: string; text: string }
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
   | { type: "reasoning"; key: string; id: string; text: string }
+  | { type: "reasoning-summary"; key: string; id: string; text: string }
   | {
       type: "done";
       key: string;
@@ -483,6 +486,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         reasoning: (m.reasoning ?? "") + action.text,
       }));
 
+    case "reasoning-summary":
+      return updateMessage(state, action.key, action.id, (m) => ({
+        ...m,
+        reasoningSummary: (m.reasoningSummary ?? "") + action.text,
+      }));
+
     case "done": {
       const next = updateMessage(state, action.key, action.id, (m) => ({
         ...m,
@@ -497,6 +506,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         filePreview: undefined,
         pendingApproval: undefined,
         latencyMs: action.latencyMs,
+        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null, sessions: touchSession(next.sessions, action.key, 1) };
     }
@@ -510,6 +520,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         statusMessage: undefined,
         filePreview: undefined,
         pendingApproval: action.approval,
+        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -524,6 +535,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         filePreview: undefined,
         pendingApproval: undefined,
         error: action.error,
+        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -536,6 +548,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         phase: undefined,
         statusMessage: undefined,
         filePreview: undefined,
+        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }

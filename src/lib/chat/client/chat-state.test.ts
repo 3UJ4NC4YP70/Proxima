@@ -77,6 +77,27 @@ describe("chatReducer", () => {
     expect(s.sessions[0]).toMatchObject({ id: "c1", messageCount: 2 });
   });
 
+  it("keeps public summaries transient and separate from private reasoning", () => {
+    let s = start();
+    s = chatReducer(s, {
+      type: "sendStart",
+      key: DRAFT,
+      assistant: msg("ai", "assistant", "", { status: "streaming", complete: false }),
+    });
+    s = chatReducer(s, { type: "reasoning-summary", key: DRAFT, id: "ai", text: "Consider" });
+    s = chatReducer(s, { type: "reasoning-summary", key: DRAFT, id: "ai", text: "ing" });
+    expect(s.conversations[DRAFT].messages[0].reasoningSummary).toBe("Considering");
+    expect(s.conversations[DRAFT].messages[0].reasoning).toBeUndefined();
+    s = chatReducer(s, {
+      type: "done",
+      key: DRAFT,
+      id: "ai",
+      newId: "m2",
+      latencyMs: 100,
+    });
+    expect(s.conversations[DRAFT].messages[0].reasoningSummary).toBeUndefined();
+  });
+
   it.each(["failed", "stopped", "done"] as const)("discards an unsaved draft on %s", (ending) => {
     let s = start();
     s = chatReducer(s, {

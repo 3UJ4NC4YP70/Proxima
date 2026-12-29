@@ -129,6 +129,35 @@ describe("NVIDIA provider", () => {
     ]);
   });
 
+  it("forwards explicit public summaries without exposing private reasoning", async () => {
+    const { provider } = setup([
+      chunk(
+        {
+          reasoning_content: "private raw reasoning",
+          reasoning_details: [
+            { type: "reasoning.summary", summary: "Consider", index: 0 },
+            { type: "reasoning.text", text: "private detail", index: 1 },
+          ],
+        },
+        "",
+      ),
+      chunk(
+        { reasoning_details: [{ type: "reasoning.summary", summary: "Considering", index: 0 }] },
+        "",
+      ),
+      chunk({ content: "Done" }),
+    ]);
+    const deltas = await collect(provider.stream!(request));
+    expect(
+      deltas.filter((delta) => delta.type === "reasoning-summary").map((delta) => delta.text).join(""),
+    ).toBe("Considering");
+    expect(deltas.filter((delta) => delta.type === "reasoning").map((delta) => delta.text)).toEqual([
+      "private raw reasoning",
+    ]);
+    expect(deltas.some((delta) => delta.text.includes("private detail"))).toBe(false);
+    expect(deltas.at(-1)).toEqual({ type: "text", text: "Done" });
+  });
+
   it("finishes at the provider finish reason without waiting for the upstream to close", async () => {
     const close = vi.fn(async () => ({ done: true as const, value: undefined }));
     let reads = 0;

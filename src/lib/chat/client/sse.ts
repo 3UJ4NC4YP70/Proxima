@@ -43,6 +43,8 @@ export type ChatStreamEvent =
     }
   /** Only sent when the user turned on Settings → Show reasoning. */
   | { event: "reasoning"; data: { text: string } }
+  /** Provider-owned public summary for the inline thinking viewport. */
+  | { event: "reasoning-summary"; data: { text: string } }
   | {
       event: "done";
       data: {

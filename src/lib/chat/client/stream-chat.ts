@@ -69,6 +69,8 @@ export type StreamHandlers = {
   onAgentApproval?: (data: Data<"agent-approval">) => void;
   /** Private "thinking" text. Only arrives when the user asked for it. */
   onReasoning?: (text: string) => void;
+  /** Provider-owned public summary for the inline thinking viewport. */
+  onReasoningSummary?: (text: string) => void;
   onDone: (data: Data<"done">) => void;
   onError: (error: StreamError) => void;
   /** The user pressed Stop. */
@@ -265,7 +267,13 @@ async function streamChatOnce(
           batcher.flush();
           handlers.onFilePreview?.(event.data);
           break;
+        case "reasoning-summary":
+          // Keep the public summary in wire order with queued answer text.
+          batcher.flush();
+          handlers.onReasoningSummary?.(event.data.text);
+          break;
         case "reasoning":
+          batcher.flush();
           handlers.onReasoning?.(event.data.text);
           break;
         case "done":

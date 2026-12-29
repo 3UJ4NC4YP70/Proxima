@@ -130,6 +130,26 @@ describe("runChatStream — plain streaming path", () => {
     expect(createData.conversationId).toBe("c1");
   });
 
+  it("forwards public summaries without enabling private reasoning", async () => {
+    const provider: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream() {
+        yield { type: "reasoning-summary" as const, text: "Public summary" };
+        yield { type: "reasoning" as const, text: "Private reasoning" };
+        yield { type: "text" as const, text: "Answer" };
+      },
+    };
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx({ provider, showReasoning: false }), sse);
+
+    expect(events.filter(([name]) => name === "reasoning-summary")).toEqual([
+      ["reasoning-summary", { text: "Public summary" }],
+    ]);
+    expect(events.some(([name]) => name === "reasoning")).toBe(false);
+    expect(events.find(([name]) => name === "done")?.[1]).toMatchObject({ text: "Answer" });
+  });
+
   it("passes the code-build token floor only when code-build intent is set", async () => {
     const seen: AiRequest[] = [];
     const capturing: AiProvider = {

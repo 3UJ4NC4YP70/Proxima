@@ -1,0 +1,157 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+
+/* Inline activity only: no card, panel, glow, glass, or floating surface. */
+.thinking-renderer {
+  width: 100%;
+  margin: 0.2rem 0 0.45rem;
+  color: var(--muted);
+  background: transparent;
+  overflow-anchor: none;
+}
+
+.thinking-timeline {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.thinking-entry {
+  min-width: 0;
+}
+
+.thinking-entry__toggle {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.18rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thinking-entry__toggle:hover .thinking-entry__label,
+.thinking-entry__toggle:focus-visible .thinking-entry__label {
+  color: var(--accent-text);
+}
+
+.thinking-entry__toggle:focus-visible {
+  outline: 1px solid var(--accent-soft);
+  outline-offset: 3px;
+}
+
+.thinking-entry__icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--muted);
+}
+
+.thinking-entry__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thinking-entry__chevron {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  margin-left: auto;
+  color: var(--subtle);
+  transition: transform 180ms ease;
+}
+
+.thinking-entry__toggle[aria-expanded="true"] .thinking-entry__chevron {
+  transform: rotate(180deg);
+}
+
+.thinking-entry__details {
+  min-width: 0;
+  overflow: hidden;
+  overflow-anchor: none;
+  background: transparent;
+}
+
+/* The only border is the requested subtle left guide. */
+.thinking-viewport {
+  position: relative;
+  max-height: 320px;
+  margin: 0.2rem 0 0.25rem;
+  padding: 0.35rem 0 0.35rem 0.8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  border-left: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.thinking-entry__text {
+  margin: 0;
+  color: var(--muted);
+  font-family:
+    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0.045em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .thinking-entry__toggle {
+    font-size: 12px;
+  }
+
+  .thinking-viewport {
+    max-height: 280px;
+    padding-left: 0.65rem;
+  }
+
+  .thinking-entry__text {
+    font-size: 11px;
+    line-height: 1.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-entry__chevron {
+    transition: none;
+  }
+
+  .thinking-viewport {
+    scroll-behavior: auto;
+  }
+}

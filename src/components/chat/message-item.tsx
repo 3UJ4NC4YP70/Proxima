@@ -38,6 +38,7 @@ import { api } from "@/lib/chat/client/api";
 import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
 import { DreamThinking } from "./dream-thinking";
+import { ThinkingRenderer } from "./ThinkingRenderer";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
 const Markdown = dynamic(() => import("./markdown"), {
@@ -171,16 +172,29 @@ function AssistantMessage({
   const waiting = streaming && !message.content;
   const reasoning = message.reasoning?.trim() ? message.reasoning : undefined;
   const hasReasoning = Boolean(reasoning);
+  const hasThinkingEvents = Boolean(message.thinkingEvents?.length);
   const showDream = streaming
     ? !message.content ||
       Boolean(message.reasoningSummary) ||
+      hasThinkingEvents ||
       hasReasoning ||
       message.dreamActive === true ||
       message.thoughtMs !== undefined
-    : Boolean(message.reasoningSummary || hasReasoning || message.thoughtMs !== undefined);
-  // Dream is the single presentation for opt-in reasoning. Keep the old
-  // collapsible block only as a fallback when Dream cannot be shown.
-  const dreamReasoningVisible = showDream && !message.imagePending;
+    : Boolean(
+        message.reasoningSummary ||
+          hasThinkingEvents ||
+          hasReasoning ||
+          message.thoughtMs !== undefined,
+      );
+  // Public summaries and real activity use the minimal inline timeline. The
+  // legacy Dream surface is retained for explicitly opt-in raw reasoning;
+  // raw text is never copied into the public timeline.
+  const showThinkingTimeline =
+    !message.imagePending &&
+    !hasReasoning &&
+    (hasThinkingEvents || Boolean(message.reasoningSummary) || showDream);
+  const showLegacyDream = showDream && !message.imagePending && hasReasoning;
+  const dreamReasoningVisible = showLegacyDream;
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
   // Reply actions (read aloud / copy / regenerate / simplify / checklist)
@@ -306,7 +320,16 @@ function AssistantMessage({
           <ImageGeneratingSkeleton width={pendingImage.width} height={pendingImage.height} />
         ) : (
           <>
-            {showDream && (
+            {showThinkingTimeline && (
+              <ThinkingRenderer
+                message={message}
+                streaming={streaming}
+                hasAnswer={Boolean(message.content)}
+                thoughtMs={message.thoughtMs}
+                latencyMs={message.latencyMs}
+              />
+            )}
+            {showLegacyDream && (
               <DreamThinking
                 summary={message.reasoningSummary}
                 // This field exists only when Settings → Show reasoning is on.
@@ -324,7 +347,7 @@ function AssistantMessage({
           <LiveCodeDraftCard path={message.filePreview.path} text={message.filePreview.text} />
         )}
 
-        {streaming && message.content && message.statusMessage && (
+        {streaming && message.content && message.statusMessage && !showThinkingTimeline && (
           message.statusMessage.startsWith("$ ") ? (
             <div className="mt-3">
               <LiveCommandTicker command={message.statusMessage.slice(2)} />

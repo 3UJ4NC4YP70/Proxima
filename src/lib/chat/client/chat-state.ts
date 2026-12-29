@@ -5,6 +5,16 @@
 */
 import type { ChatMode } from "@/lib/ai/modes";
 import type { ChatMessageDTO, MessagesPage, SessionSummary } from "../types";
+import {
+  appendActivityEvent,
+  appendThinkingText,
+  completeActivityEvents,
+  setThinkingDuration,
+  thinkingActivityFromStatus,
+  upsertThinkingEvent,
+  type ThinkingEvent,
+  type ThinkingEventInput,
+} from "./thinkingEvents";
 
 /**
  * All chat data the /app screen shows, and every way it can change.
@@ -35,6 +45,8 @@ export type UiMessage = ChatMessageDTO & {
   reasoning?: string;
   /** Provider-owned public summary; transient UI state, never persisted. */
   reasoningSummary?: string;
+  /** Chronological public reasoning and real activity; transient UI state. */
+  thinkingEvents?: ThinkingEvent[];
   /** Time from sending to the first answer word; session-only Dream metadata. */
   thoughtMs?: number;
   /** Whether this reply entered the Dream thinking presentation. */
@@ -130,6 +142,7 @@ export type ChatAction =
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
   | { type: "reasoning"; key: string; id: string; text: string }
   | { type: "reasoning-summary"; key: string; id: string; text: string }
+  | { type: "thinking-activity"; key: string; id: string; event: ThinkingEventInput }
   | { type: "thought"; key: string; id: string; ms: number }
   | {
       type: "done";
@@ -465,22 +478,35 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     }
 
     case "phase":
-      return updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        phase: action.phase,
-        statusMessage: action.message,
-        dreamActive:
-          m.dreamActive ??
-          (action.phase === "thinking" || action.phase === "waking" ? true : undefined),
-      }));
+      return updateMessage(state, action.key, action.id, (m) => {
+        const activity = thinkingActivityFromStatus(action.message);
+        return {
+          ...m,
+          phase: action.phase,
+          statusMessage: action.message,
+          ...(activity
+            ? { thinkingEvents: appendActivityEvent(m.thinkingEvents ?? [], activity) }
+            : {}),
+          dreamActive:
+            m.dreamActive ??
+            (action.phase === "thinking" || action.phase === "waking" ? true : undefined),
+        };
+      });
 
     case "append":
-      return updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        content: m.content + action.text,
-        phase: "streaming",
-        statusMessage: undefined,
-      }));
+      return updateMessage(state, action.key, action.id, (m) => {
+        const firstAnswer = !m.content && action.text.length > 0;
+        const thinkingEvents = firstAnswer
+          ? completeActivityEvents(m.thinkingEvents ?? [], "complete", m.thoughtMs)
+          : m.thinkingEvents;
+        return {
+          ...m,
+          content: m.content + action.text,
+          phase: "streaming",
+          statusMessage: undefined,
+          ...(thinkingEvents ? { thinkingEvents } : {}),
+        };
+      });
 
     case "filePreview":
       return updateMessage(state, action.key, action.id, (m) => ({
@@ -498,47 +524,71 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return updateMessage(state, action.key, action.id, (m) => ({
         ...m,
         reasoningSummary: (m.reasoningSummary ?? "") + action.text,
+        thinkingEvents: appendThinkingText(m.thinkingEvents ?? [], action.text),
         dreamActive: m.status === "streaming" ? true : m.dreamActive,
+      }));
+
+    case "thinking-activity":
+      return updateMessage(state, action.key, action.id, (m) => ({
+        ...m,
+        thinkingEvents: appendActivityEvent(m.thinkingEvents ?? [], action.event),
       }));
 
     case "thought":
       return updateMessage(state, action.key, action.id, (m) =>
-        m.thoughtMs === undefined ? { ...m, thoughtMs: action.ms } : m,
+        m.thoughtMs === undefined
+          ? { ...m, thoughtMs: action.ms, thinkingEvents: setThinkingDuration(m.thinkingEvents ?? [], action.ms) }
+          : m,
       );
 
     case "done": {
-      const next = updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        usedMemory: action.usedMemory?.length ? action.usedMemory : m.usedMemory,
-        // The server removes trailing filler after streaming; swap in its final text.
-        content: action.text ?? m.content,
-        id: action.newId ?? m.id,
-        complete: true,
-        status: undefined,
-        phase: undefined,
-        statusMessage: undefined,
-        filePreview: undefined,
-        pendingApproval: undefined,
-        latencyMs: action.latencyMs,
-        thoughtMs: m.thoughtMs ?? (m.dreamActive || m.phase ? action.latencyMs : undefined),
-        dreamActive: false,
-      }));
+      const next = updateMessage(state, action.key, action.id, (m) => {
+        const thoughtMs = m.thoughtMs ?? (m.dreamActive || m.phase ? action.latencyMs : undefined);
+        return {
+          ...m,
+          usedMemory: action.usedMemory?.length ? action.usedMemory : m.usedMemory,
+          // The server removes trailing filler after streaming; swap in its final text.
+          content: action.text ?? m.content,
+          id: action.newId ?? m.id,
+          complete: true,
+          status: undefined,
+          phase: undefined,
+          statusMessage: undefined,
+          filePreview: undefined,
+          pendingApproval: undefined,
+          latencyMs: action.latencyMs,
+          thoughtMs,
+          thinkingEvents: completeActivityEvents(m.thinkingEvents ?? [], "complete", thoughtMs),
+          dreamActive: false,
+        };
+      });
       return { ...next, streamingKey: null, sessions: touchSession(next.sessions, action.key, 1) };
     }
 
     case "approvalRequired": {
-      const next = updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        complete: false,
-        status: "stopped",
-        phase: undefined,
-        statusMessage: undefined,
-        filePreview: undefined,
-        pendingApproval: action.approval,
-        dreamActive: false,
-        reasoningSummary: undefined,
-        thoughtMs: undefined,
-      }));
+      const next = updateMessage(state, action.key, action.id, (m) => {
+        const completed = completeActivityEvents(m.thinkingEvents ?? [], "stopped", m.thoughtMs);
+        const thinkingEvents = upsertThinkingEvent(completed, {
+          key: `approval:${action.approval.stepId}`,
+          kind: "tool",
+          label: action.approval.title,
+          text: action.approval.toolName,
+          status: "stopped",
+        });
+        return {
+          ...m,
+          complete: false,
+          status: "stopped",
+          phase: undefined,
+          statusMessage: undefined,
+          filePreview: undefined,
+          pendingApproval: action.approval,
+          dreamActive: false,
+          reasoningSummary: undefined,
+          thoughtMs: undefined,
+          thinkingEvents,
+        };
+      });
       return { ...next, streamingKey: null };
     }
 
@@ -555,6 +605,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         dreamActive: false,
         reasoningSummary: undefined,
         thoughtMs: undefined,
+        thinkingEvents: completeActivityEvents(m.thinkingEvents ?? [], "error", m.thoughtMs),
       }));
       return { ...next, streamingKey: null };
     }
@@ -570,6 +621,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         dreamActive: false,
         reasoningSummary: undefined,
         thoughtMs: undefined,
+        thinkingEvents: completeActivityEvents(m.thinkingEvents ?? [], "stopped", m.thoughtMs),
       }));
       return { ...next, streamingKey: null };
     }

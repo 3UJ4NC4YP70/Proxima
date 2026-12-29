@@ -41,6 +41,18 @@ export type ChatStreamEvent =
       event: "agent-approval";
       data: { conversationId: string | null; stepId: string; title: string; toolName: string; detail?: string };
     }
+  /** Safe, real search/tool activity; never raw tool output or private reasoning. */
+  | {
+      event: "activity";
+      data: {
+        key: string;
+        kind: "search" | "tool";
+        label: string;
+        text?: string;
+        status: "streaming" | "complete" | "error" | "stopped";
+        durationMs?: number;
+      };
+    }
   /** Only sent when the user turned on Settings → Show reasoning. */
   | { event: "reasoning"; data: { text: string } }
   /** Provider-owned public summary; safe to show without Show reasoning. */

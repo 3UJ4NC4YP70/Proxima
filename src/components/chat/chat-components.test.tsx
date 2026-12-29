@@ -116,7 +116,7 @@ describe("<MessageItem />", () => {
     const { container } = render(
       <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
     );
-    expect(container.querySelector(".dream-thinking")).not.toBeNull();
+    expect(container.querySelector(".thinking-renderer")).not.toBeNull();
     expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
@@ -157,7 +157,7 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".dream-thinking")?.textContent).toContain("Public summary");
+    expect(container.querySelector(".thinking-renderer")?.textContent).toContain("Public summary");
     expect(container.querySelector("details.group\\/reasoning")).toBeNull();
   });
 
@@ -233,7 +233,7 @@ describe("<MessageItem />", () => {
       await act(async () => {
         vi.advanceTimersByTime(11_500);
       });
-      expect(container.querySelector(".dream-thinking")).not.toBeNull();
+      expect(container.querySelector(".thinking-renderer")).not.toBeNull();
       expect(container.textContent).not.toMatch(/\d+s/);
       expect(screen.queryByText("Thinking", { exact: true })).not.toBeInTheDocument();
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();

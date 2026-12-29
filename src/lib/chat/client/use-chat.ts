@@ -284,6 +284,8 @@ export function useChat({
           onReasoning: (t) => dispatch({ type: "reasoning", key: currentKey, id: assistantId, text: t }),
           onReasoningSummary: (t) =>
             dispatch({ type: "reasoning-summary", key: currentKey, id: assistantId, text: t }),
+          onActivity: (event) =>
+            dispatch({ type: "thinking-activity", key: currentKey, id: assistantId, event }),
           onDone: (d) => {
             if (!firstWord) {
               firstWord = true;

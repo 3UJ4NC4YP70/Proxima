@@ -224,7 +224,7 @@ function AssistantMessage({
     >
       <div
         aria-hidden
-        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover text-[var(--accent-text)] sm:size-8"
+        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover text-fg sm:size-8"
       >
         <Planet weight="fill" className="size-4" />
       </div>

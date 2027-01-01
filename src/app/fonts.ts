@@ -20,25 +20,6 @@ export const montserrat = localFont({
   fallback: ["ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial", "sans-serif"],
 });
 
-/**
- * The editorial voice. Instrument Serif is a high-contrast display face with a
- * single weight: used only for statements (hero line, section statements, the
- * footer wordmark). It is *not* the UI font — that stays Montserrat — so the
- * product keeps one voice for chrome and a second, more human one for claims.
- */
-export const instrumentSerif = localFont({
-  src: [
-    { path: "./fonts/InstrumentSerif-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/InstrumentSerif-Italic.woff2", weight: "400", style: "italic" },
-  ],
-  variable: "--font-instrument",
-  display: "swap",
-  // Landing-only weight: preloading it everywhere would cost chat routes ~44 KB.
-  preload: false,
-  fallback: ["Iowan Old Style", "Georgia", "Times New Roman", "serif"],
-  adjustFontFallback: "Times New Roman",
-});
-
 export const jetbrainsMono = localFont({
   src: "./fonts/JetBrainsMono-Variable.woff2",
   variable: "--font-jetbrains",

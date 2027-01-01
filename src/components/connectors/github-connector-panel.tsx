@@ -138,7 +138,7 @@ export function GithubConnectorPanel({
             <GithubLogo weight="fill" className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-semibold sm:text-base">
+            <p className="text-sm font-extrabold sm:text-base">
               {status.connected ? "GitHub connected" : "GitHub not connected"}
             </p>
             <p className="text-[13px] text-muted sm:text-sm">

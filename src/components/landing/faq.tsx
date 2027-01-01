@@ -14,7 +14,7 @@ export const FAQS = [
   },
   {
     q: "Do I need an account?",
-    a: "Not to try it — the live demo below works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
+    a: "Not to try it — the live demo above works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
   },
   {
     q: "Are my chats private?",
@@ -30,7 +30,7 @@ export const FAQS = [
   },
   {
     q: `Can ${site.shortName} talk back?`,
-    a: "Yes. Open Voice mode from the speaker button in the chat header, choose a voice, and turn on read-aloud. Natural quality uses a realistic neural voice; Device quality works offline. Each finished answer is spoken, or tap the speaker under any reply. Hands-free also opens the mic for your next question.",
+    a: "Yes. Open Voice mode from the speaker button in the chat header, choose a girl or boy voice, and turn on read-aloud. Natural quality uses a realistic neural voice; Device quality works offline. Each finished answer is spoken, or tap the speaker under any reply. Hands-free also opens the mic for your next question.",
   },
   {
     q: "Why is the first reply sometimes slow?",
@@ -42,11 +42,7 @@ export const FAQS = [
   },
 ];
 
-/**
- * FAQ as a two-column reference: a sticky statement on the left, hairline rows
- * on the right. Native `<details>` keeps it keyboard-accessible and functional
- * with JavaScript switched off; the disclosure marker is our own plus icon.
- */
+/** Accessible accordion using native <details> — works even without JavaScript. */
 export function Faq() {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -59,46 +55,43 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-6 py-24 sm:px-10 sm:py-32">
-      <div className="ruled mx-auto max-w-[1240px] px-0 sm:px-10">
-        <div className="grid grid-cols-12 gap-x-8 gap-y-10">
-          <div className="col-span-12 lg:col-span-4">
-            <div className="lg:sticky lg:top-28">
-              <p className="measure border-t border-line pt-5 text-subtle">
-                04 <span aria-hidden className="px-2 text-line-strong">/</span> FAQ
-              </p>
-              <h2
-                id="faq-title"
-                className="display mt-4 max-w-[16ch] text-[clamp(1.9rem,4.2vw,3rem)] leading-[1.06] text-balance"
-              >
-                The practical questions.
-              </h2>
-              <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.7] text-muted">
-                Answered plainly, including the parts that are not finished yet.
-              </p>
-            </div>
-          </div>
+    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
+        <div data-reveal className="max-w-md">
+          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            FAQ
+          </p>
+          <h2
+            id="faq-title"
+            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+          >
+            Questions, answered.
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+            The practical stuff, in plain language.
+          </p>
+        </div>
 
-          <div className="col-span-12 lg:col-span-8">
-            <div className="border-t border-line">
-              {FAQS.map((f) => (
-                <details key={f.q} name="faq" className="faq group border-b border-line">
-                  <summary className="flex tap cursor-pointer items-start justify-between gap-6 py-5 text-left text-[15px] font-medium tracking-tight transition-colors duration-300 hover:text-fg">
-                    {f.q}
-                    <span
-                      aria-hidden
-                      className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-subtle transition-colors duration-300 group-hover:text-[var(--accent-text)]"
-                    >
-                      <Plus weight="bold" className="faq-icon size-4" />
-                    </span>
-                  </summary>
-                  <p className="faq-body max-w-[62ch] pb-6 text-[14.5px] leading-[1.72] text-pretty text-muted">
-                    {f.a}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </div>
+        <div className="flex flex-col gap-3">
+          {FAQS.map((f, i) => (
+            <details
+              key={f.q}
+              name="faq"
+              data-reveal
+              style={{ "--d": `${Math.min(i, 4) * 60}ms` } as React.CSSProperties}
+              className="faq group rounded-3xl classy-card transition-[border-color] duration-300 open:border-line-strong"
+            >
+              <summary className="flex tap cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-[15px] font-semibold transition-colors duration-300 hover:bg-surface-hover sm:px-6 sm:py-5 sm:text-base">
+                {f.q}
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line transition-colors duration-300 group-hover:bg-surface-hover">
+                  <Plus weight="bold" className="faq-icon size-4" aria-hidden />
+                </span>
+              </summary>
+              <p className="faq-body px-5 pb-5 text-[15px] leading-relaxed text-muted sm:px-6 sm:pb-6">
+                {f.a}
+              </p>
+            </details>
+          ))}
         </div>
       </div>
       <script

@@ -15,14 +15,14 @@ import { cn } from "@/lib/cn";
  */
 
 export function GlassPanel({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("rounded-xl border border-line bg-plate p-5 sm:p-7", className)} {...props} />;
+  return <section className={cn("rounded-3xl glass-panel p-5 sm:p-7", className)} {...props} />;
 }
 
 export function GlassCard({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-line bg-plate p-4 hover:border-line-strong",
+        "rounded-2xl glass-card p-4 hover:border-[var(--glass-border-strong)]",
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ export function GlassCard({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function GlassMenu({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-xl raised p-1.5", className)} {...props} />;
+  return <div className={cn("rounded-2xl glass-dropdown p-1.5", className)} {...props} />;
 }
 
 export function GlassInput({ className, ...props }: ComponentProps<"input">) {
@@ -51,7 +51,7 @@ export function GlassPill({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-line bg-plate px-2 py-0.5 text-[11px] font-medium text-muted",
+        "inline-flex items-center gap-1.5 rounded-full glass-pill px-2.5 py-1 text-[11px] font-bold text-muted",
         className,
       )}
       {...props}

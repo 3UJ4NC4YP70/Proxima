@@ -45,7 +45,7 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
 
   if (!payload) {
     return live ? (
-      <div className="my-2.5 inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-plate px-3.5 py-2 font-mono text-xs text-muted">
+      <div className="my-2.5 inline-flex max-w-full items-center gap-2 rounded-2xl glass-card px-3.5 py-2 font-mono text-xs text-muted">
         <span className="size-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />
         <span>Running command…</span>
       </div>
@@ -69,13 +69,13 @@ function TerminalToolCard({ raw, live }: { raw: string; live: boolean }) {
   return (
     <details
       open={Boolean(payload.expanded)}
-      className="group/term my-2.5 overflow-hidden rounded-lg border border-line bg-plate"
+      className="group/term my-2.5 overflow-hidden rounded-2xl border border-line bg-surface-hover/75 shadow-sm backdrop-blur-md"
     >
       <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3.5 py-2.5 text-xs select-none transition-colors hover:bg-surface-hover [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden
           className={cn(
-            "inline-flex size-5 shrink-0 items-center justify-center rounded-sm font-mono text-[10px] font-semibold",
+            "inline-flex size-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-extrabold",
             ok ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500",
           )}
         >

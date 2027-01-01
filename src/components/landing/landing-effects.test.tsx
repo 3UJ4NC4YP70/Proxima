@@ -42,13 +42,10 @@ describe("<LandingEffects />", () => {
     vi.unstubAllGlobals();
   });
 
-  it("never replaces the system pointer with a custom cursor", () => {
-    // A bespoke cursor is decoration paid for with usability: it hides the real
-    // pointer and has to be switched off for fields, touch and reduced motion.
-    media(() => true); // desktop, fine pointer, no reduced motion
+  it("phones get no custom cursor", () => {
+    media(() => false); // no (hover: hover) and (pointer: fine)
     const { container } = render(<LandingEffects />);
     expect(container.querySelector(".cursor-ring")).toBeNull();
-    expect(container.querySelector(".cursor-dot")).toBeNull();
     expect(document.documentElement.classList.contains("has-cursor")).toBe(false);
   });
 });

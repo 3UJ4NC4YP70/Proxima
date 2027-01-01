@@ -73,7 +73,7 @@ const Composer = dynamic(() => import("./composer").then((module) => module.Comp
       <span className="sr-only">Loading message composer…</span>
       <div
         aria-hidden
-        className="mx-auto h-[4.5rem] max-w-[46rem] animate-pulse rounded-xl border border-line bg-plate motion-reduce:animate-none"
+        className="mx-auto h-20 max-w-2xl animate-pulse rounded-[1.45rem] border border-line bg-surface-solid motion-reduce:animate-none"
       />
     </div>
   ),
@@ -892,7 +892,7 @@ function ChatScreen({
                   </button>
                 </div>
               ) : isEmpty ? (
-                <EmptyState name={shownName} onStart={(text) => void send(text, [], [])} />
+                <EmptyState name={shownName} />
               ) : (
                 <MessageList
                   key={state.activeKey === DRAFT ? DRAFT : activeId}
@@ -1003,11 +1003,11 @@ function ConversationSkeleton() {
   ];
   return (
     <div className="flex-1 overflow-hidden px-4 py-6 sm:px-6" aria-busy="true" aria-label="Loading chat">
-      <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-7">
+      <div className="mx-auto flex max-w-3xl flex-col gap-8">
         {rows.map((row, i) => (
           <div key={i} className="flex flex-col gap-6">
             <div
-              className="skeleton ml-auto h-11 rounded-xl"
+              className="skeleton ml-auto h-11 rounded-3xl"
               style={{ width: `${row.user}%`, animationDelay: `${i * 90}ms` }}
             />
             <div className="flex gap-3">

@@ -3,146 +3,110 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { ArrowRight } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { ArrowDown, ArrowRight } from "@phosphor-icons/react/ssr";
+import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";
-import { ApertureStage } from "./aperture-stage";
+import { HeroParticles } from "./hero-particles";
+import { Magnetic } from "./magnetic";
+import { Parallax } from "./scroll-fx";
 
-/**
- * ─── HERO ───────────────────────────────────────────────────────────────────
- *
- * Composition, not a template:
- *
- *   · an asymmetric 12-column grid — the statement sits on a 7-column measure
- *     against the left margin, the instrument occupies the right of the frame
- *     and is deliberately cropped by the viewport edge;
- *   · the statement is set in the display serif (Instrument Serif) at two
- *     sizes, with the second line in italic — the only place in the product
- *     where the editorial voice speaks at full volume;
- *   · everything else is machinery: mono coordinates, a hairline rail of real
- *     capabilities, and one solid action.
- *
- * No glow blobs, no orbit rings, no gradient headline. The atmosphere comes
- * from the scene behind the type.
- *
- * This is a server component: the hero paints with the HTML response, so the
- * largest contentful paint does not wait for JavaScript. `data-aperture-scroll`
- * is the ScrollTrigger target for the camera dolly; `data-aperture-pulse` is
- * the button that sends a pulse of light through the membrane.
- */
+const LINES = ["Think brighter.", "Build faster."];
+/** Word number each line starts at (so words reveal one after another across lines). */
+const LINE_STARTS = LINES.map((_, i) => LINES.slice(0, i).join(" ").split(" ").filter(Boolean).length);
+
+/** Splits the headline into words that each go blur → sharp, one after another. */
+function RevealWords({ text, start }: { text: string; start: number }) {
+  return text.split(" ").map((word, i) => (
+    <span key={i}>
+      <span className="reveal-word" style={{ "--i": start + i } as React.CSSProperties}>
+        {word}
+      </span>
+      {i < text.split(" ").length - 1 ? " " : null}
+    </span>
+  ));
+}
+
 export function Hero() {
   return (
     <section
-      data-aperture-scroll
       aria-labelledby="hero-title"
-      className="relative isolate min-h-[100svh] overflow-hidden pt-safe"
+      className="relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 pt-28 pb-24 text-center sm:px-8"
     >
-      {/* The instrument. Cropped by the right edge on purpose. */}
-      <ApertureStage className="pointer-events-none absolute inset-y-0 -right-[26%] w-[122%] opacity-90 sm:-right-[18%] sm:w-[104%] lg:right-[-14%] lg:w-[86%] xl:right-[-6%] xl:w-[74%]" />
+      <HeroParticles />
 
-      {/* Reading scrim: keeps the statement legible over the scene in both
-          themes without dimming the scene itself. */}
+      {/* Static glow + orbit rings (drift slowly on scroll on desktop). */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-[linear-gradient(100deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_82%,transparent)_38%,transparent_68%)] sm:bg-[linear-gradient(96deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_70%,transparent)_34%,transparent_62%)]"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[72vmax] -translate-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_62%)] opacity-80"
       />
-
-      <div className="relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-between px-6 pt-28 pb-8 sm:px-10 lg:pt-32">
-        {/* Top rail: coordinates of the star the product is named after. */}
-        <div className="flex items-center justify-between gap-4">
-          <p className="measure text-subtle">α centauri · 4.24 ly</p>
-          <p className="measure text-subtle max-sm:hidden">instrument 01</p>
-        </div>
-
-        <div className="grid grid-cols-12 items-end gap-6 pb-10">
-          <div className="col-span-12 lg:col-span-8 xl:col-span-7">
-            <h1
-              id="hero-title"
-              className="display text-[clamp(2.9rem,7.4vw,5.6rem)] leading-[0.94] text-balance"
-            >
-              <span className="line-mask">
-                <span style={{ "--i": 0 } as React.CSSProperties}>A quiet instrument</span>
-              </span>{" "}
-              <span className="line-mask">
-                <span
-                  className="italic text-[color-mix(in_srgb,var(--fg)_92%,var(--accent))]"
-                  style={{ "--i": 1 } as React.CSSProperties}
-                >
-                  for hard questions.
-                </span>
-              </span>
-            </h1>
-
-            <p
-              className="mt-8 max-w-[46ch] animate-fade-up text-[15px] leading-[1.7] text-pretty text-muted sm:text-base"
-              style={{ animationDelay: "420ms" }}
-            >
-              {site.shortName} answers in plain language and keeps writing while it does — code,
-              files, long questions. Attach the actual file, attach the screenshot, or just ask.
-            </p>
-
-            <div
-              className="mt-10 flex animate-fade-up flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-7"
-              style={{ animationDelay: "560ms" }}
-            >
-              {/*
-                One solid action. It also sends a pulse through the aperture, so
-                the first click answers back — a real interaction, not an effect
-                bolted onto a button.
-              */}
-              <Link
-                href="/app"
-                data-aperture-pulse
-                className="group inline-flex tap items-center gap-3 rounded-md bg-inverse px-5 py-3.5 text-sm font-semibold tracking-tight text-on-inverse transition-[transform,background-color] duration-300 ease-premium hover:-translate-y-0.5 active:translate-y-0"
-              >
-                Open {site.shortName}
-                <ArrowRight
-                  weight="bold"
-                  className="size-4 transition-transform duration-300 ease-premium group-hover:translate-x-1"
-                  aria-hidden
-                />
-              </Link>
-
-              <Link
-                href="#demo"
-                className="group inline-flex items-center gap-2 border-b border-line-strong pb-1 text-sm font-medium text-muted transition-colors duration-300 hover:border-fg hover:text-fg"
-              >
-                Try the live demo
-                <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">
-                  →
-                </span>
-              </Link>
-            </div>
+      <Parallax speed={0.55} className="pointer-events-none absolute inset-0 -z-10">
+        <div aria-hidden className="flex h-full w-full items-center justify-center opacity-90">
+          <div className="absolute top-1/2 left-1/2 size-[min(88vw,740px)] -translate-1/2 rounded-full border border-line" />
+          <div className="orbit-ring absolute top-1/2 left-1/2 size-[min(68vw,540px)] -translate-1/2 rounded-full border border-dashed border-line-strong">
+            <span className="absolute top-0 left-1/2 size-1.5 -translate-1/2 rounded-full bg-fg/80 shadow-glow-strong" />
           </div>
-
-          {/* A small counterweight on the right of the grid keeps the eye moving. */}
-          <div className="col-span-4 hidden justify-self-end lg:block">
-            <p className="measure text-right text-subtle">
-              streams live
-              <br />
-              reads what you attach
-              <br />
-              speaks aloud
-            </p>
+          <div className="orbit-ring orbit-ring--reverse absolute top-1/2 left-1/2 size-[min(46vw,360px)] -translate-1/2 rounded-full border border-line">
+            <span className="absolute bottom-0 left-1/2 size-1 -translate-x-1/2 translate-y-1/2 rounded-full bg-subtle" />
           </div>
         </div>
+      </Parallax>
 
-        {/* Bottom rail: capability facts, hairline-separated. Not chips. */}
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
-          <p className="measure text-subtle">
-            <span className="text-fg">{site.version}</span> · built by {site.developer}
-          </p>
-          <a
-            href="#capabilities"
-            className="group flex items-center gap-3 text-subtle transition-colors duration-300 hover:text-fg"
+      <p className="animate-fade-up font-mono text-[11px] text-subtle">
+        {site.version} · built by {site.developer}
+      </p>
+
+      <h1
+        id="hero-title"
+        className="mt-7 text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
+      >
+        {LINES.map((line, i) => (
+          <span key={line} className={i === 1 ? "block text-glow-strong" : "block"}>
+            <RevealWords text={line} start={LINE_STARTS[i]!} />
+            {i < LINES.length - 1 ? " " : null}
+          </span>
+        ))}
+      </h1>
+
+      <p
+        className="mt-7 max-w-xl animate-fade-up text-base leading-relaxed text-pretty text-muted sm:text-lg"
+        style={{ animationDelay: "450ms" }}
+      >
+        One quiet place for code, files and hard questions — with replies that stream in as
+        they&apos;re written.
+      </p>
+
+      <div
+        className="mt-10 flex w-full max-w-sm animate-fade-up flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row"
+        style={{ animationDelay: "600ms" }}
+      >
+        <Magnetic>
+          <ButtonLink href="/app" size="lg" className="w-full shadow-sm">
+            Start chatting <ArrowRight weight="bold" aria-hidden />
+          </ButtonLink>
+        </Magnetic>
+        <Magnetic>
+          <ButtonLink
+            href="#demo"
+            variant="ghost"
+            size="lg"
+            className="w-full border border-line-strong bg-surface-solid text-fg shadow-xs hover:bg-surface-hover"
           >
-            <span className="measure">scroll</span>
-            <span aria-hidden className="relative h-px w-10 overflow-hidden bg-line">
-              <span className="signal-rule-light" />
-            </span>
-          </a>
-        </div>
+            Try the live demo
+          </ButtonLink>
+        </Magnetic>
       </div>
+
+      <a
+        href="#skills"
+        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-xl p-2 text-subtle transition-colors duration-300 hover:text-fg [@media(min-width:640px)_and_(min-height:880px)]:flex"
+        aria-label="Scroll to skills"
+      >
+        <span className="font-mono text-[10px] font-bold tracking-[0.3em] uppercase">Scroll</span>
+        <span className="relative h-10 w-px overflow-hidden bg-line">
+          <span className="scroll-hint absolute inset-0 bg-fg" />
+        </span>
+        <ArrowDown weight="bold" className="sr-only" aria-hidden />
+      </a>
     </section>
   );
 }

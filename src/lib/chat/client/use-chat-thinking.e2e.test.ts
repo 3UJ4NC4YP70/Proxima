@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamChat } from "./stream-chat";
 import { CognitionOrchestrator } from "@/lib/cognition/CognitionOrchestrator";
+import type { ThinkingSnapshot } from "./chat-state";
 
 const sse = (...events: [string, unknown][]) =>
   new Response(
@@ -33,8 +34,8 @@ describe("use-chat thinking wiring e2e", () => {
     const assistantId = "msg-1";
     orchestrator.start(assistantId);
 
-    const snapshots: { summary: string; status: string }[] = [];
-    orchestrator.subscribe(assistantId, (s) => snapshots.push({ summary: s.summary, status: s.status }));
+    const snapshots: ThinkingSnapshot[] = [];
+    orchestrator.subscribe(assistantId, (s: ThinkingSnapshot) => snapshots.push(s));
 
     await streamChat(
       { message: "Hi" },
@@ -56,7 +57,7 @@ describe("use-chat thinking wiring e2e", () => {
     expect(last.summary).toBe("Consider the options");
     expect(last.status).toBe("complete");
     // The summary must appear in a snapshot before completion.
-    const sawSummary = snapshots.some((s) => s.summary === "Consider the options");
+    const sawSummary = snapshots.some((s: ThinkingSnapshot) => s.summary === "Consider the options");
     expect(sawSummary).toBe(true);
   });
 });

@@ -20,22 +20,22 @@
 
 /* ---------- Theme colours (light = default, dark overrides) ---------- */
 :root {
-  --bg: #f8fafc;
-  --fg: #0f172a;
-  --muted: #475569; /* 7.2:1 on --bg  (body copy) */
-  --subtle: #64748b; /* 4.6:1 on --bg  (small labels, AA) */
-  --line: rgb(15 23 42 / 0.09);
-  --line-strong: rgb(15 23 42 / 0.18);
-  --surface: rgb(255 255 255 / 0.7);
-  --surface-solid: #ffffff;
-  --surface-hover: rgb(15 23 42 / 0.05);
-  --glow: rgb(15 23 42 / 0.08);
-  --inverse-bg: #0f172a;
-  --inverse-fg: #ffffff;
-  --scrollbar: rgb(0 0 0 / 0.15);
-  /* The only hue in the product: the "thinking" light. */
-  --accent: #6d28d9;
-  --accent-soft: rgb(109 40 217 / 0.18);
+  --bg: #faf6ee;
+  --fg: #211b13;
+  --muted: #5a5347; /* ~7:1 on --bg (body copy) */
+  --subtle: #716b5d; /* ~4.8:1 on --bg (small labels, AA) */
+  --line: rgb(33 27 18 / 0.09);
+  --line-strong: rgb(33 27 18 / 0.18);
+  --surface: rgb(255 253 248 / 0.7);
+  --surface-solid: #fffdf8;
+  --surface-hover: rgb(33 27 18 / 0.05);
+  --glow: rgb(33 27 18 / 0.08);
+  --inverse-bg: #211b13;
+  --inverse-fg: #fffdf8;
+  --scrollbar: rgb(33 27 18 / 0.18);
+  /* Warm taupe, kept inside the cream monochrome: the "thinking" light. */
+  --accent: #8a7a5c;
+  --accent-soft: rgb(138 122 92 / 0.18);
   /* Premium glassmorphism material tokens (Light: luminous frosted ceramic glass) */
   --glass-bg: color-mix(in srgb, var(--surface-solid) 54%, transparent);
   --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 68%, transparent);
@@ -50,13 +50,13 @@
     rgb(255 255 255 / 0) 68%
   );
   --glass-shadow:
-    0 10px 34px rgb(15 23 42 / 0.1),
+    0 10px 34px rgb(33 27 18 / 0.1),
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.04);
+    inset 0 -1px 0 rgb(33 27 18 / 0.04);
   --glass-shadow-elevated:
-    0 24px 64px rgb(15 23 42 / 0.18),
+    0 24px 64px rgb(33 27 18 / 0.18),
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.05);
+    inset 0 -1px 0 rgb(33 27 18 / 0.05);
   --glass-blur: 18px;
   --glass-blur-elevated: 24px;
   --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 94%, transparent);
@@ -65,21 +65,21 @@
 }
 
 html.dark {
-  --bg: #0b0d12;
-  --fg: #f8fafc;
-  --muted: rgb(248 250 252 / 0.68); /* ~9:1 on --bg */
-  --subtle: rgb(248 250 252 / 0.5); /* ~5:1 on --bg (AA) */
-  --line: rgb(255 255 255 / 0.07);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --surface: rgb(12 12 12 / 0.5);
-  --surface-solid: #11141b;
-  --surface-hover: rgb(255 255 255 / 0.075);
-  --glow: rgb(255 255 255 / 0.1);
-  --inverse-bg: #ffffff;
-  --inverse-fg: #0b0d12;
-  --scrollbar: rgb(255 255 255 / 0.15);
-  --accent: #a78bfa;
-  --accent-soft: rgb(167 139 250 / 0.22);
+  --bg: #141210;
+  --fg: #f3ede0;
+  --muted: rgb(243 237 224 / 0.68); /* ~9:1 on --bg */
+  --subtle: rgb(243 237 224 / 0.5); /* ~5:1 on --bg (AA) */
+  --line: rgb(243 237 224 / 0.08);
+  --line-strong: rgb(243 237 224 / 0.17);
+  --surface: rgb(20 18 16 / 0.5);
+  --surface-solid: #1c1917;
+  --surface-hover: rgb(243 237 224 / 0.075);
+  --glow: rgb(243 237 224 / 0.1);
+  --inverse-bg: #f3ede0;
+  --inverse-fg: #141210;
+  --scrollbar: rgb(243 237 224 / 0.15);
+  --accent: #b3a284;
+  --accent-soft: rgb(179 162 132 / 0.22);
   /* Premium glassmorphism material tokens (Dark: luminous smoked crystal glass) */
   --glass-bg: color-mix(in srgb, var(--surface-solid) 46%, transparent);
   --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 62%, transparent);
@@ -339,8 +339,8 @@ html.dark .proxima-logo-glow {
   background-color: var(--surface-solid);
   border: 1px solid var(--line);
   box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.04),
-    0 14px 34px -12px rgb(15 23 42 / 0.08);
+    0 1px 2px rgb(33 27 18 / 0.04),
+    0 14px 34px -12px rgb(33 27 18 / 0.08);
   :where(.dark) & {
     box-shadow:
       0 1px 0 rgb(255 255 255 / 0.04) inset,
@@ -516,8 +516,8 @@ html.dark .proxima-logo-glow {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.55),
     inset 0 -1px 0 rgb(255 255 255 / 0.22),
-    0 1px 2px rgb(15 23 42 / 0.08),
-    0 10px 24px -12px rgb(15 23 42 / 0.22);
+    0 1px 2px rgb(33 27 18 / 0.08),
+    0 10px 24px -12px rgb(33 27 18 / 0.22);
   transition:
     box-shadow 200ms var(--ease-premium),
     background-color 200ms var(--ease-premium);
@@ -568,14 +568,14 @@ html.dark .proxima-logo-glow {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.55),
       inset 0 -1px 0 rgb(255 255 255 / 0.22),
-      0 2px 4px rgb(15 23 42 / 0.07),
-      0 18px 36px -12px rgb(15 23 42 / 0.3);
+      0 2px 4px rgb(33 27 18 / 0.07),
+      0 18px 36px -12px rgb(33 27 18 / 0.3);
   }
   &:active {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.55),
       inset 0 -1px 0 rgb(255 255 255 / 0.22),
-      0 1px 1px rgb(15 23 42 / 0.1);
+      0 1px 1px rgb(33 27 18 / 0.1);
   }
 }
 
@@ -1049,7 +1049,7 @@ html.dark {
 :root {
   --reveal-blur: 8px; /* phones: stay well under 12px */
   --reveal-blur-sm: 6px;
-  --spot: rgb(15 23 42 / 0.07);
+  --spot: rgb(33 27 18 / 0.07);
 }
 html.dark {
   --spot: rgb(255 255 255 / 0.09);

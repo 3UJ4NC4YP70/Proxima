@@ -32,8 +32,8 @@ export default async function OpenGraphImage() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        background: "radial-gradient(circle at 50% 45%, #1c1c1c 0%, #050505 62%)",
-        color: "#f8fafc",
+        background: "radial-gradient(circle at 50% 45%, #1f1a14 0%, #0d0b09 62%)",
+        color: "#f3ede0",
         fontFamily: "Montserrat",
         position: "relative",
       }}
@@ -95,7 +95,7 @@ export default async function OpenGraphImage() {
         <div style={{ marginTop: 8 }}>Ask your question.</div>
       </div>
 
-      <div style={{ marginTop: 40, fontSize: 30, fontWeight: 500, color: "rgba(248,250,252,0.68)" }}>
+      <div style={{ marginTop: 40, fontSize: 30, fontWeight: 500, color: "rgba(243,237,224,0.68)" }}>
         Code, files and long questions. Answered plainly.
       </div>
 
@@ -112,7 +112,7 @@ export default async function OpenGraphImage() {
           fontSize: 20,
           fontWeight: 500,
           letterSpacing: 5,
-          color: "rgba(248,250,252,0.7)",
+          color: "rgba(243,237,224,0.7)",
         }}
       >
         <div style={{ width: 12, height: 12, borderRadius: 9999, background: "#10b981", display: "flex" }} />

@@ -46,8 +46,6 @@ export function Skills() {
     <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
       <SectionHeading
         id="skills-title"
-        index="01"
-        eyebrow="Capabilities"
         title="What it can do"
         text="These are the things people actually open Proxima for."
       />

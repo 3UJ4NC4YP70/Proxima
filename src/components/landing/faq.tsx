@@ -54,15 +54,9 @@ export function Faq() {
     <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
         <div data-reveal className="max-w-md">
-          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
-            <span aria-hidden className="mr-3 text-subtle/50">
-              [ 03 ]
-            </span>
-            FAQ
-          </p>
           <h2
             id="faq-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
             Common questions
           </h2>

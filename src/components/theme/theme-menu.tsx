@@ -348,7 +348,7 @@ export function ThemeMenu({ syncAccount = true }: { syncAccount?: boolean }) {
         aria-controls={open ? menuId : undefined}
         title="Change theme"
         className={cn(
-          "relative inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold tracking-[0.14em] uppercase transition-colors duration-200 hover:bg-surface-hover sm:h-11 sm:w-auto sm:px-3",
+          "relative inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold tracking-[0.14em] uppercase transition-colors duration-200 hover:bg-surface-hover sm:h-11 sm:w-auto sm:px-3",
           open || theme.media ? "text-fg" : "text-muted hover:text-fg",
         )}
       >

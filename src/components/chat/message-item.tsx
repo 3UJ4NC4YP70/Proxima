@@ -35,7 +35,7 @@ import { EASE } from "@/lib/motion/tokens";
 import { api } from "@/lib/chat/client/api";
 import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
-import { ThinkingStream } from "./ThinkingStream";
+import { CognitionPanel } from "@/components/cognition/CognitionPanel";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
 const Markdown = dynamic(() => import("./markdown"), {
@@ -316,7 +316,7 @@ function AssistantMessage({
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.22, ease: EASE }}
                 >
-                  <ThinkingStream
+                  <CognitionPanel
                     snapshot={message.thinking}
                     mode={message.mode}
                     hasAnswer={hasAnswer}
@@ -664,7 +664,7 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
                 className="size-7 animate-pulse text-[var(--accent-text)] motion-reduce:animate-none"
               />
             </span>
-            <span className="thinking-dots">
+            <span className="image-skeleton__dots">
               <span />
               <span />
               <span />

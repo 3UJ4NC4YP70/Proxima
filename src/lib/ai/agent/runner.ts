@@ -240,13 +240,3 @@ export async function synthesizeAgentAnswer(
     showReasoning: false,
   });
 }
-
-/** Formats a transparent, scannable Markdown summary of a completed agent step. */
-export function formatAgentStepNote(step: AgentStep, index: number, total: number): string {
-  const header = `> **Step ${index + 1}/${total}:** ${step.title}`;
-  if (step.observation?.ok) {
-    const preview = step.observation.output.replace(/\s+/g, " ").slice(0, 160);
-    return `${header} — \`${step.observation.toolName}\` → \`${preview}\`\n`;
-  }
-  return `${header} — verified\n`;
-}

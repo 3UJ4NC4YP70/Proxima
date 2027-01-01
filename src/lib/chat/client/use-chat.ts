@@ -10,7 +10,7 @@ import { enabledCustomSkillPayload, loadCustomSkills } from "../../skills/custom
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatMode } from "@/lib/ai/modes";
-import { ThinkingEngine } from "@/lib/thinking/ThinkingEngine";
+import { CognitionOrchestrator } from "@/lib/cognition/CognitionOrchestrator";
 import type { GithubRepository } from "@/lib/connectors/types";
 import type { MessagesPage, SessionSummary } from "../types";
 import { api, ClientApiError, type ChatImageResult } from "./api";
@@ -69,7 +69,7 @@ export function useChat({
   const [effort] = useThinkingEffort();
   const [temporary] = useTemporaryChat();
   const abortRef = useRef<AbortController | null>(null);
-  const thinkingEngineRef = useRef<ThinkingEngine | null>(null);
+  const cognitionRef = useRef<CognitionOrchestrator | null>(null);
   const imagePendingRef = useRef(false);
   const stateRef = useRef(state);
   useEffect(() => {
@@ -86,7 +86,7 @@ export function useChat({
   useEffect(
     () => () => {
       abortRef.current?.abort();
-      thinkingEngineRef.current?.dispose();
+      cognitionRef.current?.dispose();
     },
     [],
   );
@@ -211,11 +211,11 @@ export function useChat({
       abortRef.current = controller;
       let currentKey = key;
 
-      thinkingEngineRef.current?.dispose();
-      const thinkingEngine = new ThinkingEngine();
-      thinkingEngineRef.current = thinkingEngine;
-      thinkingEngine.start(assistantId);
-      const unsubscribeThinking = thinkingEngine.subscribe(assistantId, (snapshot: ThinkingSnapshot) => {
+      cognitionRef.current?.dispose();
+      const cognition = new CognitionOrchestrator();
+      cognitionRef.current = cognition;
+      cognition.start(assistantId);
+      const unsubscribeThinking = cognition.subscribe(assistantId, (snapshot: ThinkingSnapshot) => {
         dispatch({ type: "thinking", key: currentKey, id: assistantId, snapshot });
       });
 
@@ -250,7 +250,7 @@ export function useChat({
           {
             signal: controller.signal,
             onThinkingEvent: (event) =>
-              thinkingEngine.handleEvent(event, { sessionId: assistantId }),
+              cognition.handleEvent(event, { sessionId: assistantId }),
             onMeta: (meta) => {
               dispatch({
                 type: "meta",
@@ -294,7 +294,7 @@ export function useChat({
               setLastLatency(d.latencyMs);
             },
             onError: (e) => {
-              thinkingEngine.handleEvent(
+              cognition.handleEvent(
                 { event: "error", data: e },
                 { sessionId: assistantId },
               );
@@ -302,15 +302,15 @@ export function useChat({
               if (e.code === "rate_limited" || e.code === "unauthorized") notify(e.message, "error");
             },
             onAbort: () => {
-              thinkingEngine.cancel(assistantId);
+              cognition.cancel(assistantId);
               dispatch({ type: "stopped", key: currentKey, id: assistantId });
             },
           },
         );
       } finally {
         unsubscribeThinking();
-        thinkingEngine.dispose();
-        if (thinkingEngineRef.current === thinkingEngine) thinkingEngineRef.current = null;
+        cognition.dispose();
+        if (cognitionRef.current === cognition) cognitionRef.current = null;
         if (abortRef.current === controller) abortRef.current = null;
       }
     },

@@ -1,0 +1,24 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * FadeMask.styles — the elegant bottom gradient that gradually fades older
+ * streamed content away. Sticky to the bottom of the feed, pointer-events
+ * disabled, and never clips text harshly.
+ */
+.cognition-fade {
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 1.25rem;
+  margin-top: -1.25rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--cognition-surface, rgba(0, 0, 0, 0.85))
+  );
+  opacity: 0.55;
+}

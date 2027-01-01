@@ -1,0 +1,46 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * ProgressSequence.styles — a thin text timeline, not a list of cards, badges
+ * or bullet markers. Quiet monospace lines that fade in as they arrive.
+ */
+.cognition-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cognition-caption {
+  min-width: 0;
+  color: var(--cognition-text, var(--muted, #8b8b8b));
+  animation: cognition-caption-in 180ms ease-out both;
+}
+
+.cognition-caption__label {
+  display: block;
+  min-width: 0;
+  font-family: var(--cognition-font, var(--font-mono, ui-monospace, monospace));
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cognition-caption[data-status="completed"] {
+  opacity: 0.52;
+}
+
+.cognition-caption[data-status="failed"],
+.cognition-caption[data-status="paused"] {
+  opacity: 0.65;
+}
+
+.cognition-caption[data-status="started"],
+.cognition-caption[data-status="progress"] {
+  opacity: 0.82;
+}

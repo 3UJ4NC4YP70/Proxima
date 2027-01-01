@@ -15,7 +15,6 @@ import {
 import { getAiProvider } from "@/lib/ai";
 import { issueAgentApprovalCapabilities } from "@/lib/ai/agent/approval";
 import {
-  formatAgentStepNote,
   planAgentSteps,
   resolveAgentAction,
   stripAgentPrefix,
@@ -53,11 +52,13 @@ import { isPersistentCloudSandboxConfigured } from "@/lib/cloud/sandbox/config";
 import { workspaceNameForUser } from "@/lib/cloud/sandbox/names";
 import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import type { SseWriter } from "@/lib/api/sse";
-import { thinkingActivityFromStatus } from "@/lib/thinking/ThinkingActivityDetector";
-import { thinkingActivityFromAgentStep } from "@/lib/thinking/ThinkingAgentBridge";
-import { thinkingActivityForFile } from "@/lib/thinking/ThinkingFileBridge";
-import { thinkingActivityForTool } from "@/lib/thinking/ThinkingToolBridge";
-import { sanitizePublicThinkingActivity } from "@/lib/thinking/ThinkingUtils";
+import {
+  thinkingActivityForFile,
+  thinkingActivityForTool,
+  thinkingActivityFromStatus,
+} from "@/lib/cognition/ActivityResolver";
+import { thinkingActivityFromAgentStep } from "@/lib/cognition/AgentConnector";
+import { sanitizePublicCognitionActivity } from "@/lib/cognition/SharedHelpers";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { db } from "@/lib/db";
 import { redactSensitiveText, shellRequiresApproval } from "@/lib/execution/permission";
@@ -193,7 +194,7 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
           data && typeof data === "object" && "activity" in data
             ? (data as { activity?: unknown }).activity
             : data;
-        const activity = sanitizePublicThinkingActivity(candidate);
+        const activity = sanitizePublicCognitionActivity(candidate);
         if (activity) baseSse.send(event, { activity });
         return;
       }
@@ -208,7 +209,7 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
       if (activity) publicStatus.activityId = activity.id;
       baseSse.send(event, publicStatus);
       if (activity) {
-        const safeActivity = sanitizePublicThinkingActivity(activity);
+        const safeActivity = sanitizePublicCognitionActivity(activity);
         if (safeActivity) baseSse.send("thinking-activity", { activity: safeActivity });
       }
     },
@@ -771,14 +772,14 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         }
 
         const updatedStep = nextCheckpoint.steps[stepIndex];
-        let nextRaw = raw;
+        // Step progress is reported to the Thinking Viewport through the
+        // thinking-activity event emitted above. The old per-step note text
+        // ("Step X/Y: … — verified") was internal execution metadata and must
+        // never enter the visible assistant reply, so it is not streamed as a
+        // token and not accumulated into the answer. The final grounded answer
+        // is produced by synthesizeAgentAnswer below.
         if (updatedStep?.status === "completed") {
-          const note = formatAgentStepNote(updatedStep, stepIndex, nextCheckpoint.steps.length);
-          nextRaw = raw + note;
-          await saveIncomplete(nextRaw, nextCheckpoint as unknown as Prisma.InputJsonValue);
-          raw = nextRaw;
-          sentText = raw;
-          sse.send("token", { text: note });
+          await saveIncomplete(raw, nextCheckpoint as unknown as Prisma.InputJsonValue);
         } else {
           await saveIncomplete(raw, nextCheckpoint as unknown as Prisma.InputJsonValue);
         }

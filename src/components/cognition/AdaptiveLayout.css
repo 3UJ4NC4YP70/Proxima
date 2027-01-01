@@ -1,0 +1,42 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * AdaptiveLayout — responsive behaviour for the Thinking viewport. On phones
+ * the feed compacts and the type stays legible; on desktop the layout is
+ * unchanged. Motion and sizing respect reduced-motion and static-fx modes.
+ */
+@media (max-width: 640px) {
+  .cognition-viewport {
+    margin-top: 0.3rem;
+  }
+
+  .cognition-heading {
+    font-size: 12px;
+  }
+
+  .cognition-heading__icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .cognition-feed {
+    max-height: 12rem;
+    margin-left: 0.25rem;
+    padding-left: 1rem;
+  }
+
+  .cognition-feed__text,
+  .cognition-caption__label {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .cognition-feed {
+    max-height: 14rem;
+  }
+}

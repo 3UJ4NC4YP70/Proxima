@@ -1,0 +1,71 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * MotionPresets — the Cognition viewport's animation keyframes. Lightweight,
+ * transform/opacity only, and all suppressed under reduced-motion and the
+ * static-fx mode so the experience never flickers or moves for users who
+ * prefer a still interface.
+ */
+@keyframes cognition-pulse {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+@keyframes cognition-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cognition-text-chunk-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cognition-pulse,
+  .cognition-caption {
+    animation: none;
+    opacity: 0.55;
+    transform: none;
+  }
+
+  .cognition-feed {
+    scroll-behavior: auto;
+  }
+
+  .cognition-feed__chunk {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+html[data-fx="static"] .cognition-feed__chunk {
+  animation: none;
+  opacity: 1;
+}
+
+html[data-fx="static"] .cognition-pulse,
+html[data-fx="static"] .cognition-caption {
+  animation: none;
+  transform: none;
+}

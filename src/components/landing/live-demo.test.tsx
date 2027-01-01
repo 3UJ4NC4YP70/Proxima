@@ -116,7 +116,7 @@ describe("<LiveDemo />", () => {
     await userEvent.type(screen.getByLabelText("Message Proxima (demo)"), "hello{Enter}");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(bodies(fetchMock)[0].mode).toBe("fast");
-    expect(container.querySelector(".thinking-viewport")).toBeNull();
+    expect(container.querySelector(".cognition-viewport")).toBeNull();
 
     await act(async () => respond(okReply("Fast answer")));
     expect(await screen.findByText("Fast answer")).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("<LiveDemo />", () => {
     await userEvent.type(screen.getByLabelText("Message Proxima (demo)"), "hello{Enter}");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(bodies(fetchMock)[0].mode).toBe("thinking");
-    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+    expect(container.querySelector(".cognition-viewport")).not.toBeNull();
 
     await act(async () =>
       respond(

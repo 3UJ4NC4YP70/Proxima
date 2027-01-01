@@ -129,7 +129,10 @@ describe("POST /api/chat — Persistent Autonomous Agent Checkpoints", () => {
     expect(contData.completedSteps).toBe(1);
     expect(contData.totalSteps).toBe(2);
     expect(contData.retry).toBe(false);
-    expect(replyText(events1)).toContain("84");
+    // Internal step progress is reported to the Thinking Viewport via
+    // thinking-activity events, never as visible assistant text.
+    expect(replyText(events1)).not.toContain("Step");
+    expect(events1.some((e) => e.event === "thinking-activity")).toBe(true);
 
     // Verify durable checkpoint is saved in Postgres before turn 2
     const savedMid = await tdb.prisma.message.findFirst({

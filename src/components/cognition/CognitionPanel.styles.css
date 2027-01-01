@@ -1,0 +1,26 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * CognitionPanel.styles — the compact viewport shell. No card, dashboard,
+ * colored background or unrelated visual element: just a transparent
+ * container that holds the header, the feed and the activity indicator.
+ */
+.cognition-viewport {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0.35rem 0 0.45rem;
+  color: var(--cognition-text, var(--muted, #8b8b8b));
+  background: var(--cognition-surface, transparent);
+}
+
+.cognition-viewport--complete {
+  margin: 0.2rem 0 0.3rem;
+}
+
+.cognition-viewport__activity-indicator {
+  display: block;
+}

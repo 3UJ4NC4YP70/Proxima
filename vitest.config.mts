@@ -19,7 +19,11 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx,js,jsx}"],
+    include: [
+      "src/**/*.test.{ts,tsx,js,jsx}",
+      "src/**/*.spec.{js,jsx}",
+      "src/**/*.integration.{js,jsx}",
+    ],
     css: false,
     // Database tests start an in-memory Postgres; give them time.
     testTimeout: 20_000,

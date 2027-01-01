@@ -1,0 +1,42 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * InterfaceTokens — the Cognition viewport's design tokens. It inherits the
+ * active Proxima theme rather than hard-coding colours, so the Thinking
+ * experience follows light/dark and every built-in theme automatically.
+ */
+.cognition-viewport {
+  --cognition-text: var(--muted, #8b8b8b);
+  --cognition-text-strong: var(--fg, #e8e8e8);
+  --cognition-line: var(--line-strong, rgba(128, 128, 128, 0.28));
+  --cognition-dot: var(--fg, #e8e8e8);
+  --cognition-surface: transparent;
+  --cognition-font: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.cognition-viewport__text,
+.cognition-feed__text,
+.cognition-sequence,
+.cognition-caption__label,
+.cognition-completion {
+  color: var(--cognition-text);
+}
+
+.cognition-feed {
+  border-left-color: var(--cognition-line);
+}
+
+.cognition-pulse {
+  background-color: var(--cognition-dot);
+}
+
+.cognition-heading {
+  color: var(--cognition-text-strong);
+}
+
+.cognition-heading__icon {
+  color: var(--muted, #8b8b8b);
+}

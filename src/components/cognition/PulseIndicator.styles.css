@@ -1,0 +1,28 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * PulseIndicator.styles — the small dark circular indicator placed underneath
+ * the viewport, aligned with the left rule. A subtle pulsing animation; the
+ * inactive state is a calm, still dot.
+ */
+.cognition-pulse {
+  display: block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  margin: 0.65rem 0 0 0.1875rem;
+  border-radius: 50%;
+  background-color: var(--cognition-dot, var(--fg, #e8e8e8));
+  opacity: 0.85;
+  animation: cognition-pulse 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cognition-pulse[data-active="false"] {
+  animation: none;
+  opacity: 0.35;
+  transform: none;
+}

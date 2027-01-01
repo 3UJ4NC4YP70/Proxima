@@ -117,8 +117,8 @@ describe("<MessageItem />", () => {
       <MessageItem message={msg({ status: "streaming" })} onRetry={() => {}} canRetry />,
     );
     expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
-    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
-    expect(container.querySelector(".thinking-orb")).toBeNull();
+    expect(container.querySelector(".cognition-viewport")).not.toBeNull();
+    expect(container.querySelector(".cognition-glyph")).not.toBeNull();
     expect(screen.queryByText(/connecting/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
@@ -135,9 +135,9 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".thinking-viewport__scroll")).not.toBeNull();
-    expect(container.querySelector(".thinking-viewport__placeholder")).not.toBeNull();
-    expect(container.querySelectorAll(".thinking-timeline__item")).toHaveLength(0);
+    expect(container.querySelector(".cognition-feed")).not.toBeNull();
+    expect(container.querySelector(".cognition-feed__placeholder")).not.toBeNull();
+    expect(container.querySelectorAll(".cognition-caption")).toHaveLength(0);
   });
 
   it.each(["thinking", "coding", "analyze"] as const)(
@@ -150,7 +150,7 @@ describe("<MessageItem />", () => {
           canRetry
         />,
       );
-      expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+      expect(container.querySelector(".cognition-viewport")).not.toBeNull();
       expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
     },
   );
@@ -163,7 +163,7 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".thinking-viewport")).toBeNull();
+    expect(container.querySelector(".cognition-viewport")).toBeNull();
     expect(screen.queryByText("Thinking...", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Responding...", { exact: true })).not.toBeInTheDocument();
   });
@@ -180,10 +180,10 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".thinking-viewport__scroll")?.textContent).toContain(
+    expect(container.querySelector(".cognition-feed")?.textContent).toContain(
       "Considering the options",
     );
-    expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain(
+    expect(container.querySelector(".cognition-viewport")?.textContent).not.toContain(
       "Private chain of thought",
     );
     expect(screen.queryByText("Private chain of thought")).not.toBeInTheDocument();
@@ -231,7 +231,7 @@ describe("<MessageItem />", () => {
     );
     expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
     expect(container.querySelector('[role="timer"]')).toBeNull();
-    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+    expect(container.querySelector(".cognition-viewport")).not.toBeNull();
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
@@ -252,8 +252,8 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".thinking-timeline__label")?.textContent).toBe("Writing code");
-    expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain("src/app.js");
+    expect(container.querySelector(".cognition-caption__label")?.textContent).toBe("Writing code");
+    expect(container.querySelector(".cognition-viewport")?.textContent).not.toContain("src/app.js");
   });
 
   it("shows an explicitly unsaved draft while the next file is being written", () => {

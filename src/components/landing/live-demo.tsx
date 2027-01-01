@@ -9,9 +9,9 @@ import { ArrowClockwise, ArrowUp, Planet, SpeakerHigh, Stop, WarningCircle } fro
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { ComposerMemeStage, type ActiveComposerMeme } from "@/components/chat/composer-vibes";
-import { ThinkingStream } from "@/components/chat/ThinkingStream";
+import { CognitionPanel } from "@/components/cognition/CognitionPanel";
 import type { ChatMode } from "@/lib/ai/modes";
-import { ThinkingEngine } from "@/lib/thinking/ThinkingEngine";
+import { CognitionOrchestrator } from "@/lib/cognition/CognitionOrchestrator";
 import type { ThinkingSnapshot } from "@/lib/chat/client/chat-state";
 import { useChatMode } from "@/lib/chat/client/use-mode";
 import {
@@ -130,7 +130,7 @@ export function LiveDemo() {
 
   const sessionRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const thinkingEngineRef = useRef<ThinkingEngine | null>(null);
+  const cognitionRef = useRef<CognitionOrchestrator | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const stickRef = useRef(true);
@@ -149,7 +149,7 @@ export function LiveDemo() {
   useEffect(
     () => () => {
       abortRef.current?.abort();
-      thinkingEngineRef.current?.dispose();
+      cognitionRef.current?.dispose();
     },
     [],
   );
@@ -199,12 +199,12 @@ export function LiveDemo() {
 
       const controller = new AbortController();
       abortRef.current = controller;
-      thinkingEngineRef.current?.dispose();
-      const thinkingEngine = new ThinkingEngine();
-      thinkingEngineRef.current = thinkingEngine;
+      cognitionRef.current?.dispose();
+      const cognition = new CognitionOrchestrator();
+      cognitionRef.current = cognition;
       const thinkingSessionId = `demo-${replyId}`;
-      thinkingEngine.start(thinkingSessionId);
-      const unsubscribeThinking = thinkingEngine.subscribe(
+      cognition.start(thinkingSessionId);
+      const unsubscribeThinking = cognition.subscribe(
         thinkingSessionId,
         (snapshot: ThinkingSnapshot) =>
           patch((message) => (message.id === replyId ? { thinking: snapshot } : {})),
@@ -226,7 +226,7 @@ export function LiveDemo() {
           {
             signal: controller.signal,
             onThinkingEvent: (event) =>
-              thinkingEngine.handleEvent(event, { sessionId: thinkingSessionId }),
+              cognition.handleEvent(event, { sessionId: thinkingSessionId }),
             onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
             onText: (chunk) => patch((m) => ({ content: m.content + chunk })),
             onDone: (done) =>
@@ -236,7 +236,7 @@ export function LiveDemo() {
               })),
             onError: (err) => {
               finished = err.message;
-              thinkingEngine.handleEvent(
+              cognition.handleEvent(
                 { event: "error", data: err },
                 { sessionId: thinkingSessionId },
               );
@@ -247,15 +247,15 @@ export function LiveDemo() {
             },
             onAbort: () => {
               finished = "Stopped.";
-              thinkingEngine.cancel(thinkingSessionId);
+              cognition.cancel(thinkingSessionId);
               patch(() => ({ status: "stopped" }));
             },
           },
         );
       } finally {
         unsubscribeThinking();
-        thinkingEngine.dispose();
-        if (thinkingEngineRef.current === thinkingEngine) thinkingEngineRef.current = null;
+        cognition.dispose();
+        if (cognitionRef.current === cognition) cognitionRef.current = null;
         if (abortRef.current === controller) abortRef.current = null;
         setBusy(false);
         setAnnouncement(finished);
@@ -499,7 +499,7 @@ function DemoReply({
       <div className="min-w-0 flex-1">
         <span className="sr-only">{site.shortName} replied: </span>
         {(streaming || thinkingComplete) && m.mode !== "fast" && (
-          <ThinkingStream
+          <CognitionPanel
             streaming={streaming || thinkingComplete}
             mode={m.mode}
             snapshot={m.thinking}

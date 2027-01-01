@@ -1,0 +1,40 @@
+/*
+  || Created and Approved ||
+            BY
+  ||  Sujan Shrestha.         ||
+*/
+/*
+ * ViewportTransitions — short, layout-stable transitions for the Thinking
+ * viewport. Completion never animates height, so the panel does not jump when
+ * it swaps from the active view to the completion caption.
+ */
+.cognition-heading,
+.cognition-feed__text,
+.cognition-caption,
+.cognition-completion {
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+.cognition-completion {
+  margin-top: 0.3rem;
+  font-family: var(--cognition-font, var(--font-mono, ui-monospace, monospace));
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.68;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cognition-heading,
+  .cognition-feed__text,
+  .cognition-caption,
+  .cognition-completion {
+    transition: none;
+  }
+}
+
+html[data-fx="static"] .cognition-heading,
+html[data-fx="static"] .cognition-feed__text,
+html[data-fx="static"] .cognition-caption,
+html[data-fx="static"] .cognition-completion {
+  transition: none;
+}

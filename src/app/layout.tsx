@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from "next";
 import { ProximaSplash } from "@/components/brand/proxima-splash";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { PerfGuards } from "@/components/system/perf-guards";
+import { WarpReveal } from "@/components/landing/warp-reveal";
 import { ThemeBackdrop } from "@/components/theme/theme-backdrop";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { site } from "@/lib/site";
@@ -104,6 +105,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ThemeBackdrop />
           {children}
         </ThemeProvider>
+        {/* Reverse-warp arrival when a Start chatting trip lands here. */}
+        <WarpReveal />
         <PerfGuards />
         <RegisterServiceWorker />
       </body>

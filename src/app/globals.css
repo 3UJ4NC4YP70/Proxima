@@ -1067,6 +1067,7 @@ html.lenis body {
 }
 .hero-line-rise {
   display: block;
+  will-change: transform;
   animation: line-rise 0.95s var(--ease-premium) both;
 }
 @keyframes line-rise {

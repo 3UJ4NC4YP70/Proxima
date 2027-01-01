@@ -27,7 +27,7 @@ describe("<ScrollManifesto />", () => {
     const { container } = render(<ScrollManifesto />);
     // Words live in separate spans; the heading's text is the sentence.
     expect(container.querySelector("h2")?.textContent).toContain(
-      "One quiet place for code, files and hard questions",
+      "Why does this code work on my machine, but not on the server?",
     );
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });

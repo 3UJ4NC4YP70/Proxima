@@ -36,10 +36,6 @@ export const FAQS = [
     q: "Why is the first reply sometimes slow?",
     a: `When nobody has used ${site.shortName} for a while, the first reply can take a bit longer. After that, replies are usually quick.`,
   },
-  {
-    q: `Who built ${site.shortName}?`,
-    a: `${site.shortName} (${site.version}) was designed and built by ${site.developer}.`,
-  },
 ];
 
 /** Accessible accordion using native <details> — works even without JavaScript. */

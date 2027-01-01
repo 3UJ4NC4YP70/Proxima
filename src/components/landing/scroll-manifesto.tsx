@@ -15,7 +15,7 @@ import { useEffect, useRef } from "react";
  * the fallback renders every word at full ink, so nothing is ever hidden.
  */
 const TEXT =
-  "One quiet place for code, files and hard questions — answered plainly, streamed live, saved only to you.";
+  "Why does this code work on my machine, but not on the server?";
 const WORDS = TEXT.split(" ");
 
 export function ScrollManifesto() {
@@ -33,8 +33,11 @@ export function ScrollManifesto() {
 
     // The fill eases toward the scroll position instead of tracking it 1:1,
     // so fast scrolling glides rather than snapping word to word.
-    const loop = () => {
-      shown += (target - shown) * 0.12;
+    let lastTs = 0;
+    const loop = (now: number) => {
+      const step = lastTs === 0 ? 1 : Math.min(50, Math.max(0, now - lastTs)) / 16.7;
+      lastTs = now;
+      shown += (target - shown) * (1 - Math.pow(1 - 0.12, step));
       if (Math.abs(target - shown) < 0.001) shown = target;
       const next = shown.toFixed(3);
       if (el.dataset.p !== next) {

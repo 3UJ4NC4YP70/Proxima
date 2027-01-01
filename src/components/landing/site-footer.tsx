@@ -30,7 +30,8 @@ export function SiteFooter() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            {site.tagline} — code, files and long questions, answered plainly.
+            An AI assistant for code, files and everyday questions. Replies stream in as they are
+            written, and chats are saved to your account.
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-1 sm:grid-cols-3">
@@ -61,7 +62,7 @@ export function SiteFooter() {
         </nav>
       </div>
 
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-line py-6 font-mono text-[11px] font-bold tracking-[0.15em] text-subtle uppercase sm:flex-row">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-line py-6 font-mono text-[11px] font-medium tracking-[0.04em] text-subtle sm:flex-row">
         <p>
           © {new Date().getFullYear()} {site.name} · by {site.developer}
         </p>
@@ -72,7 +73,7 @@ export function SiteFooter() {
           <Link href="/terms" className="inline-flex tap items-center rounded-lg px-2 hover:text-fg">
             Terms
           </Link>
-          <span className="px-2">{site.version}</span>
+          <span className="px-2 text-subtle/70">{site.version}</span>
         </div>
       </div>
 

@@ -59,10 +59,10 @@ describe("identity answers", () => {
     "",
   ])("NOT an identity question: %s", (msg) => expect(kind(msg)).toBeNull());
 
-  it("fills every placeholder with updated 1.0.2VBETA core and saved developers", () => {
+  it("fills every placeholder with updated 1.0.2-beta core and saved developers", () => {
     const answer = getIdentityAnswer("who made you", new Date("2026-11-25T12:30:00Z"))!;
     expect(answer).toContain("Proxima");
-    expect(answer).toContain("1.0.2VBETA");
+    expect(answer).toContain("1.0.2-beta");
     expect(answer).toContain("Sujan Shrestha");
     expect(answer).toContain("Aayusha Shrestha");
     expect(answer).toContain("https://m.facebook.com/");
@@ -80,7 +80,7 @@ describe("describeAge & identitySystemSection", () => {
   it("injects natural live identity instructions for the AI system prompt", () => {
     const section = identitySystemSection(new Date("2026-11-25T10:15:00Z"));
     expect(section).toContain("Name: Proxima");
-    expect(section).toContain("Core version: 1.0.2VBETA");
+    expect(section).toContain("Core version: 1.0.2-beta");
     expect(section).toContain("6 months, 10h 15m");
     expect(section).toContain("Sujan Shrestha");
     expect(section).toContain("Aayusha Shrestha");

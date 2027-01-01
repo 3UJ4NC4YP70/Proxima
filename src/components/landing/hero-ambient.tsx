@@ -59,7 +59,7 @@ export function HeroAmbient() {
     let height = 0;
     let dots: Dot[] = [];
     let raf = 0;
-    let lastPaint = 0;
+    let lastTick = 0;
     let running = true;
     let dark: boolean | null = null;
     let rgb = "15,23,42";
@@ -123,11 +123,11 @@ export function HeroAmbient() {
       }
     };
 
-    const move = () => {
+    const move = (step: number) => {
       if (reduced) return;
       for (const d of dots) {
-        d.x += d.vx;
-        d.y += d.vy;
+        d.x += d.vx * step;
+        d.y += d.vy * step;
         if (d.x < -5) d.x = width + 5;
         else if (d.x > width + 5) d.x = -5;
         if (d.y < -5) d.y = height + 5;
@@ -144,15 +144,18 @@ export function HeroAmbient() {
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       if (!running || document.hidden) return;
+      // Frame-rate independent smoothing: the same ease on 60Hz and 120Hz.
+      const dt = lastTick === 0 ? 16.7 : Math.min(50, Math.max(0, now - lastTick));
+      lastTick = now;
+      const step = dt / 16.7;
       // Light eases toward the pointer (or centre) — lag is the craft.
       const tx = pointer.seen ? pointer.x : width / 2;
       const ty = pointer.seen ? pointer.y : height * 0.38;
-      lightPos.x += (tx - lightPos.x) * 0.08;
-      lightPos.y += (ty - lightPos.y) * 0.08;
+      const k = 1 - Math.pow(1 - 0.08, step);
+      lightPos.x += (tx - lightPos.x) * k;
+      lightPos.y += (ty - lightPos.y) * k;
       paintLight();
-      if (now - lastPaint < 33) return; // dots at 30fps are plenty
-      lastPaint = now;
-      move();
+      move(step);
       draw(now);
     };
 

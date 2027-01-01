@@ -63,7 +63,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
     <section
       id="settings-skills"
       aria-labelledby="settings-skills-heading"
-      className="animate-fade-up scroll-mt-24 rounded-xl border border-line bg-plate p-4 sm:p-7"
+      className="glass-panel animate-fade-up scroll-mt-24 rounded-3xl p-4 sm:p-7"
     >
       <div className="mb-3.5 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
         <span
@@ -73,7 +73,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
           <Sparkle weight="bold" className="size-4 sm:size-5" />
         </span>
         <div>
-          <h2 id="settings-skills-heading" className="text-base font-semibold tracking-tight sm:text-lg">
+          <h2 id="settings-skills-heading" className="text-base font-extrabold tracking-tight sm:text-lg">
             Skills for every reply
           </h2>
           <p className="text-[13px] leading-snug text-muted sm:text-sm">Choose up to three enabled skills to guide your chats.</p>
@@ -83,7 +83,7 @@ export function SkillPreferences({ initialSkills }: { initialSkills: SkillState[
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted sm:mb-4">
         <p>These settings apply automatically to new replies on every device.</p>
         <span
-          className="rounded-md border border-line bg-well px-2 py-0.5 font-medium tabular-nums"
+          className="glass-pill rounded-full px-2.5 py-1 font-bold tabular-nums"
           aria-live="polite"
         >
           {selectedCount}/{MAX_SELECTED_SKILLS} selected

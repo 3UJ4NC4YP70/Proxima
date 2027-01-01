@@ -89,11 +89,11 @@ export function AdminDashboard({ stats, users }: { stats: Stats; users: AdminUse
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface-solid shadow-glow">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-3">
             <Logo />
-            <span className="measure hidden rounded-sm border border-line px-1.5 py-0.5 text-subtle sm:inline">
+            <span className="hidden rounded-lg border border-line px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase sm:inline">
               Administration
             </span>
           </div>
@@ -113,9 +113,8 @@ export function AdminDashboard({ stats, users }: { stats: Stats; users: AdminUse
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
-        <p className="measure text-subtle">operator console</p>
-        <h1 className="display mt-2 text-[clamp(1.9rem,5vw,2.7rem)] leading-none">Administration</h1>
-        <p className="mt-2.5 max-w-[60ch] text-[13.5px] text-muted">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Administration</h1>
+        <p className="mt-1.5 text-sm text-muted">
           Manage accounts and platform totals. Every action here re-verifies your administrator role
           on the server.
         </p>

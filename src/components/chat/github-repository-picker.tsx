@@ -52,7 +52,7 @@ export function GithubRepositoryPicker({
   const selectedIsListed = repositories.some((repository) => repository.fullName === selectedName);
 
   return (
-    <div className="mx-auto flex w-full max-w-[46rem] flex-wrap items-center gap-2 px-4 pb-2 sm:px-6" aria-label="GitHub repository selection">
+    <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 px-4 pb-2 sm:px-6" aria-label="GitHub repository selection">
       <GithubLogo weight="fill" className="size-4 shrink-0 text-subtle" aria-hidden />
       <label htmlFor="github-repository" className="text-xs font-semibold text-subtle">
         Repository

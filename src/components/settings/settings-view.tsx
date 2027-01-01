@@ -92,8 +92,8 @@ function SettingsScreen({
   const [chatCount, setChatCount] = useState(initialChatCount);
 
   return (
-    <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe">
-      <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 border-b border-line px-4 py-3 sm:gap-2 sm:px-6">
+    <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe font-extrabold tracking-tight">
+      <header className="mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 py-3 sm:gap-2 sm:px-6 sm:py-4">
         <Logo />
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <ButtonLink
@@ -118,14 +118,13 @@ function SettingsScreen({
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-16 sm:gap-4 sm:px-6 sm:pb-20">
-        <div className="animate-fade-up pt-6 pb-1 sm:pt-8 sm:pb-2">
-          <p className="measure text-subtle">account · workspace</p>
-          <h1 className="display mt-2 text-[clamp(1.9rem,5vw,2.6rem)] leading-none">Settings</h1>
-          <p className="mt-2 text-[13px] text-muted sm:text-[13.5px]">
+      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-3 pb-16 sm:gap-5 sm:px-6 sm:pb-20">
+        <div className="animate-fade-up pt-3 pb-1 sm:pt-4 sm:pb-2">
+          <h1 className="text-2xl font-black tracking-tight sm:text-4xl">Settings</h1>
+          <p className="mt-1 text-[13px] text-muted sm:text-sm">
             Saved to your account, so they follow you to every device.
           </p>
-          <nav aria-label="Settings sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-1">
+          <nav aria-label="Settings sections" className="mt-4 flex flex-wrap gap-1.5 sm:mt-5 sm:gap-2">
             {[
               { href: "#settings-profile", label: "Profile" },
               { href: "#settings-connectors", label: "Connectors" },
@@ -138,7 +137,7 @@ function SettingsScreen({
               <a
                 key={item.href}
                 href={item.href}
-                className="measure inline-flex items-center border-b border-line px-0 py-1.5 text-subtle transition-colors duration-200 hover:border-fg hover:text-fg"
+                className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface-hover/60 px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg sm:min-h-9 sm:px-3 sm:text-xs"
               >
                 {item.label}
               </a>
@@ -172,19 +171,19 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-xl border border-line bg-plate p-4 sm:p-7">
+    <section aria-labelledby={id} className="animate-fade-up scroll-mt-24 rounded-3xl glass-panel p-4 sm:p-7">
       <div className="mb-3.5 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
         <span
           aria-hidden
-          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border border-line sm:size-9"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line sm:size-9 sm:rounded-xl"
         >
           {icon}
         </span>
         <div>
-          <h2 id={id} className="text-[15px] font-semibold tracking-tight sm:text-base">
+          <h2 id={id} className="text-base font-extrabold tracking-tight sm:text-lg">
             {title}
           </h2>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{description}</p>
+          <p className="text-[13px] leading-snug text-muted sm:text-sm">{description}</p>
         </div>
       </div>
       {children}
@@ -497,7 +496,7 @@ function AccountSection({ profile }: { profile: Profile }) {
         ) : (
           <span
             aria-hidden
-            className="grid size-10 place-items-center rounded-md bg-inverse text-[13px] font-semibold text-on-inverse sm:size-11"
+            className="grid size-10 place-items-center rounded-xl bg-inverse font-black text-on-inverse sm:size-11"
           >
             {(profile.displayName ?? profile.name ?? profile.email ?? "?").charAt(0).toUpperCase()}
           </span>
@@ -645,20 +644,20 @@ function AboutSection() {
       icon={<Info weight="bold" className="size-4 sm:size-5" />}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-line bg-plate p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Name & Core</p>
+        <div className="rounded-2xl glass-pill p-3">
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Name & Core</p>
           <p className="mt-1 text-[13px] font-bold text-fg sm:text-sm">
             {site.shortName} · <span className="font-mono text-xs">{site.version}</span>
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-plate p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Live Age</p>
+        <div className="rounded-2xl glass-pill p-3">
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Live Age</p>
           <p className="mt-1 font-mono text-xs font-bold text-fg" aria-live="off">
             {liveAge ?? "6 months…"}
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-plate p-3">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-subtle uppercase">Developers</p>
+        <div className="rounded-2xl glass-pill p-3">
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-subtle uppercase">Developers</p>
           <p className="mt-1 text-xs font-semibold text-fg">
             {site.developer} <span className="text-muted">&amp; {site.supportDeveloper}</span>
           </p>

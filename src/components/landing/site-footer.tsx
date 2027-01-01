@@ -6,153 +6,88 @@
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";
+import { Magnetic } from "./magnetic";
 import { NAV } from "./site-header";
 
-/**
- * The close. A serif invitation on the left, the site's reference index on the
- * right, then the wordmark set as a plate at the very bottom edge — cropped by
- * the page, the way a title sits on a film poster.
- */
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-line pb-safe">
-      <div className="mx-auto max-w-[1240px] px-6 pt-24 sm:px-10">
-        <div className="grid grid-cols-12 items-start gap-x-8 gap-y-12 pb-20">
-          <div className="col-span-12 lg:col-span-7">
-            <h2 className="display max-w-[18ch] text-[clamp(2.4rem,6vw,4.2rem)] leading-[0.98] text-balance">
-              Ask your first question.
-            </h2>
-            <p className="mt-5 max-w-[44ch] text-[15px] leading-[1.7] text-muted">
-              Sign in with Google and start a conversation in seconds — the demo above still needs
-              nothing at all.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-6">
-              <Link
-                href="/app"
-                data-aperture-pulse
-                className="group inline-flex tap items-center gap-3 rounded-md bg-inverse px-5 py-3.5 text-sm font-semibold tracking-tight text-on-inverse transition-[transform,opacity] duration-300 ease-premium hover:-translate-y-0.5"
-              >
-                Open {site.shortName}
-                <ArrowRight
-                  weight="bold"
-                  className="size-4 transition-transform duration-300 ease-premium group-hover:translate-x-1"
-                  aria-hidden
-                />
-              </Link>
-              <Link
-                href="/login"
-                className="border-b border-line-strong pb-1 text-sm font-medium text-muted transition-colors duration-300 hover:border-fg hover:text-fg"
-              >
-                Sign in
-              </Link>
-            </div>
-          </div>
-
-          <nav aria-label="Footer" className="col-span-12 lg:col-span-5">
-            <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3">
-              <div>
-                <p className="measure mb-3 text-subtle">Sections</p>
-                <ul className="space-y-2.5">
-                  {NAV.map((item) => (
-                    <li key={item.href}>
-                      <a
-                        href={item.href}
-                        className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="measure mb-3 text-subtle">Product</p>
-                <ul className="space-y-2.5">
-                  <li>
-                    <Link
-                      href="/app"
-                      className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Workspace
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/skills"
-                      className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Skills
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/settings"
-                      className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Settings
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <p className="measure mb-3 text-subtle">Elsewhere</p>
-                <ul className="space-y-2.5">
-                  <li>
-                    <a
-                      href={site.links.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Developer
-                      <ArrowUpRight weight="bold" className="size-3" aria-hidden />
-                      <span className="sr-only">(Facebook, opens in a new tab)</span>
-                    </a>
-                  </li>
-                  <li>
-                    <Link
-                      href="/privacy"
-                      className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Privacy
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/terms"
-                      className="text-[13.5px] font-medium text-muted transition-colors duration-300 hover:text-fg"
-                    >
-                      Terms
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </nav>
+    <footer className="relative overflow-hidden border-t border-line px-5 pt-24 pb-safe sm:px-8">
+      {/* Final call to action */}
+      <div data-reveal className="mx-auto max-w-3xl text-center">
+        <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
+          Ask your first question.
+        </h2>
+        <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">
+          Sign in with Google and start your first conversation in seconds.
+        </p>
+        <div className="mt-9 flex justify-center">
+          <Magnetic>
+            <ButtonLink href="/app" size="lg">
+              Start chatting <ArrowRight weight="bold" aria-hidden />
+            </ButtonLink>
+          </Magnetic>
         </div>
+      </div>
 
-        <div className="flex flex-col items-start justify-between gap-3 border-t border-line py-6 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <Logo />
-            <p className="measure text-subtle">{site.version}</p>
-          </div>
-          <p className="measure text-subtle">
-            © {new Date().getFullYear()} · designed &amp; built by {site.developer}
+      <div className="mx-auto mt-24 flex max-w-6xl flex-col gap-8 border-t border-line py-10 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-xs">
+          <Logo />
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            {site.tagline} — code, files and long questions, answered plainly.
           </p>
         </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-1 sm:grid-cols-3">
+          {NAV.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="inline-flex tap items-center text-sm font-semibold text-muted transition-colors duration-300 hover:text-fg"
+            >
+              {item.label}
+            </a>
+          ))}
+          <Link
+            href="/login"
+            className="inline-flex tap items-center text-sm font-semibold text-muted transition-colors duration-300 hover:text-fg"
+          >
+            Sign in
+          </Link>
+          <a
+            href={site.links.facebook}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex tap items-center gap-1 text-sm font-semibold text-muted transition-colors duration-300 hover:text-fg"
+          >
+            Developer <ArrowUpRight weight="bold" className="size-3.5" aria-hidden />
+            <span className="sr-only">(Facebook, opens in a new tab)</span>
+          </a>
+        </nav>
       </div>
 
-      {/*
-        The wordmark plate: display serif, cropped by the bottom edge. Decorative
-        (aria-hidden) so it never competes with the real page title for a screen
-        reader, and drawn as text so it stays crisp at any density.
-      */}
-      <div aria-hidden className="relative -mb-[0.28em] select-none">
-        <p className="display mx-auto max-w-[1240px] px-6 text-center text-[clamp(5rem,20vw,17rem)] leading-[0.78] text-fg opacity-[0.07] sm:px-10">
-          {site.shortName}
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-line py-6 font-mono text-[11px] font-bold tracking-[0.15em] text-subtle uppercase sm:flex-row">
+        <p>
+          © {new Date().getFullYear()} {site.name} · by {site.developer}
         </p>
+        <div className="flex items-center gap-1">
+          <Link href="/privacy" className="inline-flex tap items-center rounded-lg px-2 hover:text-fg">
+            Privacy
+          </Link>
+          <Link href="/terms" className="inline-flex tap items-center rounded-lg px-2 hover:text-fg">
+            Terms
+          </Link>
+          <span className="px-2">{site.version}</span>
+        </div>
       </div>
+
+      {/* Giant faded wordmark */}
+      {/* Drawn with CSS (::before) so it's pure decoration, not text that needs contrast. */}
+      <div
+        aria-hidden
+        data-text={site.name}
+        className="pointer-events-none -mb-[0.2em] text-center text-[22vw] leading-none font-black tracking-tighter text-fg opacity-[0.04] select-none before:content-[attr(data-text)]"
+      />
     </footer>
   );
 }

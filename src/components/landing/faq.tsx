@@ -14,7 +14,7 @@ export const FAQS = [
   },
   {
     q: "Do I need an account?",
-    a: "Not to try it — the live demo above works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
+    a: "Yes, to chat — and signing in takes one tap with Google, no new password to remember. Your chats are then saved to your account on every device, and you can attach files and use voice input.",
   },
   {
     q: "Are my chats private?",

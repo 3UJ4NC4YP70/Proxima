@@ -83,11 +83,6 @@ export default function PrivacyPage() {
         memory. We do not store passwords, API keys, card or ID numbers, exact addresses, health diagnoses, or
         details about other people unless you explicitly ask PROXIMA to remember that detail.
       </p>
-      <h3>The demo on the home page</h3>
-      <p>
-        If you try the live demo without signing in, your messages are sent to the AI engine to get a reply
-        but are <strong>not saved</strong> in our database.
-      </p>
       <h3>Spoken replies</h3>
       <p>
         If you choose <strong>Natural</strong> voice, the answer text is sent from your browser to our server

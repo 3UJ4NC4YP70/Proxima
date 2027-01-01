@@ -3,12 +3,11 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { ArrowDown, ArrowRight } from "@phosphor-icons/react/ssr";
-import { ButtonLink } from "@/components/ui/button";
+import { ArrowDown } from "@phosphor-icons/react/ssr";
 import { site } from "@/lib/site";
 import { HeroParticles } from "./hero-particles";
-import { Magnetic } from "./magnetic";
 import { Parallax } from "./scroll-fx";
+import { StartChattingButton } from "./start-chatting-button";
 
 const LINES = ["Think brighter.", "Build faster."];
 /** Word number each line starts at (so words reveal one after another across lines). */
@@ -76,24 +75,13 @@ export function Hero() {
       </p>
 
       <div
-        className="mt-10 flex w-full max-w-sm animate-fade-up flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row"
+        className="mt-10 flex w-full max-w-sm animate-fade-up flex-col items-center gap-3.5 sm:w-auto sm:max-w-none"
         style={{ animationDelay: "600ms" }}
       >
-        <Magnetic>
-          <ButtonLink href="/app" size="lg" className="w-full shadow-sm">
-            Start chatting <ArrowRight weight="bold" aria-hidden />
-          </ButtonLink>
-        </Magnetic>
-        <Magnetic>
-          <ButtonLink
-            href="#demo"
-            variant="ghost"
-            size="lg"
-            className="w-full border border-line-strong bg-surface-solid text-fg shadow-xs hover:bg-surface-hover"
-          >
-            Try the live demo
-          </ButtonLink>
-        </Magnetic>
+        <StartChattingButton className="w-full sm:w-auto sm:min-w-56" />
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
+          Sign in with Google · Free to start
+        </p>
       </div>
 
       <a

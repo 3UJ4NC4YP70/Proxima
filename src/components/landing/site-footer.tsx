@@ -3,13 +3,12 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/ssr";
+import { ArrowUpRight } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { ButtonLink } from "@/components/ui/button";
 import { site } from "@/lib/site";
-import { Magnetic } from "./magnetic";
 import { NAV } from "./site-header";
+import { StartChattingButton } from "./start-chatting-button";
 
 export function SiteFooter() {
   return (
@@ -23,11 +22,7 @@ export function SiteFooter() {
           Sign in with Google and start your first conversation in seconds.
         </p>
         <div className="mt-9 flex justify-center">
-          <Magnetic>
-            <ButtonLink href="/app" size="lg">
-              Start chatting <ArrowRight weight="bold" aria-hidden />
-            </ButtonLink>
-          </Magnetic>
+          <StartChattingButton className="min-w-56" />
         </div>
       </div>
 

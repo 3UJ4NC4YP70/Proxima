@@ -35,9 +35,8 @@ export default function TermsPage() {
     >
       <h2>1. Agreeing to these terms</h2>
       <p>
-        By using {site.name} (“Proxima”, “we”), including the demo on the home page, you agree to these terms
-        and to our <Link href="/privacy">Privacy Policy</Link>. If you don&apos;t agree, please don&apos;t use
-        Proxima.
+        By using {site.name} (“Proxima”, “we”), you agree to these terms and to our{" "}
+        <Link href="/privacy">Privacy Policy</Link>. If you don&apos;t agree, please don&apos;t use Proxima.
       </p>
 
       <h2>2. Your account</h2>

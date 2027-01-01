@@ -5,11 +5,9 @@
 */
 import type { Metadata } from "next";
 import { Faq } from "@/components/landing/faq";
-import { DeferredLiveDemo } from "@/components/landing/deferred-live-demo";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
-import { SectionHeading } from "@/components/landing/magnetic";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteFooter } from "@/components/landing/site-footer";
@@ -35,8 +33,7 @@ const jsonLd = {
 /**
  * The PROXIMA landing page.
  * Static (built once, served instantly). Only the theme button and the motion
- * effects ship JavaScript up front; the live demo's chunk loads when you
- * approach it.
+ * effects ship JavaScript up front.
  */
 export default function Home() {
   return (
@@ -52,24 +49,6 @@ export default function Home() {
           <Hero />
           <Skills />
           <HowItWorks />
-          {/* One centred block: no carousel, no sideways slider — the demo sits
-              in the middle of the viewport when you reach it. */}
-          <section
-            id="demo"
-            aria-labelledby="demo-title"
-            className="flex min-h-[100svh] flex-col justify-center px-4 py-24 sm:px-8 sm:py-32"
-          >
-            <SectionHeading
-              id="demo-title"
-              eyebrow="Live demo"
-              title="Try it right now."
-              text="A real conversation with the live engine — no account needed, nothing saved."
-            />
-            <div data-reveal className="mt-12">
-              {/* The demo's code and JavaScript wait until it is near the screen. */}
-              <DeferredLiveDemo />
-            </div>
-          </section>
           <Faq />
         </main>
         <SiteFooter />

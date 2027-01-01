@@ -448,6 +448,40 @@ html.dark .proxima-logo-glow {
   -webkit-backdrop-filter: blur(12px) saturate(165%);
 }
 
+/*
+ * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
+ * 2px bottom edge give it depth without any glow or gradient. Hover lifts it
+ * 1px on a short, soft shadow; pressing sinks it and flattens the bottom edge.
+ */
+@utility cta-primary {
+  background-color: var(--inverse-bg);
+  color: var(--inverse-fg);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -2px 0 rgb(0 0 0 / 0.22),
+    0 1px 2px rgb(15 23 42 / 0.16);
+  transition:
+    transform 200ms var(--ease-premium),
+    box-shadow 200ms var(--ease-premium),
+    background-color 200ms var(--ease-premium);
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -2px 0 rgb(0 0 0 / 0.22),
+      0 2px 4px rgb(15 23 42 / 0.12),
+      0 12px 24px -12px rgb(15 23 42 / 0.35);
+  }
+  &:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -1px 0 rgb(0 0 0 / 0.22),
+      0 1px 1px rgb(15 23 42 / 0.16);
+  }
+}
+
 @utility text-glow {
   text-shadow: 0 0 20px rgb(0 0 0 / 0.1);
   :where(.dark) & {

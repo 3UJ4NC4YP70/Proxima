@@ -131,7 +131,7 @@ export function ModeMenu({
             const step = event.key === "ArrowDown" ? 1 : -1;
             items[(index + step + items.length) % items.length]?.focus();
           }}
-          className="raised absolute bottom-full left-0 z-40 mb-2 max-h-[min(72dvh,28rem)] w-[min(20rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-xl p-1.5"
+          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 max-h-[min(72dvh,28rem)] w-[min(20rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-2xl p-1.5"
         >
           <p className="px-3 pt-2 pb-1 text-[11px] font-semibold text-subtle">
             Answer mode
@@ -166,7 +166,7 @@ export function ModeMenu({
                   <ItemIcon weight={active ? "fill" : "bold"} className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+                  <span className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
                     {config.label}
                     {active && (
                       <Check weight="bold" className="size-3.5 text-[var(--accent-text)]" aria-hidden />

@@ -257,7 +257,16 @@ export const ChatHeader = memo(function ChatHeader({
 
   return (
     <div className="shrink-0 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 sm:px-4">
-      <header className="relative z-20 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-bg px-2 sm:gap-1.5 sm:px-4">
+      <header className="relative z-20 mx-auto flex max-w-5xl items-center gap-1.5 rounded-[1.5rem] px-2.5 py-1.5 sm:gap-2.5 sm:px-3.5">
+        {/*
+         * Separate sibling backdrop layer so <header> itself does NOT become a CSS Backdrop Root;
+         * this allows the floating Controls / Sound / Themes card below to apply real backdrop-filter
+         * blur over the scrolling chat messages behind it.
+         */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[1.5rem] glass-header"
+        />
 
         <button
           type="button"
@@ -265,7 +274,7 @@ export const ChatHeader = memo(function ChatHeader({
           aria-label="Open chat sessions"
           aria-controls="sidebar"
           aria-expanded={isDesktop ? undefined : sidebarOpen}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:hidden"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:size-10 lg:hidden"
         >
           <List weight="bold" className="size-5" aria-hidden />
         </button>
@@ -276,7 +285,7 @@ export const ChatHeader = memo(function ChatHeader({
             onClick={onToggleDesktopSidebar}
             aria-label="Expand sidebar"
             title="Expand sidebar"
-            className="hidden size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:inline-flex"
+            className="hidden size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:inline-flex"
           >
             <svg
               viewBox="0 0 24 24"
@@ -295,15 +304,16 @@ export const ChatHeader = memo(function ChatHeader({
         )}
 
         <div className="min-w-0 flex-1 px-1">
-          <h1 className="flex min-w-0 items-center gap-2.5">
-            <Planet weight="fill" className="size-[15px] shrink-0 text-[var(--accent)]" aria-hidden />
-            <span className="measure hidden shrink-0 text-subtle sm:inline">
-              {site.shortName}
+          <h1 className="flex items-center gap-2 text-base font-black tracking-tight sm:text-lg">
+            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full glass-pill">
+              <Planet weight="fill" className="size-4 text-fg proxima-logo-glow" aria-hidden />
             </span>
-            <span aria-hidden className="hidden h-3 w-px shrink-0 bg-line-strong sm:inline-block" />
-            <span className="truncate text-[13.5px] font-medium tracking-tight text-fg">
-              {title ?? "New chat"}
-            </span>
+            <span className="proxima-text-glow">{site.shortName}</span>
+            {title && (
+              <span className="hidden min-w-0 truncate text-sm font-semibold text-muted md:inline">
+                · {title}
+              </span>
+            )}
           </h1>
         </div>
 
@@ -312,7 +322,7 @@ export const ChatHeader = memo(function ChatHeader({
             type="button"
             onClick={onNewChat}
             aria-label="New chat"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:hidden"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:size-10 lg:hidden"
           >
             <NotePencil weight="bold" className="size-4.5" aria-hidden />
           </button>
@@ -322,7 +332,7 @@ export const ChatHeader = memo(function ChatHeader({
             onClick={() => setGithubOpen(true)}
             aria-label="GitHub connector"
             title="Connect GitHub repositories"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:size-10"
           >
             <GithubLogo weight="fill" className="size-4.5" aria-hidden />
           </button>
@@ -348,8 +358,8 @@ export const ChatHeader = memo(function ChatHeader({
               aria-expanded={controlsOpen}
               aria-controls={controlsMenuId}
               className={cn(
-                "relative inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors duration-200 hover:bg-surface-hover hover:text-fg",
-                controlsOpen ? "border-line-strong bg-surface-hover text-fg" : "border-line text-muted",
+                "relative inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-semibold transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover hover:text-fg sm:h-10 sm:px-3.5",
+                controlsOpen ? "border-[var(--glass-border-strong)] text-fg" : "text-muted",
               )}
             >
               <SlidersHorizontal weight="bold" className="size-4 shrink-0" aria-hidden />
@@ -384,7 +394,7 @@ export const ChatHeader = memo(function ChatHeader({
                   exit={{ opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }}
                   transition={{ duration: 0.28, ease: MORPH_EASE }}
                   className={cn(
-                    "absolute top-full right-0 z-30 mt-2 overflow-hidden rounded-xl raised p-3 will-change-[width,transform,opacity] transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "absolute top-full right-0 z-30 mt-2.5 overflow-hidden rounded-3xl glass-dropdown p-3 will-change-[width,transform,opacity] transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
                     panelWidthClass,
                   )}
                 >
@@ -408,11 +418,11 @@ export const ChatHeader = memo(function ChatHeader({
                         >
                             {/* Voice & Audio quick bar + Sound morph row */}
                             <div>
-                              <p className="measure mb-1.5 px-1 text-subtle">
+                              <p className="mb-1.5 px-1 text-[11px] font-semibold text-subtle">
                                 Voice and sound
                               </p>
                               <div className="space-y-1.5">
-                                <div className="flex items-center justify-between gap-1.5 rounded-lg border border-line bg-well p-1.5">
+                                <div className="flex items-center justify-between gap-1.5 rounded-2xl glass-pill p-1.5">
                                   <div className="flex items-center gap-1">
                                     {voiceInput}
                                     {!voiceMenuProps && voiceMenu}
@@ -425,7 +435,7 @@ export const ChatHeader = memo(function ChatHeader({
                                     type="button"
                                     onClick={() => navigateView("sound")}
                                     aria-label="Open sound and voice menu"
-                                    className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition-colors duration-200 hover:border-line-strong hover:bg-surface-hover"
+                                    className="flex w-full items-center justify-between gap-2.5 rounded-2xl glass-pill px-3 py-2.5 text-left transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
                                   >
                                     <span className="flex min-w-0 items-center gap-2.5">
                                       <span
@@ -474,7 +484,7 @@ export const ChatHeader = memo(function ChatHeader({
 
                             {/* Appearance & Workspace tools */}
                             <div>
-                              <p className="measure mb-1.5 px-1 text-subtle">
+                              <p className="mb-1.5 px-1 text-[11px] font-semibold text-subtle">
                                 Workspace
                               </p>
                               <div className="space-y-1.5">
@@ -482,7 +492,7 @@ export const ChatHeader = memo(function ChatHeader({
                                   type="button"
                                   onClick={() => navigateView("themes")}
                                   aria-label="Open theme menu"
-                                  className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition-colors duration-200 hover:border-line-strong hover:bg-surface-hover"
+                                  className="flex w-full items-center justify-between gap-2.5 rounded-2xl glass-pill px-3 py-2.5 text-left transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
                                 >
                                   <span className="flex min-w-0 items-center gap-2.5">
                                     <span className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface-hover text-fg">
@@ -513,7 +523,7 @@ export const ChatHeader = memo(function ChatHeader({
                                   type="button"
                                   onClick={() => navigateView("vibes")}
                                   aria-label="Open memes and aesthetic vibes menu"
-                                  className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition-colors duration-200 hover:border-line-strong hover:bg-surface-hover"
+                                  className="flex w-full items-center justify-between gap-2.5 rounded-2xl glass-pill px-3 py-2.5 text-left transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
                                 >
                                   <span className="flex min-w-0 items-center gap-2.5">
                                     <span
@@ -556,7 +566,7 @@ export const ChatHeader = memo(function ChatHeader({
                                       }}
                                       aria-label="Open command palette"
                                       title="Quick search"
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-well px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl glass-pill px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                                     >
                                       <MagnifyingGlass weight="bold" className="size-4" aria-hidden />
                                       <span>Search</span>
@@ -569,7 +579,7 @@ export const ChatHeader = memo(function ChatHeader({
                                     type="button"
                                     onClick={() => navigateView("export")}
                                     aria-label="Open export menu"
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-well px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl glass-pill px-3 text-xs font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                                   >
                                     <DownloadSimple weight="bold" className="size-4" aria-hidden />
                                     <span>Export</span>
@@ -596,7 +606,7 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-well px-2 text-[11px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
@@ -635,7 +645,7 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-well px-2 text-[11px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
@@ -671,7 +681,7 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-well px-2 text-[11px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>
@@ -703,7 +713,7 @@ export const ChatHeader = memo(function ChatHeader({
                                 type="button"
                                 onClick={() => navigateView("main")}
                                 aria-label="Back to controls"
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-well px-2 text-[11px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                                className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
                               >
                                 <CaretLeft weight="bold" className="size-3.5" aria-hidden />
                                 <span>Back</span>

@@ -110,7 +110,7 @@ export function ThemeMenuContent({
           )}
         </button>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-muted uppercase">
+          <div className="flex items-center justify-between text-[10px] font-extrabold tracking-wider text-muted uppercase">
             <span>Theme Sound</span>
             <span className="font-mono text-subtle">
               {!audio.enabled
@@ -135,7 +135,7 @@ export function ThemeMenuContent({
       </div>
 
       <div className="flex items-center justify-between px-1 pt-0.5 pb-2">
-        <p className="text-[10px] font-semibold tracking-[0.2em] text-subtle uppercase">
+        <p className="text-[10px] font-extrabold tracking-[0.2em] text-subtle uppercase">
           Live &amp; Aesthetic Themes
         </p>
         <span className="rounded-full border border-line bg-surface-hover px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-muted uppercase">
@@ -180,7 +180,7 @@ export function ThemeMenuContent({
                       "linear-gradient(180deg, rgb(0 0 0 / 0.08) 0%, rgb(0 0 0 / 0.72) 100%)",
                   }}
                 />
-                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-white uppercase">
+                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-white uppercase">
                   {isVideo ? "▶ Live" : "✦ Photo"}
                 </span>
                 {active && (
@@ -204,7 +204,7 @@ export function ThemeMenuContent({
                   </span>
                 )}
                 <span className="absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1">
-                  <span className="truncate text-xs font-semibold text-white drop-shadow">
+                  <span className="truncate text-xs font-extrabold text-white drop-shadow">
                     {palette.name}
                   </span>
                   <span
@@ -219,7 +219,7 @@ export function ThemeMenuContent({
         })}
       </div>
 
-      <p className="mt-3 px-1 pb-1.5 text-[10px] font-semibold tracking-[0.2em] text-subtle uppercase">
+      <p className="mt-3 px-1 pb-1.5 text-[10px] font-extrabold tracking-[0.2em] text-subtle uppercase">
         Classic &amp; Scenes
       </p>
       <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-col sm:gap-0.5">
@@ -246,7 +246,7 @@ export function ThemeMenuContent({
                 }}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold">{item.label}</span>
+                <span className="block truncate text-xs font-extrabold">{item.label}</span>
                 <span className="block truncate text-[10px] text-subtle">{item.hint}</span>
               </span>
               {active && (
@@ -273,7 +273,7 @@ export function ThemeMenuContent({
       {/* Font voice: four stacks the page already ships (no downloads). Each
           label previews itself in its own font; the default chip previews the
           site stack because the current body font may already be overridden. */}
-      <p className="mt-3 px-1 pb-1.5 text-[10px] font-semibold tracking-[0.2em] text-subtle uppercase">
+      <p className="mt-3 px-1 pb-1.5 text-[10px] font-extrabold tracking-[0.2em] text-subtle uppercase">
         Font
       </p>
       <div role="group" aria-label="Font" className="grid grid-cols-2 gap-1">
@@ -348,7 +348,7 @@ export function ThemeMenu({ syncAccount = true }: { syncAccount?: boolean }) {
         aria-controls={open ? menuId : undefined}
         title="Change theme"
         className={cn(
-          "relative inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold tracking-[0.14em] uppercase transition-colors duration-200 hover:bg-surface-hover sm:h-11 sm:w-auto sm:px-3",
+          "relative inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-extrabold tracking-[0.14em] uppercase transition-colors duration-200 hover:bg-surface-hover sm:h-11 sm:w-auto sm:px-3",
           open || theme.media ? "text-fg" : "text-muted hover:text-fg",
         )}
       >
@@ -391,7 +391,7 @@ export function ThemeMenu({ syncAccount = true }: { syncAccount?: boolean }) {
             id={menuId}
             role="menu"
             aria-label="Theme"
-            className="animate-fade-up fixed inset-x-3 top-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)] z-50 max-h-[min(78dvh,34rem)] overflow-y-auto overscroll-contain rounded-xl raised p-3 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[22rem] sm:p-2.5"
+            className="animate-fade-up fixed inset-x-3 top-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)] z-50 max-h-[min(78dvh,34rem)] overflow-y-auto overscroll-contain rounded-2xl glass-dropdown p-3 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[22rem] sm:p-2.5"
           >
             <ThemeMenuContent syncAccount={syncAccount} onAfterSelect={() => setOpen(false)} />
           </div>

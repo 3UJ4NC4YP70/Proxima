@@ -80,7 +80,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
           <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
             Step 2 of 2
           </p>
-          <h2 id="welcome-title" className="display mt-2 text-[1.9rem] leading-tight">
+          <h2 id="welcome-title" className="mt-2 text-2xl font-black tracking-tight">
             Confirm your details
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -98,7 +98,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
         <dl className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface-hover/60">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div>
-              <dt className="text-[11px] font-semibold tracking-[0.2em] text-subtle uppercase">Name</dt>
+              <dt className="text-[11px] font-extrabold tracking-[0.2em] text-subtle uppercase">Name</dt>
               <dd className="mt-0.5 text-sm font-bold">
                 {[firstName.trim(), lastName.trim()].filter(Boolean).join(" ")}
               </dd>
@@ -109,12 +109,12 @@ export function SignupForm({ profile }: { profile: Profile }) {
           </div>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div>
-              <dt className="text-[11px] font-semibold tracking-[0.2em] text-subtle uppercase">Age</dt>
+              <dt className="text-[11px] font-extrabold tracking-[0.2em] text-subtle uppercase">Age</dt>
               <dd className="mt-0.5 text-sm font-bold">{age}</dd>
             </div>
           </div>
           <div className="px-4 py-3">
-            <dt className="text-[11px] font-semibold tracking-[0.2em] text-subtle uppercase">
+            <dt className="text-[11px] font-extrabold tracking-[0.2em] text-subtle uppercase">
               Terms &amp; Privacy
             </dt>
             <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-muted">
@@ -151,7 +151,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
         <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
           Step 1 of 2
         </p>
-        <h2 id="welcome-title" className="display mt-2 text-[1.9rem] leading-tight">
+        <h2 id="welcome-title" className="mt-2 text-2xl font-black tracking-tight">
           Create your profile
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -161,7 +161,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="signup-first" className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+          <label htmlFor="signup-first" className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
             First name
           </label>
           <input
@@ -182,7 +182,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="signup-last" className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+          <label htmlFor="signup-last" className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
             Last name <span className="normal-case tracking-normal text-subtle">(optional)</span>
           </label>
           <input
@@ -205,7 +205,7 @@ export function SignupForm({ profile }: { profile: Profile }) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="signup-age" className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+        <label htmlFor="signup-age" className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
           Age
         </label>
         <input

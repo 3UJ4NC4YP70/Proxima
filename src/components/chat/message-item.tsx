@@ -104,7 +104,7 @@ function UserMessage({ message }: { message: UiMessage }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={`Open ${picture.name ?? "picture"} in a new tab`}
-                  className="block overflow-hidden rounded-md border border-line bg-surface-hover"
+                  className="block overflow-hidden rounded-2xl border border-line bg-surface-hover"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -126,7 +126,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             {files.map((file) => (
               <li
                 key={file.name}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-well px-2.5 py-1 text-[11.5px] font-medium text-muted"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-hover px-3 py-1 text-xs font-semibold text-muted"
               >
                 <FileText weight="bold" className="size-3.5" aria-hidden />
                 <span className="max-w-40 truncate">{file.name}</span>
@@ -135,7 +135,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             ))}
           </ul>
         )}
-        <div className="message-text rounded-lg rounded-br-[3px] bg-inverse px-4 py-2.5 text-[14px] leading-[1.6] break-words whitespace-pre-wrap text-on-inverse sm:text-[14.5px]">
+        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-3.5 py-2 text-[13.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow sm:px-4 sm:py-2.5 sm:text-[14.5px]">
           <span className="sr-only">You said: </span>
           {message.content}
         </div>
@@ -235,42 +235,31 @@ function AssistantMessage({
       // actions then so the buttons can receive focus at all.
       onFocusCapture={() => setActionsVisible(true)}
     >
-      <div aria-hidden className="mt-[5px] flex w-5 shrink-0 justify-start">
-        <Planet weight="fill" className="size-[15px] text-[var(--accent)]" />
+      <div
+        aria-hidden
+        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-hover text-fg sm:size-8"
+      >
+        <Planet weight="fill" className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="measure mb-1.5 flex min-w-0 items-center gap-2 text-subtle">
-          <span className="shrink-0 text-fg">{site.shortName}</span>
+        <p className="mb-1 flex min-w-0 items-center gap-2 text-[10px] font-bold tracking-[0.16em] text-subtle uppercase">
+          <span className="shrink-0">{site.shortName}</span>
           <span className="sr-only">{message.status === "error" ? " error:" : " replied:"}</span>
           {message.mode && message.mode !== "thinking" && message.status !== "error" && (
             // Nowrap + shrink-0: on a narrow phone a squeezed badge used to
             // wrap "Analyze" one letter per line.
-            <span className="shrink-0 whitespace-nowrap before:pr-1.5 before:content-['·']">
+            <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted">
               {MODE_CONFIG[message.mode].label}
             </span>
           )}
         </p>
-
-        {/*
-          While the engine is working there is no invented reasoning on screen:
-          a single hairline carries one travelling light. It reads as a signal
-          being received, not as a chatbot typing.
-        */}
-        {waiting && !showThinkingStream && (
-          <div className="flex items-center gap-3 py-0.5" role="status" aria-label="Replying">
-            <span aria-hidden className="relative h-px w-14 overflow-hidden bg-line">
-              <span className="signal-rule-light" />
-            </span>
-            <span className="measure text-subtle">working</span>
-          </div>
-        )}
 
         {pictures.length > 0 && (
           <div className="mb-3 flex flex-col gap-3">
             {pictures.map((picture) => (
               <figure
                 key={picture.imageId ?? picture.url}
-                className="group overflow-hidden rounded-lg border border-line bg-surface-hover/45 transition-colors duration-300 hover:border-line-strong"
+                className="group overflow-hidden rounded-3xl border border-line bg-surface-hover/45 shadow-panel transition-shadow duration-300 hover:shadow-glow"
               >
                 <a
                   href={picture.url}
@@ -302,7 +291,7 @@ function AssistantMessage({
                   <a
                     href={picture.url}
                     download
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-well px-2.5 text-[11.5px] font-medium text-muted transition-[background-color,color,border-color] duration-200 hover:border-line-strong hover:text-fg"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-hover/70 px-3 text-xs font-bold text-muted transition-[background-color,color,border-color] duration-200 hover:border-[var(--accent-soft)] hover:bg-surface-hover hover:text-fg"
                   >
                     <DownloadSimple weight="bold" className="size-4" aria-hidden />
                     Download
@@ -359,7 +348,7 @@ function AssistantMessage({
         {cutOffCode && (
           <div
             role="status"
-            className="mt-3 flex flex-col gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm sm:flex-row sm:items-center"
+            className="mt-3 flex flex-col gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm sm:flex-row sm:items-center"
           >
             <WarningCircle weight="fill" className="size-5 shrink-0 text-amber-500" aria-hidden />
             <p className="flex-1 font-semibold">This answer stopped in the middle of the code.</p>
@@ -382,7 +371,7 @@ function AssistantMessage({
         {message.status === "error" && message.error && (
           <div
             role="alert"
-            className="mt-3 flex flex-col gap-3 rounded-lg border border-red-500/25 bg-red-500/[0.06] p-4 text-sm sm:flex-row sm:items-center"
+            className="mt-3 flex flex-col gap-3 rounded-2xl border border-red-500/25 bg-red-500/[0.06] p-4 text-sm sm:flex-row sm:items-center"
           >
             <WarningCircle weight="fill" className="size-5 shrink-0 text-red-500" aria-hidden />
             <p className="flex-1 font-semibold">{message.error.message}</p>
@@ -395,13 +384,13 @@ function AssistantMessage({
         {message.pendingApproval && (
           <div
             role="status"
-            className="mt-3 flex flex-col gap-3 rounded-lg border border-line bg-plate p-4 text-sm sm:flex-row sm:items-center"
+            className="glass-card mt-3 flex flex-col gap-3 rounded-2xl p-4 text-sm sm:flex-row sm:items-center"
           >
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-fg">Approval required</p>
+              <p className="font-extrabold text-fg">Approval required</p>
               <p className="mt-0.5 text-xs text-muted">
                 {message.pendingApproval.title}{" "}
-                <span className="ml-1 inline-block rounded-sm border border-line bg-well px-1.5 py-0.5 font-mono text-[10px] text-fg">
+                <span className="glass-pill ml-1 inline-block rounded-full px-2 py-0.5 font-mono text-[10px] text-fg">
                   {message.pendingApproval.toolName}
                 </span>
               </p>
@@ -416,7 +405,7 @@ function AssistantMessage({
                 type="button"
                 disabled={!canRetry}
                 onClick={() => onApproveStep(message.id)}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-inverse px-4 text-xs font-semibold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-inverse px-4 text-xs font-extrabold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 Approve &amp; continue
               </button>
@@ -432,13 +421,13 @@ function AssistantMessage({
         )}
 
         {done && generatedFiles.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-line bg-plate px-3.5 py-2.5">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl glass-card px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-well text-fg">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl glass-pill text-fg">
                 <FileCode weight="bold" className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-fg">
+                <p className="text-xs font-extrabold text-fg">
                   {generatedFiles.length === 1
                     ? generatedFiles[0]!.path
                     : `${generatedFiles.length} code files ready`}
@@ -460,7 +449,7 @@ function AssistantMessage({
                   type="button"
                   onClick={() => onOpenSandbox(generatedFiles)}
                   aria-label="Open generated code in sandbox"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-well px-3 text-[11.5px] font-semibold text-fg transition-colors duration-200 hover:border-line-strong hover:bg-surface-hover"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full glass-pill px-3 text-xs font-extrabold text-fg transition-colors duration-200 hover:border-[var(--glass-border-strong)] hover:bg-surface-hover"
                 >
                   <Play weight="fill" className="size-3.5 text-[var(--accent-text)]" aria-hidden />
                   <span>Sandbox</span>
@@ -471,7 +460,7 @@ function AssistantMessage({
                 onClick={() => void downloadZip()}
                 disabled={zipping}
                 aria-label="Download generated code files as zip"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-inverse px-3 text-[11.5px] font-semibold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-inverse px-3 text-xs font-extrabold text-on-inverse transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <DownloadSimple weight="bold" className="size-3.5" aria-hidden />
                 <span>{zipping ? "Zipping…" : "Download .zip"}</span>
@@ -504,7 +493,7 @@ function AssistantMessage({
                   aria-label={speaking ? "Stop reading this reply" : "Read this reply aloud"}
                   title={speaking ? "Stop reading" : "Read aloud"}
                   className={cn(
-                    "inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-8",
+                    "inline-flex size-11 items-center justify-center rounded-lg transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-9",
                     speaking && "text-[var(--accent-text)]",
                   )}
                 >
@@ -520,7 +509,7 @@ function AssistantMessage({
                 onClick={() => copy(message.content)}
                 aria-label={copied ? "Reply copied" : "Copy reply"}
                 title="Copy reply"
-                className="inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-8"
+                className="inline-flex size-11 items-center justify-center rounded-lg transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-9"
               >
                 {copied ? (
                   <Check weight="bold" className="size-4 text-emerald-500" aria-hidden />
@@ -534,7 +523,7 @@ function AssistantMessage({
                 disabled={!canRetry}
                 aria-label="Regenerate reply"
                 title="Regenerate"
-                className="inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color,transform] duration-200 hover:bg-surface-hover hover:text-fg active:rotate-180 disabled:opacity-30 pointer-fine:size-8"
+                className="inline-flex size-11 items-center justify-center rounded-lg transition-[color,background-color,transform] duration-200 hover:bg-surface-hover hover:text-fg active:rotate-180 disabled:opacity-30 pointer-fine:size-9"
               >
                 <ArrowClockwise weight="bold" className="size-4" aria-hidden />
               </button>
@@ -547,7 +536,7 @@ function AssistantMessage({
                     }
                     aria-label="Explain this more simply"
                     title="Simplify"
-                    className="inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-8"
+                    className="inline-flex size-11 items-center justify-center rounded-lg transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-9"
                   >
                     <Lightbulb weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -556,7 +545,7 @@ function AssistantMessage({
                     onClick={() => onQuickAction("Turn your last answer into a short, practical checklist.")}
                     aria-label="Turn this answer into a checklist"
                     title="Make a checklist"
-                    className="inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-8"
+                    className="inline-flex size-11 items-center justify-center rounded-lg transition-[color,background-color] duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-9"
                   >
                     <ListChecks weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -601,14 +590,14 @@ function MemoryUsed({ memories }: { memories: { id: string; text: string }[] }) 
       {visible.map((memory) => (
         <span
           key={memory.id}
-          className="inline-flex max-w-full items-center gap-2 rounded-md border border-line bg-well px-2.5 py-1 text-[11.5px] text-muted"
+          className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface-hover px-3 py-1.5 text-xs text-muted"
         >
           <Brain weight="bold" className="size-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden />
           <span className="max-w-48 truncate">Memory used: {memory.text}</span>
           <button
             type="button"
             onClick={() => void forget(memory.id)}
-            className="shrink-0 font-semibold text-fg underline underline-offset-2 hover:text-[var(--accent-text)]"
+            className="shrink-0 font-extrabold text-fg underline underline-offset-2 hover:text-[var(--accent-text)]"
             aria-label={`Forget this: ${memory.text}`}
           >
             Forget this
@@ -638,7 +627,7 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
   const maxWidthRem = Math.min(36, (32 * safeWidth) / safeHeight);
   return (
     <figure
-      className="mb-3 overflow-hidden rounded-lg border border-line bg-surface-hover/45"
+      className="mb-3 overflow-hidden rounded-3xl border border-line bg-surface-hover/45 shadow-panel"
       aria-busy="true"
       aria-label="Creating your image"
     >
@@ -670,7 +659,7 @@ function ImageGeneratingSkeleton({ width, height }: { width: number; height: num
             aria-hidden
           />
           <div className="relative z-10 flex flex-col items-center gap-2.5" aria-hidden>
-            <span className="flex size-14 items-center justify-center rounded-lg border border-line bg-plate">
+            <span className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface-solid/70 shadow-glow backdrop-blur-md">
               <ImageSquare
                 weight="bold"
                 className="size-7 animate-pulse text-[var(--accent-text)] motion-reduce:animate-none"
@@ -721,7 +710,7 @@ function LiveCodeDraftCard({ path, text }: { path: string; text: string }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: EASE }}
-      className="code-block my-4 overflow-hidden rounded-lg border border-line bg-well"
+      className="code-block my-4 overflow-hidden rounded-2xl border border-line bg-surface-hover/65 backdrop-blur-md"
     >
       <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-hover py-1.5 pr-1.5 pl-3.5 sm:pl-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -778,7 +767,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-surface-hover px-4 text-xs font-semibold text-fg",
+        "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-surface-hover px-4 text-xs font-extrabold text-fg",
         "transition-[background-color,opacity] duration-200 hover:bg-surface disabled:opacity-40",
       )}
     >

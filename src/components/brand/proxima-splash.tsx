@@ -136,10 +136,10 @@ export function ProximaSplash() {
           )}
         </div>
         <div className="h-7">
-          <span className="proxima-text-glow font-sans text-lg font-semibold tracking-[0.28em] text-fg sm:text-xl">
+          <span className="proxima-text-glow font-sans text-lg font-extrabold tracking-[0.28em] text-fg sm:text-xl">
             {typed}
           </span>
-          <span className="animate-pulse font-sans text-lg font-semibold text-fg sm:text-xl" aria-hidden>
+          <span className="animate-pulse font-sans text-lg font-extrabold text-fg sm:text-xl" aria-hidden>
             _
           </span>
         </div>

@@ -10,6 +10,7 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { ScrollManifesto } from "@/components/landing/scroll-manifesto";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Skills } from "@/components/landing/skills";
@@ -39,6 +40,8 @@ export default function Home() {
   return (
     <MotionProvider>
       <div className="relative overflow-x-clip pr-safe pl-safe">
+        {/* Film grain over the whole page (3% SVG noise, pointer-events none). */}
+        <div aria-hidden className="noise-layer home-grain" />
         <script
           type="application/ld+json"
           // Safe: our own constant data; "<" is escaped so it can't close the tag.
@@ -47,6 +50,7 @@ export default function Home() {
         <SiteHeader />
         <main id="main">
           <Hero />
+          <ScrollManifesto />
           <Skills />
           <HowItWorks />
           <Faq />

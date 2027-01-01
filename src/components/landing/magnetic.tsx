@@ -65,12 +65,15 @@ export function Magnetic({
  */
 export function SectionHeading({
   id,
+  index,
   eyebrow,
   title,
   text,
   className,
 }: {
   id: string;
+  /** Decorative section number, e.g. "01" — rendered as a quiet [ 01 ] micro-label. */
+  index?: string;
   eyebrow: string;
   title: string;
   text?: string;
@@ -79,6 +82,11 @@ export function SectionHeading({
   return (
     <Reveal className={cn("mx-auto max-w-2xl text-center", className)}>
       <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+        {index ? (
+          <span aria-hidden className="mr-3 text-subtle/50">
+            [ {index} ]
+          </span>
+        ) : null}
         {eyebrow}
       </p>
       <h2

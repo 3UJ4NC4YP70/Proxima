@@ -486,11 +486,18 @@ html.dark .proxima-logo-glow {
 
 /*
  * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
- * 2px bottom edge give it depth without any glow or gradient. Hover only
- * deepens the shadow (the button itself stays put); pressing sinks it 1px
- * and flattens the bottom edge. Reduced-motion users get neither movement.
+ * 2px bottom edge give it depth without any glow or gradient. The surface
+ * itself stays still on hover — only the shadow deepens — because all the
+ * movement (spring grow, tap sink, planet twirl) belongs to Motion in the
+ * component, on springs from the shared tokens. A soft band of light sweeps
+ * across on hover, passing under the label (z-index -1 inside the button's
+ * own stacking context). Reduced-motion users get no sweep, and MotionConfig
+ * (reducedMotion="user") drops the springs.
  */
 @utility cta-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background-color: var(--inverse-bg);
   color: var(--inverse-fg);
   border: 1px solid var(--line-strong);
@@ -499,9 +506,23 @@ html.dark .proxima-logo-glow {
     inset 0 -2px 0 rgb(0 0 0 / 0.22),
     0 1px 2px rgb(15 23 42 / 0.16);
   transition:
-    transform 200ms var(--ease-premium),
     box-shadow 200ms var(--ease-premium),
     background-color 200ms var(--ease-premium);
+  /* Hover sheen: a 115° band of light crosses the button and slips beneath
+     the label. Transform only, so it never shifts layout. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.16) 50%, transparent 76%);
+    transform: translateX(-120%);
+    transition: transform 650ms var(--ease-premium);
+  }
+  &:hover::after {
+    transform: translateX(120%);
+  }
   &:hover {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.2),
@@ -510,7 +531,6 @@ html.dark .proxima-logo-glow {
       0 12px 24px -12px rgb(15 23 42 / 0.35);
   }
   &:active {
-    transform: translateY(1px);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.2),
       inset 0 -1px 0 rgb(0 0 0 / 0.22),
@@ -522,9 +542,8 @@ html.dark .proxima-logo-glow {
   .cta-primary {
     transition-property: background-color, box-shadow;
   }
-  .cta-primary:hover,
-  .cta-primary:active {
-    transform: none;
+  .cta-primary::after {
+    display: none;
   }
 }
 

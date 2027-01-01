@@ -4,7 +4,6 @@
   ||  Sujan Shrestha.         ||
 */
 import { LockKey, Microphone, Paperclip } from "@phosphor-icons/react/ssr";
-import { site } from "@/lib/site";
 import { HeroAmbient } from "./hero-ambient";
 import { Parallax } from "./scroll-fx";
 import { StartChattingButton } from "./start-chatting-button";
@@ -44,30 +43,22 @@ export function Hero() {
       </Parallax>
 
       <div className="flex flex-1 flex-col items-center justify-center">
-        <p
-          className="flex animate-hero-soft items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.3em] text-subtle uppercase"
-          style={{ animationDelay: "120ms" }}
-        >
-          <span aria-hidden className="size-1.5 rounded-full bg-subtle" />
-          {site.version} · built by {site.developer}
-        </p>
-
         <h1
           id="hero-title"
-          className="mt-7 text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
+          className="text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
         >
           <span className="hero-line-mask">
-            <span className="hero-line-rise" style={{ animationDelay: "320ms" }}>
+            <span className="hero-line-rise" style={{ animationDelay: "180ms" }}>
               Paste your{" "}
-              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "620ms" }}>
+              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "480ms" }}>
                 code.
               </em>
             </span>
           </span>
           <span className="hero-line-mask">
-            <span className="hero-line-rise" style={{ animationDelay: "520ms" }}>
+            <span className="hero-line-rise" style={{ animationDelay: "380ms" }}>
               Ask your{" "}
-              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "820ms" }}>
+              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "680ms" }}>
                 question.
               </em>
             </span>
@@ -76,13 +67,13 @@ export function Hero() {
 
         <p
           className="mt-7 max-w-xl animate-hero-soft text-base leading-relaxed text-pretty text-muted sm:text-lg"
-          style={{ animationDelay: "700ms" }}
+          style={{ animationDelay: "560ms" }}
         >
           Ask about code, attach a file, or type a hard question. Proxima answers in plain language,
           and the reply shows up as it&apos;s written.
         </p>
 
-        <div className="mt-10 flex animate-hero-btn" style={{ animationDelay: "860ms" }}>
+        <div className="mt-10 flex animate-hero-btn" style={{ animationDelay: "720ms" }}>
           <StartChattingButton />
         </div>
       </div>
@@ -92,7 +83,7 @@ export function Hero() {
           <li
             key={text}
             className="flex animate-hero-soft items-center justify-center gap-2.5 text-[13px] font-medium text-muted sm:justify-start sm:text-left"
-            style={{ animationDelay: `${1020 + i * 160}ms` }}
+            style={{ animationDelay: `${880 + i * 140}ms` }}
           >
             <Icon weight="bold" className="size-[18px] shrink-0 text-subtle" aria-hidden />
             {text}

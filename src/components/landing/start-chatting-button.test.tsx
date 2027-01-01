@@ -14,7 +14,7 @@ describe("<StartChattingButton />", () => {
     expect(link).toHaveAttribute("href", "/app");
   });
 
-  it("keeps the arrow decorative and accepts a width class", () => {
+  it("keeps the planet mark decorative and accepts a width class", () => {
     const { container } = render(<StartChattingButton className="w-full" />);
     expect(container.querySelector('span[aria-hidden="true"] svg')).not.toBeNull();
     expect(screen.getByRole("link", { name: /start chatting/i }).className).toContain("w-full");

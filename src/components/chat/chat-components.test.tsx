@@ -114,7 +114,7 @@ describe("<MessageItem />", () => {
 
   it("shows the new inline thinking viewport during a cold start", () => {
     const { container } = render(
-      <MessageItem message={msg({ status: "streaming", phase: "waking" })} onRetry={() => {}} canRetry />,
+      <MessageItem message={msg({ status: "streaming" })} onRetry={() => {}} canRetry />,
     );
     expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
     expect(container.querySelector(".thinking-viewport")).not.toBeNull();
@@ -123,13 +123,13 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/waking up the engine/i)).not.toBeInTheDocument();
   });
 
-  it("does not put generic status prose inside the thinking viewport", () => {
+  it("does not invent activity while waiting for a real event", () => {
     const { container } = render(
       <MessageItem
         message={msg({
           status: "streaming",
           complete: false,
-          statusMessage: "Planning task steps…",
+          thinking: { status: "thinking", activities: [] },
         })}
         onRetry={() => {}}
         canRetry
@@ -137,24 +137,21 @@ describe("<MessageItem />", () => {
     );
     expect(container.querySelector(".thinking-viewport__scroll")).not.toBeNull();
     expect(container.querySelector(".thinking-viewport__placeholder")).not.toBeNull();
-    expect(container.querySelector(".thinking-viewport__scroll")?.textContent).not.toContain(
-      "Planning task steps…",
-    );
-    expect(screen.queryByText("Planning task steps…")).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".thinking-timeline__item")).toHaveLength(0);
   });
 
   it.each(["thinking", "coding", "analyze"] as const)(
-    "keeps the thinking viewport in %s mode while the reply streams",
+    "keeps the minimal thinking viewport in %s mode while waiting",
     (mode) => {
       const { container } = render(
         <MessageItem
-          message={msg({ status: "streaming", complete: false, mode, content: "Answer" })}
+          message={msg({ status: "streaming", complete: false, mode })}
           onRetry={() => {}}
           canRetry
         />,
       );
-      expect(container.querySelector(".thinking-viewport--compact")).not.toBeNull();
-      expect(screen.getByText("Responding...", { exact: true })).toBeInTheDocument();
+      expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+      expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
     },
   );
 
@@ -171,15 +168,13 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText("Responding...", { exact: true })).not.toBeInTheDocument();
   });
 
-  it("keeps public thinking text separate from opt-in private reasoning", () => {
+  it("keeps public snapshot summaries without rendering private reasoning", () => {
     const { container } = render(
       <MessageItem
         message={msg({
           status: "streaming",
           complete: false,
-          content: "Answer",
-          reasoningSummary: "Considering the options",
-          reasoning: "Private chain of thought",
+          thinking: { status: "thinking", summary: "Considering the options" },
         })}
         onRetry={() => {}}
         canRetry
@@ -191,7 +186,7 @@ describe("<MessageItem />", () => {
     expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain(
       "Private chain of thought",
     );
-    expect(screen.getByText("Private chain of thought")).toBeInTheDocument();
+    expect(screen.queryByText("Private chain of thought")).not.toBeInTheDocument();
     expect(container.querySelector(".dream-thinking")).toBeNull();
   });
 
@@ -230,37 +225,35 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the thinking animation quiet while showing elapsed time during a long wait", async () => {
-    vi.useFakeTimers();
-    try {
-      const { container } = render(
-        <MessageItem message={msg({ status: "streaming", complete: false })} onRetry={() => {}} canRetry />,
-      );
-      await act(async () => {
-        vi.advanceTimersByTime(11_500);
-      });
-      expect(container.textContent).toContain("11s elapsed");
-      expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
-      expect(container.querySelector(".thinking-viewport")).not.toBeNull();
-      expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+  it("keeps the waiting header quiet without an elapsed-time control", () => {
+    const { container } = render(
+      <MessageItem message={msg({ status: "streaming", complete: false })} onRetry={() => {}} canRetry />,
+    );
+    expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
+    expect(container.querySelector('[role="timer"]')).toBeNull();
+    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+    expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("shows which file is being written after earlier content is visible", () => {
-    render(
+  it("shows a safe normalized file activity without exposing its path", () => {
+    const { container } = render(
       <MessageItem
         message={msg({
           status: "streaming",
-          content: "### Project structure",
-          statusMessage: "Writing file 2 of 3: src/app.js",
+          complete: false,
+          thinking: {
+            status: "thinking",
+            activities: [
+              { id: "file-1", kind: "file", label: "Writing code", status: "started" },
+            ],
+          },
         })}
         onRetry={() => {}}
         canRetry
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Writing file 2 of 3: src/app.js");
+    expect(container.querySelector(".thinking-timeline__label")?.textContent).toBe("Writing code");
+    expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain("src/app.js");
   });
 
   it("shows an explicitly unsaved draft while the next file is being written", () => {

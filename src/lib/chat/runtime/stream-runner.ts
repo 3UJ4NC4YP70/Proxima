@@ -40,7 +40,6 @@ import { CODE_BUILD_MAX_TOKENS, resolveModeConfig, type ChatMode } from "@/lib/a
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { generateReply } from "@/lib/ai/reply";
-import { ThinkingStepProgress } from "@/lib/ai/thinking-steps";
 import {
   AiProviderError,
   type AiErrorCode,
@@ -54,6 +53,11 @@ import { isPersistentCloudSandboxConfigured } from "@/lib/cloud/sandbox/config";
 import { workspaceNameForUser } from "@/lib/cloud/sandbox/names";
 import { WORKSPACE_ROOT } from "@/lib/cloud/sandbox/types";
 import type { SseWriter } from "@/lib/api/sse";
+import { thinkingActivityFromStatus } from "@/lib/thinking/ThinkingActivityDetector";
+import { thinkingActivityFromAgentStep } from "@/lib/thinking/ThinkingAgentBridge";
+import { thinkingActivityForFile } from "@/lib/thinking/ThinkingFileBridge";
+import { thinkingActivityForTool } from "@/lib/thinking/ThinkingToolBridge";
+import { sanitizePublicThinkingActivity } from "@/lib/thinking/ThinkingUtils";
 import type { GithubRepository } from "@/lib/connectors/types";
 import { db } from "@/lib/db";
 import { redactSensitiveText, shellRequiresApproval } from "@/lib/execution/permission";
@@ -115,7 +119,6 @@ export type ChatStreamContext = {
   clientGone: AbortController;
   timeout: AbortSignal;
   interruptedError: () => AiProviderError;
-  showReasoning: boolean;
   temporary: boolean;
   explicitAgentIntent: boolean;
   commandPromptIntent: boolean;
@@ -154,7 +157,6 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     clientGone,
     timeout,
     interruptedError,
-    showReasoning,
     temporary,
     explicitAgentIntent,
     commandPromptIntent,
@@ -168,6 +170,54 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     requestId,
     startedAt,
   } = ctx;
+
+  // Keep the legacy status protocol, and add a paired safe activity event for
+  // recognized real execution milestones. The activity id lets older and new
+  // clients consume the same milestone without duplicating viewport rows.
+  const baseSse = sse;
+  let thinkingEndedAt: number | null = null;
+  sse = {
+    send: (event, data) => {
+      if (
+        event === "token" &&
+        thinkingEndedAt === null &&
+        data &&
+        typeof data === "object" &&
+        typeof (data as { text?: unknown }).text === "string" &&
+        (data as { text: string }).text.length > 0
+      ) {
+        thinkingEndedAt = Date.now();
+      }
+      if (event === "thinking-activity") {
+        const candidate =
+          data && typeof data === "object" && "activity" in data
+            ? (data as { activity?: unknown }).activity
+            : data;
+        const activity = sanitizePublicThinkingActivity(candidate);
+        if (activity) baseSse.send(event, { activity });
+        return;
+      }
+      if (event !== "status") {
+        baseSse.send(event, data);
+        return;
+      }
+      const statusData = data as { message?: unknown; state?: unknown; [key: string]: unknown };
+      const activity = thinkingActivityFromStatus(statusData.message, statusData);
+      const publicStatus: Record<string, unknown> = { state: statusData.state };
+      if (typeof statusData.message === "string") publicStatus.message = statusData.message;
+      if (activity) publicStatus.activityId = activity.id;
+      baseSse.send(event, publicStatus);
+      if (activity) {
+        const safeActivity = sanitizePublicThinkingActivity(activity);
+        if (safeActivity) baseSse.send("thinking-activity", { activity: safeActivity });
+      }
+    },
+    ping: () => baseSse.ping(),
+    close: () => baseSse.close(),
+    get closed() {
+      return baseSse.closed;
+    },
+  };
 
 const WAKING_AFTER_MS = 4_000;
 const HEARTBEAT_MS = 15_000;
@@ -300,19 +350,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     ...(resumedAssistant?.content ? { resumeText: resumedAssistant.content } : {}),
   });
   sse.send("status", { state: "thinking" });
-
-  // Thinking and Analyze expose only these server-owned milestones. The
-  // provider's private reasoning text is used solely as an activity signal.
-  const thinkingProgress = new ThinkingStepProgress(
-    answerMode === "thinking" || answerMode === "analyze"
-      ? (step) =>
-          sse.send("status", {
-            state: "thinking",
-            message: `Step ${step.step} of ${step.total}: ${step.label}`,
-          })
-      : undefined,
-  );
-  thinkingProgress.start();
 
   const started = Date.now();
   let raw = resumedAssistant?.content ?? "";
@@ -465,6 +502,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
       sse.send("status", {
         state: "thinking",
         message: `$ ${redactSensitiveText(directSlashCommand)}`,
+        toolId: directSlashCommand,
       });
       let runs;
       const directWorkspaceFiles = extractWorkspaceFilesFromHistory(history);
@@ -487,6 +525,15 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           "Proxima's real Linux shell requires signing in. No simulated fallback was used.",
           "sandbox_failed",
         );
+      }
+      for (const run of runs) {
+        sse.send("thinking-activity", {
+          activity: thinkingActivityForTool(
+            "shell_exec",
+            run.command,
+            run.exitCode === 0 && !run.timedOut ? "completed" : "failed",
+          ),
+        });
       }
       const cards = runs.map((r) => formatTerminalToolBlock(r, { expanded: true })).join("\n\n");
       raw = cards;
@@ -539,6 +586,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         sse.send("status", {
           state: "thinking",
           message: `Writing file ${index + 1} of ${codingProgress.files.length}: ${redactSensitiveText(file.path)}`,
+          filePath: file.path,
         });
         const code = await generateCodingFile(provider, codingRequest, {
           file,
@@ -550,11 +598,13 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             sse.send("status", {
               state: "thinking",
               message: `Continuing ${redactSensitiveText(file.path)}…`,
+              filePath: file.path,
             }),
           onRepair: () =>
             sse.send("status", {
               state: "thinking",
               message: `Fixing the format of ${file.path} before continuing…`,
+              filePath: file.path,
             }),
         });
         const fileText = formatCodingFile(file.path, code);
@@ -572,6 +622,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         sentText = raw;
         sse.send("file-preview", { path: file.path, text: "" });
         sse.send("token", { text: fileText });
+        sse.send("thinking-activity", {
+          activity: thinkingActivityForFile(file.path, "completed"),
+        });
         // The checkpoint is durable before asking the browser to start a
         // fresh invocation with its own time budget. Older clients and
         // unsaved guest/temporary chats retain the original one-stream path.
@@ -661,6 +714,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         sse.send("status", {
           state: "thinking",
           message: `Step ${stepIndex + 1} of ${agentCheckpoint.steps.length}: ${currentStep.title}`,
+          stepId: currentStep.id,
+          toolCallId: currentStep.toolCall?.id,
+          toolName: currentStep.toolCall?.toolName,
         });
 
         const approvalCapabilities = userId
@@ -679,6 +735,14 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             resolveAgentAction(agentProvider, agentRequest, step, cp, registry),
           approvedStepId: input.approvedStepId,
         });
+
+        const executionActivity = thinkingActivityFromAgentStep(
+          nextCheckpoint.steps[stepIndex],
+          stepIndex,
+        );
+        if (executionActivity) {
+          sse.send("thinking-activity", { activity: executionActivity });
+        }
 
         if (nextCheckpoint.phase === "paused" && nextCheckpoint.pendingApprovalStepId) {
           const pausedStep = nextCheckpoint.steps.find(
@@ -853,7 +917,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         let roundProse = "";
 
         const emitVisible = (visible: string) => {
-          thinkingProgress.noteAnswer();
           roundProse += visible;
           raw += visible;
           if (roundGate) {
@@ -873,7 +936,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           sessionId,
           signal,
           history: loopHistory,
-          showReasoning: round === 0 ? showReasoning : false,
+          showReasoning: false,
           mode: answerMode,
           // The selected mode is authoritative; the provider still checks
           // whether the chosen model supports the requested reasoning.
@@ -893,19 +956,13 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           }
           if (delta.type === "reasoning-summary") {
             noteModelActivity();
-            thinkingProgress.noteReasoning();
-            if (delta.text) sse.send("reasoning-summary", { text: delta.text });
+            if (delta.text) sse.send("thinking-summary", { text: delta.text });
             continue;
           }
           if (delta.type === "reasoning") {
+            // Private provider deltas are activity signals only. They never
+            // cross the browser boundary or become persisted message state.
             noteModelActivity();
-            thinkingProgress.noteReasoning();
-            // A reasoning trace is only ever forwarded in the reasoning
-            // modes (fast/coding never reason — and even if the engine
-            // emitted something, a fast answer must stay a fast answer).
-            if (showReasoning && resolveModeConfig(answerMode).thinking && delta.text) {
-              sse.send("reasoning", { text: delta.text });
-            }
             continue;
           }
           receivedAny = true;
@@ -927,7 +984,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         if (roundGate) {
           const heldNow = roundGate.flush();
           if (heldNow) {
-            thinkingProgress.noteAnswer();
             sentText += heldNow;
             sse.send("token", { text: heldNow });
           }
@@ -943,6 +999,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             sse.send("status", {
               state: "thinking",
               message: `$ ${redactSensitiveText(cmd)}`,
+              toolId: cmd,
             });
           },
           onCommandFinish: (run: Parameters<typeof formatTerminalToolBlock>[0]) => {
@@ -952,6 +1009,13 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             raw += card;
             sentText += card;
             sse.send("token", { text: card });
+            sse.send("thinking-activity", {
+              activity: thinkingActivityForTool(
+                "shell_exec",
+                run.command,
+                run.exitCode === 0 && !run.timedOut ? "completed" : "failed",
+              ),
+            });
           },
         };
         let runs;
@@ -1010,7 +1074,6 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     // Release the first-sentence buffer (empty for fast / file-by-file coding tasks).
     const held = gate?.flush();
     if (held) {
-      thinkingProgress.noteAnswer();
       sentText += held;
       sse.send("token", { text: held });
     }
@@ -1032,6 +1095,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     sse.send("done", {
       messageId,
       latencyMs,
+      thinkingMs: Math.max(0, (thinkingEndedAt ?? Date.now()) - startedAt),
       mode: answerMode,
       source: provider.id,
       // The clean final answer. The client swaps it in if trailing filler was removed.

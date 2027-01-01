@@ -25,14 +25,12 @@ describe("<ModeMenu />", () => {
     expect(screen.queryByRole("menu", { name: "Answer mode" })).toBeNull();
   });
 
-  it("closes with Escape and exposes the thinking switch", async () => {
+  it("closes with Escape without exposing a private reasoning switch", async () => {
     render(<ModeMenu mode="analyze" onChange={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /answer mode: analyze/i }));
 
-    const toggle = screen.getByRole("menuitemcheckbox", { name: /show thinking/i });
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("group", { name: "Thinking effort" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitemcheckbox", { name: /show thinking/i })).toBeNull();
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu", { name: "Answer mode" })).toBeNull();

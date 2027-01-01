@@ -8,7 +8,6 @@
 import {
   ArrowClockwise,
   Brain,
-  CaretDown,
   Check,
   Copy,
   DownloadSimple,
@@ -36,7 +35,7 @@ import { EASE } from "@/lib/motion/tokens";
 import { api } from "@/lib/chat/client/api";
 import { site } from "@/lib/site";
 import { useCopy } from "./use-copy";
-import { ThinkingStream, explicitThinkingActivity } from "./ThinkingStream";
+import { ThinkingStream } from "./ThinkingStream";
 
 // Markdown + its parser load the first time a reply is shown (not on page load).
 const Markdown = dynamic(() => import("./markdown"), {
@@ -169,12 +168,13 @@ function AssistantMessage({
   const streaming = message.status === "streaming";
   const waiting = streaming && !message.content;
   const hasAnswer = Boolean(message.content);
-  const thinkingActivity = explicitThinkingActivity(message.statusMessage);
   // Agent progress is useful, but the public thinking viewport belongs to every
   // non-Fast answer mode too. It compacts when the reply starts instead of
   // disappearing abruptly on the first token.
   const showThinkingStream =
-    streaming && !message.imagePending && message.mode !== "fast";
+    (streaming || message.thinking?.status === "complete") &&
+    !message.imagePending &&
+    message.mode !== "fast";
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
 
@@ -317,11 +317,10 @@ function AssistantMessage({
                   transition={{ duration: 0.22, ease: EASE }}
                 >
                   <ThinkingStream
-                    summary={message.reasoningSummary}
-                    activity={thinkingActivity}
+                    snapshot={message.thinking}
                     mode={message.mode}
                     hasAnswer={hasAnswer}
-                    streaming={streaming}
+                    streaming={streaming || message.thinking?.status === "complete"}
                   />
                 </m.div>
               )}
@@ -367,8 +366,6 @@ function AssistantMessage({
         )}
 
         {message.usedMemory?.length ? <MemoryUsed memories={message.usedMemory} /> : null}
-
-        {message.reasoning && <ReasoningBlock text={message.reasoning} streaming={streaming} />}
 
         {message.status === "error" && message.error && (
           <div
@@ -751,29 +748,6 @@ function LiveCodeDraftCard({ path, text }: { path: string; text: string }) {
         <span className="stream-caret" aria-hidden />
       </pre>
     </m.section>
-  );
-}
-
-/**
- * The model's private reasoning, collapsed. It only exists in the message when
- * the user turned on Settings → Show reasoning, and it is never saved.
- */
-function ReasoningBlock({ text, streaming }: { text: string; streaming: boolean }) {
-  return (
-    <details className="group/reasoning mt-3 rounded-2xl glass-card px-3.5 py-2.5">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-subtle select-none [&::-webkit-details-marker]:hidden">
-        <CaretDown
-          weight="bold"
-          className="size-3.5 transition-transform duration-300 group-open/reasoning:rotate-180"
-          aria-hidden
-        />
-        Reasoning
-        {streaming && <span className="ml-1 text-[10px] font-medium opacity-70">in progress</span>}
-      </summary>
-      <p className="mt-2 max-h-64 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap text-subtle">
-        {text}
-      </p>
-    </details>
   );
 }
 

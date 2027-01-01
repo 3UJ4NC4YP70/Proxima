@@ -14,7 +14,16 @@ import { THEME_COLORS, THEME_STYLE_ID, themeInitScript, themeStyleSheet } from "
 import { fontInitScript } from "@/lib/theme/fonts-init";
 import { jetbrainsMono, montserrat } from "./fonts";
 import "./globals.css";
-import "../components/chat/inline-thinking.css";
+import "../components/thinking/ThinkingViewport.css";
+import "../components/thinking/ThinkingHeader.css";
+import "../components/thinking/ThinkingStream.css";
+import "../components/thinking/ThinkingTimeline.css";
+import "../components/thinking/ThinkingIndicator.css";
+import "../components/thinking/ThinkingGradient.css";
+import "../components/thinking/ThinkingAnimations.css";
+import "../components/thinking/ThinkingResponsive.css";
+import "../components/thinking/ThinkingTheme.css";
+import "../components/thinking/ThinkingTransitions.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

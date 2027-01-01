@@ -41,7 +41,6 @@ import { detectChatImageIntent, findChatImageSource } from "@/lib/chat/client/im
 import { useChat, type ChatImageReference } from "@/lib/chat/client/use-chat";
 import { useChatMode } from "@/lib/chat/client/use-mode";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
-import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
 import { useVoiceMode } from "@/lib/chat/client/use-voice-mode";
 import { useVoiceOutput } from "@/lib/chat/client/use-voice-output";
 import type { VoiceChoice, VoiceEngine } from "@/lib/chat/client/voice";
@@ -154,7 +153,6 @@ function ChatScreen({
   const notify = useToast();
   const router = useRouter();
   const { theme, paletteId, device, syncFromAccount, setPreference, setPalette, resolved } = useTheme();
-  const [showReasoning, setShowReasoning] = useShowReasoning();
   const [vibes, setVibes] = useComposerVibes();
   const [mode, setMode] = useChatMode();
   const [voice, setVoice] = useVoiceMode();
@@ -637,13 +635,7 @@ function ChatScreen({
         keywords: "mode fast thinking coding analyze answer style",
         run: () => setMode(entry.id),
       })),
-      {
-        id: "reasoning",
-        label: showReasoning ? "Hide the model's reasoning" : "Show the model's reasoning",
-        icon: <Brain weight="bold" className="size-4" />,
-        keywords: "thinking thoughts debug",
-        run: () => setShowReasoning(!showReasoning),
-      },
+
       {
         id: "copy",
         label: "Copy the last reply",
@@ -747,8 +739,6 @@ function ChatScreen({
       setVibes,
       mode,
       setMode,
-      showReasoning,
-      setShowReasoning,
       voice.enabled,
       setVoice,
       stopVoice,

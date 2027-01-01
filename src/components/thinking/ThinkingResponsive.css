@@ -1,0 +1,27 @@
+@media (max-width: 640px) {
+  .thinking-viewport {
+    margin-top: 0.3rem;
+  }
+
+  .thinking-viewport__header {
+    font-size: 12px;
+  }
+
+  .thinking-viewport__icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .thinking-viewport__scroll {
+    max-height: 12rem;
+    margin-left: 0.25rem;
+    padding-left: 1rem;
+  }
+
+  .thinking-viewport__text,
+  .thinking-summary,
+  .thinking-timeline__label {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}

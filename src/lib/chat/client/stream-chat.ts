@@ -33,8 +33,6 @@ export type ChatRequestBody = {
   githubRepository?: { fullName: string };
   /** Explicit user approval for a paused destructive agent step. */
   approvedStepId?: string;
-  /** Ask the server to stream the model's private reasoning (off by default). */
-  showReasoning?: boolean;
   /** Answer style: fast / thinking / coding / analyze. */
   mode?: ChatMode;
   /** Thinking effort for the reasoning modes (low / medium / high budgets). */
@@ -63,14 +61,14 @@ type Data<E extends ChatStreamEvent["event"]> = Extract<ChatStreamEvent, { event
 export type StreamHandlers = {
   onMeta?: (data: Data<"meta">) => void;
   onStatus?: (data: Data<"status">) => void;
+  /** Raw events for the shared public thinking engine. */
+  onThinkingEvent?: (event: ChatStreamEvent) => void;
   onText: (text: string) => void;
   onFilePreview?: (data: Data<"file-preview">) => void;
   /** Emitted when an autonomous agent step pauses for explicit user approval. */
   onAgentApproval?: (data: Data<"agent-approval">) => void;
-  /** Private "thinking" text. Only arrives when the user asked for it. */
-  onReasoning?: (text: string) => void;
   /** Provider-owned public summary for the inline thinking viewport. */
-  onReasoningSummary?: (text: string) => void;
+  onThinkingSummary?: (text: string) => void;
   onDone: (data: Data<"done">) => void;
   onError: (error: StreamError) => void;
   /** The user pressed Stop. */
@@ -196,6 +194,7 @@ async function streamChatOnce(
   let finished = false;
   try {
     for await (const event of readChatStream(res.body)) {
+      handlers.onThinkingEvent?.(event);
       switch (event.event) {
         case "meta":
           if (!continuing) handlers.onMeta?.(event.data);
@@ -267,14 +266,10 @@ async function streamChatOnce(
           batcher.flush();
           handlers.onFilePreview?.(event.data);
           break;
-        case "reasoning-summary":
+        case "thinking-summary":
           // Keep the public summary in wire order with queued answer text.
           batcher.flush();
-          handlers.onReasoningSummary?.(event.data.text);
-          break;
-        case "reasoning":
-          batcher.flush();
-          handlers.onReasoning?.(event.data.text);
+          handlers.onThinkingSummary?.(event.data.text);
           break;
         case "done":
           finished = true;

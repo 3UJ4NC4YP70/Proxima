@@ -25,7 +25,15 @@ export type ChatStreamEvent =
         resumeText?: string;
       };
     }
-  | { event: "status"; data: { state: "thinking" | "waking"; message?: string } }
+  | {
+      event: "status";
+      data: {
+        state: "thinking" | "waking";
+        message?: string;
+        /** Opaque id pairing a legacy milestone with thinking-activity. */
+        activityId?: string;
+      };
+    }
   | { event: "token"; data: { text: string } }
   /** Temporary, unverified file draft. Empty text clears the preview. */
   | { event: "file-preview"; data: { path: string; text: string } }
@@ -41,15 +49,29 @@ export type ChatStreamEvent =
       event: "agent-approval";
       data: { conversationId: string | null; stepId: string; title: string; toolName: string; detail?: string };
     }
-  /** Only sent when the user turned on Settings → Show reasoning. */
-  | { event: "reasoning"; data: { text: string } }
   /** Provider-owned public summary for the inline thinking viewport. */
-  | { event: "reasoning-summary"; data: { text: string } }
+  | { event: "thinking-summary"; data: { text: string } }
+  /** Concise, argument-free activity paired with a legacy status milestone. */
+  | {
+      event: "thinking-activity";
+      data: {
+        activity: {
+          id: string;
+          kind: string;
+          label: string;
+          status: string;
+          toolId?: string;
+          toolName?: string;
+        };
+      };
+    }
   | {
       event: "done";
       data: {
         messageId: string | null;
         latencyMs: number;
+        /** Server-measured viewport time; distinct from total answer latency. */
+        thinkingMs?: number;
         source: string;
         /** The answer style the server actually used. */
         mode?: ChatMode;

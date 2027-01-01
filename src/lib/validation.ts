@@ -100,11 +100,6 @@ export const chatRequestSchema = z.object({
   /** Explicit user approval for a paused destructive/approval-required agent step. */
   approvedStepId: z.string().trim().min(1).max(64).optional(),
   /**
-   * Ask the server to stream the model's private reasoning. Off by default:
-   * when false, reasoning never leaves the server and is never stored.
-   */
-  showReasoning: z.boolean().optional(),
-  /**
    * Answer style from the composer. Unknown values are rejected, so the server
    * only ever sends a mode it knows about.
    */

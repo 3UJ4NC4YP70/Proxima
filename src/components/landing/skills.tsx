@@ -43,13 +43,13 @@ const CAPABILITIES = [
 
 export function Skills() {
   return (
-    <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+    <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-16 sm:px-8 sm:py-24">
       <SectionHeading
         id="skills-title"
         title="What it can do"
         text="These are the things people actually open Proxima for."
       />
-      <Stagger className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      <Stagger className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {CAPABILITIES.map(({ icon: Icon, title, text }) => (
           <StaggerItem key={title}>
             <article className="group spotlight flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">

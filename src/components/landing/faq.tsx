@@ -4,37 +4,16 @@
   ||  Sujan Shrestha.         ||
 */
 import { Plus } from "@phosphor-icons/react/ssr";
-import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
 
 export const FAQS = [
   {
-    q: `What is ${site.shortName}?`,
+    q: `Who is ${site.shortName}?`,
     a: `${site.shortName} is an AI assistant you chat with about code, files and everyday questions. You type, it replies in plain language.`,
   },
   {
-    q: "Do I need an account?",
-    a: "Yes. Sign in with Google — there is no separate password to set up. Your chats are saved to that account, and you can attach files and use voice input.",
-  },
-  {
-    q: "Are my chats private?",
-    a: "Chats are saved in a database tied only to your account, so other people cannot open them. You can export or delete any chat, or all of them, at any time in the app.",
-  },
-  {
-    q: "Which files can I attach?",
-    a: `Text and code files — .txt, .md, .py, .js, .json, .csv — up to ${LIMITS.attachmentsMax} files per message, ${Math.round(LIMITS.attachmentBytesMax / 1024)} KB each. ${site.shortName} reads the files and answers based on them.`,
-  },
-  {
-    q: "Does voice input work on my phone?",
-    a: "Yes, where the browser supports it: Chrome and Edge on Android and desktop, and Safari on iPhone. Tap the microphone, speak, and the words appear in the message box.",
-  },
-  {
-    q: `Can ${site.shortName} talk back?`,
-    a: "Yes. Turn on Voice mode from the speaker button in the chat header and pick a voice. Replies can be read aloud — tap the speaker under a reply, or let hands-free mode listen for your next question.",
-  },
-  {
-    q: "Why is the first reply sometimes slow?",
-    a: `When nobody has used ${site.shortName} for a while, the first reply can take a bit longer. After that, replies are usually quick.`,
+    q: "Who made it?",
+    a: `${site.shortName} is made by ${site.developer}.`,
   },
 ];
 
@@ -51,7 +30,7 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
         <div data-reveal className="max-w-md">
           <h2

@@ -88,7 +88,7 @@ export function ScrollManifesto() {
   }, []);
 
   return (
-    <section aria-labelledby="manifesto-title" className="px-5 py-28 sm:px-8 sm:py-36">
+    <section aria-labelledby="manifesto-title" className="px-5 py-20 sm:px-8 sm:py-24">
       <h2
         id="manifesto-title"
         ref={ref}

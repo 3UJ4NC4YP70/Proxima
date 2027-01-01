@@ -12,7 +12,7 @@ import { StartChattingButton } from "./start-chatting-button";
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-line px-5 pt-24 pb-safe sm:px-8">
+    <footer className="relative overflow-hidden border-t border-line px-5 pt-20 pb-safe sm:px-8">
       {/* Final call to action */}
       <div data-reveal className="mx-auto max-w-3xl text-center">
         <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
@@ -26,7 +26,7 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="mx-auto mt-24 flex max-w-6xl flex-col gap-8 border-t border-line py-10 md:flex-row md:items-start md:justify-between">
+      <div className="mx-auto mt-16 flex max-w-6xl flex-col gap-8 border-t border-line py-10 md:flex-row md:items-start md:justify-between">
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-sm leading-relaxed text-muted">

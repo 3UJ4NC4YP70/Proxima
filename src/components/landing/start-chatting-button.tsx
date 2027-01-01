@@ -6,7 +6,6 @@
 */
 import { Planet } from "@phosphor-icons/react/ssr";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -23,11 +22,14 @@ import { site } from "@/lib/site";
  * Clicking it does not navigate straight away. The pill zooms toward the
  * viewer while a warp of streaking stars bursts from it (the "time travel"
  * moment — see WarpOverlay), then the pill morphs into a small glass
- * chooser with Continue with Google / GitHub. Picking a provider runs the
- * same OAuth flow as the login page (via next-auth's client signIn, so the
- * landing bundle stays free of the auth/database chain) and lands on /app.
- * Escape, a click elsewhere, or scrolling closes the chooser back into
- * the pill. Modified clicks (new tab, etc.) keep their normal meaning.
+ * chooser with Continue with Google / GitHub. Picking a provider submits
+ * the classic Auth.js sign-in form (CSRF token fetched when the chooser
+ * opens, posted to /api/auth/signin/<provider>, top-frame navigation so
+ * the provider page loads even inside an iframe) and lands on /app. If
+ * the CSRF fetch fails, the buttons fall back to plain links to /login —
+ * the chooser must never hang on a spinner. Escape, a click elsewhere,
+ * or scrolling closes the chooser back into the pill. Modified clicks
+ * (new tab, etc.) keep their normal meaning.
  *
  * Movement is Motion springs from the shared tokens (grow on hover, sink
  * on press, planet twirl, panel spring). MotionConfig
@@ -39,6 +41,7 @@ const PANEL_WIDTH = 300;
 const PANEL_HEIGHT = 200;
 const PANEL_GAP = 10;
 const PANEL_MARGIN = 12;
+const LOGIN_FALLBACK = "/login?callbackUrl=%2Fapp";
 
 const BUTTON_VARIANTS = {
   rest: { scale: 1, opacity: 1, filter: "blur(0px)" },
@@ -88,6 +91,66 @@ function GithubIcon() {
         d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"
       />
     </svg>
+  );
+}
+
+/**
+ * One provider row in the chooser. Three states:
+ *  - csrf loading: disabled, spinner (brief; the fetch has a 5s abort).
+ *  - csrf ready: the classic Auth.js form POST to /api/auth/signin/<p>,
+ *    target="_top" so the provider page takes the whole frame.
+ *  - csrf failed: a plain link to /login (which has the same buttons as
+ *    server-action forms) — never a dead spinner.
+ */
+function ProviderButton({
+  provider,
+  label,
+  pendingLabel,
+  icon,
+  className,
+  csrf,
+}: {
+  provider: "google" | "github";
+  label: string;
+  pendingLabel: string;
+  icon: React.ReactNode;
+  className: string;
+  /** undefined = still fetching, null = fetch failed. */
+  csrf: string | null | undefined;
+}) {
+  const [submitted, setSubmitted] = useState(false);
+  const classes = buttonClasses({ size: "lg" }, `w-full ${className}`);
+
+  if (csrf === undefined) {
+    return (
+      <button type="button" disabled aria-busy className={classes}>
+        <Spinner label={pendingLabel} />
+        {pendingLabel}
+      </button>
+    );
+  }
+  if (csrf === null) {
+    return (
+      <a href={LOGIN_FALLBACK} target="_top" className={classes}>
+        {icon}
+        {label}
+      </a>
+    );
+  }
+  return (
+    <form
+      method="POST"
+      action={`/api/auth/signin/${provider}`}
+      target="_top"
+      onSubmit={() => setSubmitted(true)}
+    >
+      <input type="hidden" name="csrfToken" value={csrf} />
+      <input type="hidden" name="callbackUrl" value="/app" />
+      <button type="submit" disabled={submitted} aria-busy={submitted} className={classes}>
+        {submitted ? <Spinner label={pendingLabel} /> : icon}
+        {submitted ? pendingLabel : label}
+      </button>
+    </form>
   );
 }
 
@@ -202,7 +265,8 @@ export function StartChattingButton({ className }: { className?: string }) {
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [hasOpened, setHasOpened] = useState(false);
-  const [pending, setPending] = useState<"google" | "github" | null>(null);
+  /** undefined = fetching, null = failed (fall back to /login links). */
+  const [csrf, setCsrf] = useState<string | null | undefined>(undefined);
   // Portals need document.body; only render them once mounted on the client.
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
@@ -223,10 +287,33 @@ export function StartChattingButton({ className }: { className?: string }) {
     };
   }, [phase]);
 
+  // Fetch the CSRF token as soon as the chooser opens (5s abort so the
+  // panel can never sit on a spinner if the auth route is unreachable).
+  useEffect(() => {
+    if (phase !== "chooser") return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    fetch("/api/auth/csrf", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setCsrf(typeof data?.csrfToken === "string" ? data.csrfToken : null);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCsrf(null);
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [phase]);
+
   const close = useCallback(() => {
     setPhase("idle");
     setPos(null);
-    setPending(null);
+    setCsrf(undefined);
     linkRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -248,7 +335,7 @@ export function StartChattingButton({ className }: { className?: string }) {
       setPos({ top, left });
     }
     setHasOpened(true);
-    panelRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    panelRef.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [phase]);
 
   // Escape, scroll or resize dismisses the chooser (it is anchored to the pill).
@@ -277,17 +364,6 @@ export function StartChattingButton({ className }: { className?: string }) {
       return;
     }
     timerRef.current = window.setTimeout(() => setPhase("chooser"), TRAVEL_MS);
-  };
-
-  const beginSignIn = async (provider: "google" | "github") => {
-    if (pending) return;
-    setPending(provider);
-    try {
-      // Redirects the page to the provider; errors land back on /login.
-      await signIn(provider, { callbackUrl: "/app" });
-    } catch {
-      setPending(null);
-    }
   };
 
   return (
@@ -382,29 +458,22 @@ export function StartChattingButton({ className }: { className?: string }) {
                   <p className="text-sm font-bold tracking-[-0.01em]">Continue to Proxima</p>
                 </div>
                 <div className="flex flex-col gap-2.5">
-                  <button
-                    type="button"
-                    disabled={pending !== null}
-                    aria-busy={pending === "google"}
-                    onClick={() => void beginSignIn("google")}
-                    className={buttonClasses(
-                      { size: "lg" },
-                      "w-full border border-line-strong bg-surface-solid text-fg shadow-glow",
-                    )}
-                  >
-                    {pending === "google" ? <Spinner label="Opening Google…" /> : <GoogleIcon />}
-                    {pending === "google" ? "Opening Google…" : "Continue with Google"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending !== null}
-                    aria-busy={pending === "github"}
-                    onClick={() => void beginSignIn("github")}
-                    className={buttonClasses({ size: "lg" }, "w-full bg-[#24292f] text-white shadow-glow")}
-                  >
-                    {pending === "github" ? <Spinner label="Opening GitHub…" /> : <GithubIcon />}
-                    {pending === "github" ? "Opening GitHub…" : "Continue with GitHub"}
-                  </button>
+                  <ProviderButton
+                    provider="google"
+                    label="Continue with Google"
+                    pendingLabel="Opening Google…"
+                    icon={<GoogleIcon />}
+                    className="border border-line-strong bg-surface-solid text-fg shadow-glow"
+                    csrf={csrf}
+                  />
+                  <ProviderButton
+                    provider="github"
+                    label="Continue with GitHub"
+                    pendingLabel="Opening GitHub…"
+                    icon={<GithubIcon />}
+                    className="bg-[#24292f] text-white shadow-glow"
+                    csrf={csrf}
+                  />
                 </div>
               </m.div>
             )}

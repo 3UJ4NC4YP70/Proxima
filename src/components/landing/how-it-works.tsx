@@ -3,64 +3,71 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { ChatCircleText, GoogleLogo, UserCircle } from "@phosphor-icons/react/ssr";
 import { site } from "@/lib/site";
+import { SectionMark } from "./section-mark";
 
-const STEPS = [
+/**
+ * The setup path, drawn as a protocol: a vertical rule with three stations.
+ *
+ * Deliberately *not* an even three-column row — the stations step in from the
+ * left margin as they descend, which reads as a path rather than as a pitch.
+ */
+const STATIONS = [
   {
-    icon: GoogleLogo,
     title: "Sign in with Google",
-    text: "One tap. No new password to remember.",
+    text: "One tap, no new password to remember. The live demo above needs no account at all.",
   },
   {
-    icon: UserCircle,
     title: `Tell ${site.shortName} about you`,
-    text: "Your name and age, so answers fit you. Takes ten seconds.",
+    text: "Your name, and how old you are, so an explanation lands at the right depth. Ten seconds, editable later.",
   },
   {
-    icon: ChatCircleText,
-    title: "Ask anything",
-    text: "Replies stream in live. Every chat is saved to your account, on every device.",
+    title: "Ask the real question",
+    text: "Replies stream in as they are written. Every conversation is saved to your account, on every device.",
   },
-];
+] as const;
 
 export function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="how-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16">
-        <div data-reveal className="max-w-md">
-          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
-            How it works
-          </p>
-          <h2
-            id="how-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
-          >
-            Ready in three steps.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
-            From landing here to your first answer in under a minute.
-          </p>
-        </div>
+    <section id="how" aria-labelledby="how-title" className="cv-auto px-6 py-24 sm:px-10 sm:py-32">
+      <div className="ruled mx-auto max-w-[1240px] px-0 sm:px-10">
+        <SectionMark
+          index="02"
+          id="how-title"
+          label="Protocol"
+          title="From landing here to your first answer."
+          text="Under a minute, and nothing to install."
+        />
 
-        <ol className="grid gap-4">
-          {STEPS.map(({ icon: Icon, title, text }, i) => (
+        <ol className="relative mt-16 border-t border-line">
+          {/* The rule the stations sit on. */}
+          <span
+            aria-hidden
+            className="absolute top-0 bottom-0 left-[15px] w-px bg-line sm:left-[23px]"
+          />
+          {STATIONS.map((station, i) => (
             <li
-              key={title}
-              data-reveal
-              style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
-              className="spotlight classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
+              key={station.title}
+              className="group relative grid grid-cols-12 items-start gap-x-6 border-b border-line py-8 sm:py-10"
             >
-              <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
-                <Icon weight="bold" className="size-6" aria-hidden />
-                <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full border border-line bg-surface-solid font-mono text-[10px] font-bold text-fg">
-                  {i + 1}
+              <div className="col-span-12 flex items-start gap-5 sm:col-span-9 sm:gap-8">
+                <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-bg sm:size-12">
+                  <span className="measure text-subtle transition-colors duration-300 group-hover:text-[var(--accent-text)]">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                 </span>
+                <div className="min-w-0 pt-1">
+                  <h3 className="text-[clamp(1.15rem,2.4vw,1.6rem)] leading-tight font-medium tracking-tight">
+                    {station.title}
+                  </h3>
+                  <p className="mt-2.5 max-w-[54ch] text-[14.5px] leading-[1.7] text-pretty text-muted">
+                    {station.text}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-lg font-black tracking-tight">{title}</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{text}</p>
-              </div>
+              <p className="measure col-span-12 mt-4 pl-13 text-subtle sm:col-span-3 sm:mt-2 sm:pl-0 sm:text-right">
+                {i === 0 ? "one tap" : i === 1 ? "ten seconds" : "streams live"}
+              </p>
             </li>
           ))}
         </ol>

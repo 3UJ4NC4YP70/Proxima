@@ -3,73 +3,86 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { Bug, CodeBlock, Database, GitBranch, Microphone, Paperclip } from "@phosphor-icons/react/ssr";
-import { Stagger, StaggerItem } from "@/components/motion/primitives";
 import { site } from "@/lib/site";
-import { SectionHeading } from "./magnetic";
+import { SectionMark } from "./section-mark";
 
+/**
+ * Six capabilities, drawn as a ledger — not as six rounded cards in a row.
+ *
+ * The grid here is the page's own: a numbered index column, a name column, a
+ * description column and a technical note on the right. Rows are separated by
+ * hairlines, and hovering a row draws a single accent rule across its top edge
+ * (`.ledger-row`). The composition says "this is the spec sheet of the
+ * instrument"; six identical cards would have said "we had six things".
+ */
 const CAPABILITIES = [
   {
-    icon: Bug,
     title: "Debugging",
-    text: `Paste the error and the file. ${site.shortName} finds the cause and patches it.`,
-    tag: "Stack traces · edge cases",
+    text: "Paste the error and the file it came from. Proxima finds the cause and patches it.",
+    note: "stack traces · edge cases",
   },
   {
-    icon: CodeBlock,
     title: "Code review",
-    text: "Reads your diff like a senior reviewer: naming, safety, missing tests.",
-    tag: "Python · TypeScript · SQL",
+    text: "Reads a diff the way a senior reviewer does: naming, safety, and the tests nobody wrote.",
+    note: "TypeScript · Python · SQL",
   },
   {
-    icon: GitBranch,
     title: "Refactors",
-    text: "Turns one 200-line function into five you can actually name.",
-    tag: "Small steps · no behaviour change",
+    text: "Turns one 200-line function into five you can actually name, without changing behaviour.",
+    note: "small steps",
   },
   {
-    icon: Database,
     title: "Data modelling",
-    text: "Designs schemas and queries that still make sense a year later.",
-    tag: "Postgres · Prisma · indexes",
+    text: "Schemas and queries that still make sense a year later, with the indexes they need.",
+    note: "Postgres · Prisma",
   },
   {
-    icon: Microphone,
-    title: "Voice input",
-    text: "Speak the question on your phone. Edit it, then send.",
-    tag: "Hands-free",
+    title: "Voice",
+    text: "Ask out loud on a phone, edit the words it heard, then send. Replies can be spoken back.",
+    note: "hands-free",
   },
   {
-    icon: Paperclip,
     title: "File context",
-    text: "Attach up to three text files and ask about your actual code.",
-    tag: "100 KB each · never stored",
+    text: "Attach the real file and ask about the real code — three text files, read in full.",
+    note: "100 KB each · never stored",
   },
-];
+] as const;
 
 export function Skills() {
   return (
-    <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
-      <SectionHeading
-        id="skills-title"
-        eyebrow="Capabilities"
-        title="Six things, done well."
-        text="The six jobs Proxima does every day — done properly, with nothing padded in."
-      />
-      <Stagger className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {CAPABILITIES.map(({ icon: Icon, title, text, tag }) => (
-          <StaggerItem key={title}>
-            <article className="group spotlight flex h-full flex-col rounded-3xl classy-card p-6 transition-[transform,border-color,box-shadow] duration-500 ease-premium hover:-translate-y-1 hover:border-line-strong sm:p-7">
-              <div className="flex size-12 items-center justify-center rounded-2xl border border-line bg-bg transition-transform duration-500 ease-premium group-hover:scale-105">
-                <Icon weight="bold" className="size-6" aria-hidden />
+    <section
+      id="capabilities"
+      aria-labelledby="capabilities-title"
+      className="cv-auto px-6 py-24 sm:px-10 sm:py-32"
+    >
+      <div className="ruled mx-auto max-w-[1240px] px-0 sm:px-10">
+        <SectionMark
+          index="01"
+          id="capabilities-title"
+          label="Capabilities"
+          title="Six jobs, done properly."
+          text={`The work ${site.shortName} is actually built for. Each one is a real feature, not a roadmap promise.`}
+        />
+
+        <ol className="mt-14 border-b border-line">
+          {CAPABILITIES.map((item, i) => (
+            <li key={item.title} className="ledger-row group border-t border-line">
+              <div className="grid grid-cols-12 items-baseline gap-x-6 gap-y-2 py-6 sm:py-7">
+                <span className="measure col-span-2 text-subtle transition-colors duration-300 group-hover:text-[var(--accent-text)] sm:col-span-1">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="col-span-10 text-[17px] font-medium tracking-tight sm:col-span-3 sm:text-lg">
+                  {item.title}
+                </h3>
+                <p className="col-span-12 text-[14.5px] leading-relaxed text-pretty text-muted sm:col-span-5">
+                  {item.text}
+                </p>
+                <p className="measure col-span-12 text-subtle sm:col-span-3 sm:text-right">{item.note}</p>
               </div>
-              <h3 className="mt-6 text-xl font-black tracking-tight">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
-              <p className="mt-5 font-mono text-[11px] font-semibold text-subtle">{tag}</p>
-            </article>
-          </StaggerItem>
-        ))}
-      </Stagger>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

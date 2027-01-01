@@ -6,7 +6,6 @@
 */
 
 import {
-  ChatCircleText,
   Cloud,
   FacebookLogo,
   GearSix,
@@ -106,7 +105,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         }}
         className={cn(
           // Mobile: polished left-side sliding navigation drawer with swipe-left dismiss.
-          "fixed inset-y-0 left-0 z-50 flex w-[min(86vw,21rem)] flex-col rounded-r-3xl border-r glass-nav border-line pt-safe pb-safe",
+          "fixed inset-y-0 left-0 z-50 flex w-[min(86vw,20rem)] flex-col border-r border-line bg-plate pt-safe pb-safe lg:w-[17.5rem]",
           // Desktop: persistent collapsible left rail.
           collapsed
             ? "lg:hidden"
@@ -147,10 +146,11 @@ function SidebarContent({
 
   return (
     <>
-      <div className="flex items-center justify-between px-5 pt-5 pb-4">
-        <div className="flex items-center gap-2.5">
-          <Planet weight="fill" className="size-7" aria-hidden />
-          <span className="text-lg font-extrabold tracking-[0.2em]">{site.name}</span>
+      <div className="flex items-center justify-between px-4 pt-5 pb-3">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <Planet weight="fill" className="size-[18px] shrink-0 self-center text-[var(--accent)]" aria-hidden />
+          <span className="truncate text-[12px] font-semibold tracking-[0.3em]">{site.name}</span>
+          <span className="measure shrink-0 text-subtle">{site.version}</span>
         </div>
         {onToggleCollapse && (
           <button
@@ -158,7 +158,7 @@ function SidebarContent({
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
             title="Collapse sidebar"
-            className="hidden tap items-center justify-center rounded-xl text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:inline-flex"
+            className="hidden size-9 tap items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:inline-flex"
           >
             <SidebarSimple weight="bold" className="size-5" aria-hidden />
           </button>
@@ -167,31 +167,28 @@ function SidebarContent({
           type="button"
           onClick={onClose}
           aria-label="Close sidebar"
-          className="inline-flex tap items-center justify-center rounded-xl text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:hidden"
+          className="inline-flex size-9 tap items-center justify-center rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg lg:hidden"
         >
           <X weight="bold" className="size-5" aria-hidden />
         </button>
       </div>
 
-      <div className="flex flex-col gap-2.5 px-4">
+      <div className="flex flex-col gap-2 px-3">
         <button
           type="button"
           onClick={onNewChat}
-          className="group flex tap w-full items-center justify-center gap-2 rounded-2xl bg-inverse px-4 py-3 text-sm font-extrabold text-on-inverse shadow-glow transition-[transform,box-shadow] duration-300 ease-premium hover:shadow-glow-strong active:scale-[0.98]"
+          className="group flex h-11 tap w-full items-center gap-2.5 rounded-md border border-line-strong bg-bg px-3 text-left text-[13px] font-semibold text-fg transition-[background-color,border-color] duration-200 ease-premium hover:border-fg/30 hover:bg-surface-hover"
         >
-          <Plus
-            weight="bold"
-            className="size-4 transition-transform duration-300 ease-premium group-hover:rotate-90"
-            aria-hidden
-          />
-          New Chat
+          <Plus weight="bold" className="size-4 shrink-0 text-[var(--accent-text)]" aria-hidden />
+          <span className="flex-1">New chat</span>
+          <span className="measure shrink-0 text-subtle max-sm:hidden">⌘⇧O</span>
         </button>
 
         {/* Searchable chat history */}
         <div className="relative">
           <MagnifyingGlass
             weight="bold"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-subtle"
             aria-hidden
           />
           <input
@@ -200,7 +197,7 @@ function SidebarContent({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search chats…"
             aria-label="Search chat history"
-            className="h-10 w-full rounded-xl glass-input pr-8 pl-9 text-xs font-semibold text-fg placeholder:text-subtle focus:border-[var(--accent)] focus:outline-none"
+            className="h-9 w-full rounded-md border border-line bg-bg pr-8 pl-9 text-[13px] font-medium text-fg placeholder:text-subtle focus:border-[var(--accent)] focus:outline-none"
           />
           {search && (
             <button
@@ -215,8 +212,8 @@ function SidebarContent({
         </div>
       </div>
 
-      <nav className="mt-4 flex min-h-0 flex-1 flex-col" aria-label="Recent sessions">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+      <nav className="mt-3 flex min-h-0 flex-1 flex-col" aria-label="Recent sessions">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
           {sessions.length === 0 ? (
             <p className="px-3 py-6 text-center text-xs text-subtle">
               No chats yet. Your conversations will appear here.
@@ -224,10 +221,10 @@ function SidebarContent({
           ) : grouped.length === 0 ? (
             <p className="px-3 py-6 text-center text-xs text-subtle">No chats matching “{search.trim()}”.</p>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-5">
               {grouped.map((group) => (
                 <div key={group.label}>
-                  <h2 className="px-2 pb-1.5 text-[10px] font-extrabold tracking-[0.26em] text-subtle uppercase">
+                  <h2 className="measure px-2 pb-1.5 text-subtle">
                     {group.label}
                   </h2>
                   <ul className="flex flex-col gap-1">
@@ -251,7 +248,7 @@ function SidebarContent({
             <button
               type="button"
               onClick={onLoadMore}
-              className="mt-2 tap w-full rounded-xl text-xs font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              className="measure mt-2 tap w-full rounded-md text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
             >
               Load more
             </button>
@@ -259,14 +256,12 @@ function SidebarContent({
         </div>
       </nav>
 
-      <div className="flex flex-col gap-1 border-t border-line px-3 pt-3 pb-4">
-        <p className="px-3 pt-1 pb-1.5 text-[10px] font-bold tracking-[0.18em] text-subtle uppercase">
-          Workspace
-        </p>
+      <div className="flex flex-col gap-0.5 border-t border-line px-2 pt-3 pb-3">
+        <p className="measure px-3 pt-0.5 pb-1.5 text-subtle">workspace</p>
         <Link
           href="/studio"
           onClick={onClose}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
           <ImageSquare weight="bold" className="size-[18px]" aria-hidden />
           Image Studio
@@ -274,7 +269,7 @@ function SidebarContent({
         <Link
           href="/skills"
           onClick={onClose}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
           <Sparkle weight="bold" className="size-[18px]" aria-hidden />
           Skills
@@ -282,14 +277,14 @@ function SidebarContent({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+          className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
         >
           <GearSix weight="bold" className="size-[18px]" aria-hidden />
           Settings
         </button>
 
         <details className="group/more mt-1">
-          <summary className="flex tap cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-muted [&::-webkit-details-marker]:hidden">
+          <summary className="flex h-10 tap cursor-pointer list-none items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-muted [&::-webkit-details-marker]:hidden">
             <span className="grid size-[18px] place-items-center" aria-hidden>
               <span className="h-px w-3.5 bg-current" />
             </span>
@@ -300,7 +295,7 @@ function SidebarContent({
               <Link
                 href="/admin"
                 onClick={onClose}
-                className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
               >
                 <ShieldCheck weight="bold" className="size-[18px]" aria-hidden />
                 Admin
@@ -309,7 +304,7 @@ function SidebarContent({
             <Link
               href="/sandbox/proof"
               onClick={onClose}
-              className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
             >
               <Cloud weight="bold" className="size-[18px]" aria-hidden />
               Cloud Proof
@@ -318,7 +313,7 @@ function SidebarContent({
               href={site.links.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex tap items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              className="flex h-10 tap items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
             >
               <FacebookLogo weight="fill" className="size-[18px]" aria-hidden />
               Developer on Facebook
@@ -327,20 +322,20 @@ function SidebarContent({
           </div>
         </details>
 
-        <div className="mt-2 flex items-center gap-3 rounded-2xl glass-card p-2.5">
+        <div className="mt-2 flex items-center gap-2.5 rounded-md border border-line px-2 py-2">
           {profile.image ? (
-            <Image src={profile.image} alt="" width={40} height={40} className="size-10 rounded-xl" />
+            <Image src={profile.image} alt="" width={32} height={32} className="size-8 rounded-md" />
           ) : (
             <div
               aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-inverse text-base font-black text-on-inverse"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-inverse text-[13px] font-semibold text-on-inverse"
             >
               {shownName.charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-extrabold">{shownName}</p>
-            <p className="text-[10px] font-bold tracking-[0.2em] text-subtle uppercase">Personal account</p>
+            <p className="truncate text-[13px] font-medium">{shownName}</p>
+            <p className="measure text-subtle">personal</p>
           </div>
           <ThemeToggle onToggled={onThemeChange} />
         </div>
@@ -400,7 +395,7 @@ const SessionItem = memo(function SessionItem({
                 setEditing(false);
               }
             }}
-            className="h-11 w-full rounded-xl glass-input px-3 text-sm font-semibold focus:border-[var(--accent)] focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-bg px-3 text-[13px] font-medium focus:border-[var(--accent)] focus:outline-none"
           />
         </form>
       </li>
@@ -410,11 +405,9 @@ const SessionItem = memo(function SessionItem({
   return (
     <li className="group/item relative">
       {active && (
-        <m.span
-          layoutId="active-session"
-          transition={SPRING.soft}
-          className="absolute inset-0 rounded-xl glass-pill"
+        <span
           aria-hidden
+          className="absolute inset-y-1 left-0 w-px bg-[var(--accent)]"
         />
       )}
       <button
@@ -422,17 +415,29 @@ const SessionItem = memo(function SessionItem({
         onClick={() => onSelect(session.id)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex min-h-12 w-full items-center gap-3 rounded-xl py-2 pr-[5.25rem] pl-3 text-left transition-colors duration-200",
-          active ? "text-fg" : "text-muted hover:bg-surface-hover hover:text-fg",
+          "relative flex min-h-11 w-full items-center rounded-md py-1.5 pr-[5.25rem] pl-3 text-left transition-colors duration-200",
+          active
+            ? "bg-surface-hover text-fg"
+            : "text-muted hover:bg-surface-hover/70 hover:text-fg",
         )}
       >
-        <ChatCircleText weight={active ? "fill" : "bold"} className="size-4 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{session.title}</span>
-          <span className="block text-[10px] font-bold tracking-wider text-subtle">
-            {streaming
-              ? "Replying…"
-              : `${session.messageCount} ${session.messageCount === 1 ? "message" : "messages"}`}
+          <span
+            className={cn(
+              "block truncate text-[13px] tracking-tight",
+              active ? "font-semibold" : "font-medium",
+            )}
+          >
+            {session.title}
+          </span>
+          <span className="measure mt-0.5 flex items-center gap-1.5 text-subtle">
+            {streaming && (
+              <span
+                aria-hidden
+                className="size-1.5 shrink-0 rounded-full bg-[var(--accent)] motion-safe:animate-pulse"
+              />
+            )}
+            {streaming ? "replying" : `${session.messageCount} msg`}
           </span>
         </span>
       </button>
@@ -442,7 +447,7 @@ const SessionItem = memo(function SessionItem({
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`Rename “${session.title}”`}
-          className="inline-flex size-11 items-center justify-center rounded-lg text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-9"
+          className="inline-flex size-11 items-center justify-center rounded-md text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg pointer-fine:size-8"
         >
           <PencilSimple weight="bold" className="size-4" aria-hidden />
         </button>
@@ -450,7 +455,7 @@ const SessionItem = memo(function SessionItem({
           type="button"
           onClick={() => onRequestDelete(session)}
           aria-label={`Delete “${session.title}”`}
-          className="inline-flex size-11 items-center justify-center rounded-lg text-subtle transition-colors duration-200 hover:bg-red-500/10 hover:text-red-500 pointer-fine:size-9"
+          className="inline-flex size-11 items-center justify-center rounded-md text-subtle transition-colors duration-200 hover:bg-red-500/10 hover:text-red-500 pointer-fine:size-8"
         >
           <Trash weight="bold" className="size-4" aria-hidden />
         </button>

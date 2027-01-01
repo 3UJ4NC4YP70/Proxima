@@ -18,93 +18,130 @@
 /* `dark:` utilities apply when <html class="dark"> */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---------- Theme colours (light = default, dark overrides) ---------- */
+/* ---------- Theme colours (light = default, dark overrides) ----------
+ * The palette is the theme engine's job (see src/lib/theme). These values are
+ * the pre-theme fallback, written in the same voice as the built-in themes:
+ * a warm, low-chroma ground; ink that is near-black rather than blue-black;
+ * and one incandescent accent that stands for "the machine is working".
+ */
 :root {
-  --bg: #f8fafc;
-  --fg: #0f172a;
-  --muted: #475569; /* 7.2:1 on --bg  (body copy) */
-  --subtle: #64748b; /* 4.6:1 on --bg  (small labels, AA) */
-  --line: rgb(15 23 42 / 0.09);
-  --line-strong: rgb(15 23 42 / 0.18);
-  --surface: rgb(255 255 255 / 0.7);
-  --surface-solid: #ffffff;
-  --surface-hover: rgb(15 23 42 / 0.05);
-  --glow: rgb(15 23 42 / 0.08);
-  --inverse-bg: #0f172a;
-  --inverse-fg: #ffffff;
-  --scrollbar: rgb(0 0 0 / 0.15);
-  /* The only hue in the product: the "thinking" light. */
-  --accent: #6d28d9;
-  --accent-soft: rgb(109 40 217 / 0.18);
-  /* Premium glassmorphism material tokens (Light: luminous frosted ceramic glass) */
-  --glass-bg: color-mix(in srgb, var(--surface-solid) 54%, transparent);
-  --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 68%, transparent);
-  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 40%, transparent);
-  --glass-border: color-mix(in srgb, var(--fg) 12%, rgb(255 255 255 / 0.55));
-  --glass-border-strong: color-mix(in srgb, var(--fg) 18%, rgb(255 255 255 / 0.75));
-  --glass-highlight: rgb(255 255 255 / 0.92);
+  --bg: #f6f4f0;
+  --fg: #14151a;
+  --muted: #4c4e56; /* ≥ 7:1 on --bg  (body copy) */
+  --subtle: #6b6e77; /* ≥ 4.6:1 on --bg  (small labels, AA) */
+  --line: rgb(20 21 26 / 0.1);
+  --line-strong: rgb(20 21 26 / 0.2);
+  --surface: rgb(255 254 251 / 0.72);
+  --surface-solid: #fffefb;
+  --surface-hover: rgb(20 21 26 / 0.05);
+  --glow: rgb(20 21 26 / 0.07);
+  --inverse-bg: #14151a;
+  --inverse-fg: #fbfaf7;
+  --scrollbar: rgb(0 0 0 / 0.16);
+  /* The only hue in the product: incandescent copper. */
+  --accent: #a8431b;
+  --accent-soft: rgb(168 67 27 / 0.16);
+
+  /* ── Material system ────────────────────────────────────────────────────
+   * Four materials, and nothing else. Each one exists because the interface
+   * needs a different physical relationship with the page:
+   *
+   *   plate   a structural panel that holds chrome (sidebar, composer)
+   *   raised  a lifted layer that floats over content (dialogs, popovers)
+   *   well    a recessed field that receives content (code, inputs, tracks)
+   *   glass   the *single* translucent overlay layer (header on scroll)
+   *
+   * Blur is a budget, not a style: exactly one glass surface may be visible,
+   * and it is never animated (blur + animation = a re-rasterised layer every
+   * frame). Everything else gets depth from hairlines and one soft shadow.
+   */
+  --plate: color-mix(in srgb, var(--surface-solid) 96%, var(--bg));
+  --plate-top: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --plate-shadow: 0 1px 0 rgb(20 21 26 / 0.03), 0 24px 56px -40px rgb(20 21 26 / 0.45);
+  --raised: var(--surface-solid);
+  --raised-top: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --well: color-mix(in srgb, var(--bg) 92%, var(--fg));
+  --well-top: inset 0 1px 2px rgb(20 21 26 / 0.05);
+  /* Warm key light + cool rim: the lighting story of the 3D scene, restated
+   * in CSS so flat surfaces share the same light source. */
+  --light-key: rgb(214 132 74 / 0.16);
+  --light-rim: rgb(96 116 148 / 0.12);
+
+  /* Overlay glass (used sparingly; see rules above). */
+  --glass-bg: color-mix(in srgb, var(--surface-solid) 84%, transparent);
+  --glass-bg-elevated: color-mix(in srgb, var(--raised) 92%, transparent);
+  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  --glass-border: color-mix(in srgb, var(--fg) 12%, transparent);
+  --glass-border-strong: color-mix(in srgb, var(--fg) 20%, transparent);
+  --glass-highlight: rgb(255 255 255 / 0.9);
   --glass-reflection: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.62) 0%,
-    rgb(255 255 255 / 0.16) 36%,
-    rgb(255 255 255 / 0) 68%
+    165deg,
+    rgb(255 255 255 / 0.5) 0%,
+    rgb(255 255 255 / 0.1) 42%,
+    rgb(255 255 255 / 0) 72%
   );
   --glass-shadow:
-    0 10px 34px rgb(15 23 42 / 0.1),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.04);
+    0 12px 32px -18px rgb(20 21 26 / 0.4),
+    inset 0 1px 0 var(--glass-highlight);
   --glass-shadow-elevated:
-    0 24px 64px rgb(15 23 42 / 0.18),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.05);
-  --glass-blur: 18px;
-  --glass-blur-elevated: 24px;
-  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 94%, transparent);
-  --glass-blur-dropdown: 32px;
+    0 28px 64px -28px rgb(20 21 26 / 0.5),
+    inset 0 1px 0 var(--glass-highlight);
+  --glass-blur: 14px;
+  --glass-blur-elevated: 18px;
+  --glass-dropdown-bg: color-mix(in srgb, var(--raised) 97%, transparent);
+  --glass-blur-dropdown: 20px;
   color-scheme: light;
 }
 
 html.dark {
-  --bg: #0b0d12;
-  --fg: #f8fafc;
-  --muted: rgb(248 250 252 / 0.68); /* ~9:1 on --bg */
-  --subtle: rgb(248 250 252 / 0.5); /* ~5:1 on --bg (AA) */
-  --line: rgb(255 255 255 / 0.07);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --surface: rgb(12 12 12 / 0.5);
-  --surface-solid: #11141b;
-  --surface-hover: rgb(255 255 255 / 0.075);
-  --glow: rgb(255 255 255 / 0.1);
-  --inverse-bg: #ffffff;
-  --inverse-fg: #0b0d12;
-  --scrollbar: rgb(255 255 255 / 0.15);
-  --accent: #a78bfa;
-  --accent-soft: rgb(167 139 250 / 0.22);
-  /* Premium glassmorphism material tokens (Dark: luminous smoked crystal glass) */
-  --glass-bg: color-mix(in srgb, var(--surface-solid) 46%, transparent);
-  --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 32%, transparent);
-  --glass-border: rgb(255 255 255 / 0.14);
-  --glass-border-strong: rgb(255 255 255 / 0.24);
-  --glass-highlight: color-mix(in srgb, var(--accent) 18%, rgb(255 255 255 / 0.24));
+  --bg: #0a0b0e;
+  --fg: #edeef1;
+  --muted: rgb(237 238 241 / 0.7); /* ~10:1 on --bg */
+  --subtle: rgb(237 238 241 / 0.55); /* ~5.6:1 on --bg (AA) */
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.17);
+  --surface: rgb(12 13 16 / 0.6);
+  --surface-solid: #111318;
+  --surface-hover: rgb(255 255 255 / 0.06);
+  --glow: rgb(255 255 255 / 0.09);
+  --inverse-bg: #f3f2ef;
+  --inverse-fg: #0a0b0e;
+  --scrollbar: rgb(255 255 255 / 0.16);
+  --accent: #e8894f;
+  --accent-soft: rgb(232 137 79 / 0.2);
+
+  --plate: color-mix(in srgb, var(--surface-solid) 94%, var(--bg));
+  --plate-top: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --plate-shadow: 0 1px 0 rgb(0 0 0 / 0.4), 0 28px 60px -44px rgb(0 0 0 / 0.9);
+  --raised: color-mix(in srgb, var(--surface-solid) 88%, var(--fg));
+  --raised-top: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --well: color-mix(in srgb, var(--bg) 78%, var(--fg));
+  --well-top: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  --light-key: rgb(232 137 79 / 0.22);
+  --light-rim: rgb(126 152 190 / 0.16);
+
+  --glass-bg: color-mix(in srgb, var(--surface-solid) 62%, transparent);
+  --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 80%, transparent);
+  --glass-bg-subtle: color-mix(in srgb, var(--surface-solid) 46%, transparent);
+  --glass-border: rgb(255 255 255 / 0.11);
+  --glass-border-strong: rgb(255 255 255 / 0.2);
+  --glass-highlight: color-mix(in srgb, var(--accent) 12%, rgb(255 255 255 / 0.16));
   --glass-reflection: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.13) 0%,
-    rgb(255 255 255 / 0.03) 38%,
-    rgb(255 255 255 / 0) 70%
+    165deg,
+    rgb(255 255 255 / 0.08) 0%,
+    rgb(255 255 255 / 0.02) 44%,
+    rgb(255 255 255 / 0) 74%
   );
   --glass-shadow:
-    0 12px 38px rgb(0 0 0 / 0.36),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(255 255 255 / 0.04);
+    0 16px 40px -22px rgb(0 0 0 / 0.85),
+    inset 0 1px 0 var(--glass-highlight);
   --glass-shadow-elevated:
-    0 24px 68px rgb(0 0 0 / 0.58),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 90%, transparent);
-  --glass-blur: 18px;
-  --glass-blur-elevated: 26px;
-  --glass-blur-dropdown: 32px;
+    0 32px 72px -30px rgb(0 0 0 / 0.9),
+    inset 0 1px 0 var(--glass-highlight);
+  --glass-blur: 14px;
+  --glass-blur-elevated: 18px;
+  --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 93%, transparent);
+  --glass-blur-dropdown: 20px;
   color-scheme: dark;
 }
 
@@ -119,17 +156,36 @@ html.dark {
   --color-surface: var(--surface);
   --color-surface-solid: var(--surface-solid);
   --color-surface-hover: var(--surface-hover);
+  --color-plate: var(--plate);
+  --color-raised: var(--raised);
+  --color-well: var(--well);
   --color-inverse: var(--inverse-bg);
   --color-on-inverse: var(--inverse-fg);
   --color-accent: var(--accent);
 
   --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  /* Editorial voice: used only where the page makes a statement. */
+  --font-display: var(--font-instrument), "Iowan Old Style", Georgia, "Times New Roman", serif;
 }
 
 @theme {
   /* The signature PROXIMA easing curve: fast start, soft landing. */
   --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /*
+   * Radii: machinery is nearly square. A design that rounds everything to 24px
+   * reads as a template; a 6–10px family reads as an instrument. Pills survive
+   * only where something is genuinely a pill (chips, avatars, toggle knobs).
+   * These overrides re-tune every `rounded-*` utility in the app at once.
+   */
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.4375rem;
+  --radius-xl: 0.5625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
+  --radius-4xl: 1.125rem;
 
   --shadow-glow: 0 0 25px var(--glow);
   --shadow-glow-strong: 0 0 50px rgb(255 255 255 / 0.15);
@@ -139,6 +195,7 @@ html.dark {
   --animate-fade-up: fade-up 0.6s var(--ease-premium) both;
   --animate-scale-in: scale-in 0.5s var(--ease-premium) both;
   --animate-msg-in: msg-in 0.55s var(--ease-premium) both;
+  --animate-signal: signal 2.4s var(--ease-premium) infinite;
 
   @keyframes blur-in {
     from {
@@ -184,6 +241,15 @@ html.dark {
       transform: none;
     }
   }
+  /* One travelling light along a hairline. The "thinking" language. */
+  @keyframes signal {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(320%);
+    }
+  }
 }
 
 /* ---------- Base ---------- */
@@ -201,13 +267,20 @@ html.dark {
     /* Themes may change the voice (see THEME_FONT_STACKS in lib/theme/palettes);
        an explicit font choice (--font-voice, set by lib/theme/fonts.ts) wins. */
     font-family: var(--font-voice, var(--font-body, var(--font-sans)));
-    font-weight: 500;
+    font-weight: 450;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     /* Only colours fade on theme change — cheap, no layout work. */
     transition:
       background-color 0.5s var(--ease-premium),
       color 0.5s var(--ease-premium);
+  }
+
+  /* Headings carry the editorial voice: medium weight, tight tracking. */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.028em;
   }
 
   * {
@@ -217,8 +290,8 @@ html.dark {
   }
 
   ::selection {
-    background: var(--fg);
-    color: var(--bg);
+    background: var(--accent);
+    color: #fff;
   }
 
   /* Visible, consistent keyboard focus everywhere (mouse clicks stay clean). */
@@ -259,70 +332,91 @@ html.dark {
   }
 }
 
-/* ---------- Reusable surfaces & helpers ---------- */
+/* ---------- Surfaces & materials ---------- */
 
 /*
- * Frosted glass. EXPENSIVE: at most three of these may be on screen at once.
- *
- * Audit (kept in sync by hand, see README → Performance):
- *   composer, desktop sidebar, landing header, login card — max 2 visible.
- * Blur is 12px on desktop and 8px on phones: past that the GPU cost climbs
- * quickly and nobody can see the difference behind a 0.7-alpha surface.
+ * `glass` = the single translucent overlay layer (floating header, popover).
+ * Expensive: at most ONE of these may be visible at once.
+ * Audit (kept in sync by hand): landing header, chat controls menu, dropdowns.
  */
 .proxima-text-glow {
   text-shadow: 0 0 22px color-mix(in srgb, var(--fg) 30%, transparent);
 }
 
 .proxima-logo-glow {
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--fg) 38%, transparent));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 45%, transparent));
 }
 
 html.dark .proxima-text-glow {
-  text-shadow: 0 0 28px rgba(255, 255, 255, 0.42);
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.28);
 }
 
 html.dark .proxima-logo-glow {
-  filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 8px rgba(255, 255, 255, 0.28));
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) 60%, transparent));
 }
 
 @utility glass {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
 }
 
 @media (max-width: 767px) {
   :root {
-    --glass-blur: 15px;
-    --glass-blur-elevated: 20px;
-    --glass-blur-dropdown: 24px;
+    --glass-blur: 12px;
+    --glass-blur-elevated: 14px;
+    --glass-blur-dropdown: 16px;
   }
+}
+
+/* A structural panel: opaque, hairline, one crisp top edge, one soft shadow. */
+@utility plate {
+  background-color: var(--plate);
+  border: 1px solid var(--line);
+  box-shadow:
+    var(--plate-top),
+    var(--plate-shadow);
+}
+
+/* A lifted layer: dialogs, popovers, command palette. */
+@utility raised {
+  background-color: var(--raised);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    var(--raised-top),
+    0 32px 64px -32px rgb(0 0 0 / 0.55);
+}
+
+/* A recessed field that receives content: code, inputs, tracks, previews. */
+@utility well {
+  background-color: var(--well);
+  border: 1px solid var(--line);
+  box-shadow: var(--well-top);
 }
 
 /* Elevated frosted optical surface for cards, dialogs & lists. */
 @utility glass-solid {
   background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
 }
 
-/* Classy, understated matte editorial card (no glassy blur or specular gloss). */
+/* Understated matte editorial card: no blur, no gloss, just a hairline. */
 @utility classy-card {
-  background-color: var(--surface-solid);
+  background-color: var(--plate);
   border: 1px solid var(--line);
   box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.04),
-    0 14px 34px -12px rgb(15 23 42 / 0.08);
+    var(--plate-top),
+    0 1px 2px rgb(20 21 26 / 0.03),
+    0 24px 48px -36px rgb(20 21 26 / 0.35);
   :where(.dark) & {
     box-shadow:
       0 1px 0 rgb(255 255 255 / 0.04) inset,
-      0 18px 40px -14px rgb(0 0 0 / 0.45);
+      0 24px 48px -32px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -356,112 +450,92 @@ html.dark .proxima-logo-glow {
   animation: controls-morph-back 260ms var(--ease-premium) both;
 }
 
-/* Layered structural glass container (settings sections, studio workspace, composer). */
+/* Layered structural container (settings sections, studio workspace). */
 @utility glass-panel {
-  background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  background-color: var(--plate);
+  border: 1px solid var(--line);
+  box-shadow:
+    var(--plate-top),
+    var(--plate-shadow);
 }
 
-/* Interactive frosted glass card with subtle border brightening on hover. */
+/* Interactive card: hairline that brightens, no blur. */
 @utility glass-card {
-  background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
-  transition: border-color 200ms var(--ease-premium), background-color 200ms var(--ease-premium),
+  background-color: var(--plate);
+  border: 1px solid var(--line);
+  box-shadow: var(--plate-top);
+  transition:
+    border-color 200ms var(--ease-premium),
+    background-color 200ms var(--ease-premium),
     transform 200ms var(--ease-premium);
 }
 
-/* Elevated modal dialog surface with crisp specular top bevel. */
+/* Elevated modal dialog surface: this one really does float. */
 @utility glass-dialog {
   background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-reflection);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur-elevated)) saturate(185%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-elevated)) saturate(185%);
+  backdrop-filter: blur(var(--glass-blur-elevated)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-elevated)) saturate(150%);
 }
 
 /* Floating dropdowns, popovers, and command palettes. */
 @utility glass-dropdown {
-  background-color: var(--glass-dropdown-bg, color-mix(in srgb, var(--surface-solid) 94%, transparent));
-  background-image: var(--glass-reflection);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow-elevated);
-  backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, 32px)) saturate(190%);
+  background-color: var(--glass-dropdown-bg, var(--raised));
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    var(--raised-top),
+    0 28px 56px -28px rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(var(--glass-blur-dropdown, 20px)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-dropdown, 20px)) saturate(150%);
 }
 
-/* Curved floating frosted top bar with luminous rim highlight. */
+/* Curved floating top bar with a luminous rim highlight. */
 @utility glass-header {
   background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-}
-
-/* Navigation rail & left-side drawer surface. */
-@utility glass-nav {
-  background-color: var(--glass-bg);
-  background-image: var(--glass-reflection);
-  border-color: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-}
-
-/* Translucent frosted search & text inputs with smooth focus illumination. */
-@utility glass-input {
-  background-color: var(--glass-bg-subtle);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  transition: border-color 180ms var(--ease-premium), background-color 180ms var(--ease-premium),
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+/* Navigation rail & left-side drawer surface: structural, not glassy. */
+@utility glass-nav {
+  background-color: var(--plate);
+  border-color: var(--line);
+  box-shadow: var(--plate-shadow);
+}
+
+/* Text inputs and search fields: recessed, hairline focus. */
+@utility glass-input {
+  background-color: var(--well);
+  border: 1px solid var(--line);
+  box-shadow: var(--well-top);
+  transition:
+    border-color 180ms var(--ease-premium),
+    background-color 180ms var(--ease-premium),
     box-shadow 180ms var(--ease-premium);
 }
 
-/* Quiet frosted pill chip (badges, floating buttons, status indicators). */
+/* Quiet chip (badges, status indicators). */
 @utility glass-pill {
-  background-color: var(--glass-bg-subtle);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(165%);
-  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  background-color: var(--well);
+  border: 1px solid var(--line);
 }
 
-/* Tactile frosted glass secondary button surface. */
+/* Tactile secondary button surface. */
 @utility glass-button {
-  background-color: var(--glass-bg-subtle);
-  background-image: var(--glass-reflection);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(12px) saturate(165%);
-  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  background-color: var(--well);
+  border: 1px solid var(--line);
+  box-shadow: var(--well-top);
 }
 
 @utility text-glow {
-  text-shadow: 0 0 20px rgb(0 0 0 / 0.1);
-  :where(.dark) & {
-    text-shadow: 0 0 30px rgb(255 255 255 / 0.4);
-  }
+  text-shadow: none;
 }
 
 @utility text-glow-strong {
-  text-shadow: 0 0 30px rgb(0 0 0 / 0.15);
-  :where(.dark) & {
-    text-shadow:
-      0 0 40px rgb(255 255 255 / 0.55),
-      0 0 10px rgb(255 255 255 / 0.25);
-  }
+  text-shadow: none;
 }
 
 /* Minimum 44×44px touch target (Apple/Google guideline). */
@@ -482,6 +556,64 @@ html.dark .proxima-logo-glow {
 }
 @utility pr-safe {
   padding-right: env(safe-area-inset-right);
+}
+
+/* ---------- Signature motifs ---------- */
+
+/*
+ * `display` is the editorial voice: Instrument Serif, only for statements
+ * (hero line, section statements, the footer wordmark). Never for UI chrome.
+ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  font-feature-settings: "liga" 1, "kern" 1;
+}
+
+/* Mono metadata: indices, timestamps, coordinates. Sentence case, wide. */
+@utility measure {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility signal-rule-light {
+  position: absolute;
+  inset-block: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.9;
+  animation: signal 2.4s var(--ease-premium) infinite;
+}
+
+/*
+ * The composer. A plate with one moving part: a light line that travels along
+ * its top edge while the field has focus. That single detail does the work that
+ * a glow, a gradient border and a scale animation used to fight over.
+ */
+.composer-shell {
+  position: relative;
+}
+.composer-light {
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition:
+    transform 0.7s var(--ease-premium),
+    opacity 0.3s var(--ease-premium);
+  pointer-events: none;
+}
+.composer-shell:focus-within .composer-light {
+  opacity: 0.95;
+  transform: scaleX(1);
 }
 
 /* ---------- Chat (Phase 4) ---------- */
@@ -638,30 +770,40 @@ html.dark .proxima-logo-glow {
   }
 }
 
-/* ---------- Chat messages & Markdown replies (exact super-fat Montserrat 900 matching top-left Proxima) ---------- */
+/* ---------- Chat messages & Markdown replies ----------
+ * Reading surface, not a poster. Replies are set in the UI sans at a normal
+ * weight with a comfortable measure; emphasis is carried by ink value and
+ * hairlines instead of by making every glyph heavier. Display type is reserved
+ * for the landing page and for section statements.
+ */
 .message-text,
 .chat-composer-input {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.025em;
+  font-weight: 450;
+  letter-spacing: -0.005em;
 }
 .chat-composer-input::placeholder {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.message-text {
+  /* The person's own words: slightly tighter, because they are a short beat. */
+  font-weight: 500;
 }
 
 .markdown {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 14.5px;
-  font-weight: 900;
-  line-height: 1.68;
-  letter-spacing: -0.02em;
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.72;
+  letter-spacing: -0.004em;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .markdown strong,
 .markdown b {
-  font-weight: 900;
+  font-weight: 650;
 }
 .markdown > div > :first-child,
 .markdown > :first-child {
@@ -677,11 +819,11 @@ html.dark .proxima-logo-glow {
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  margin: 1.4em 0 0.5em;
+  margin: 1.6em 0 0.55em;
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.022em;
 }
 .markdown h1 {
   font-size: 1.5em;
@@ -707,7 +849,7 @@ html.dark .proxima-logo-glow {
   color: var(--subtle);
 }
 .markdown strong {
-  font-weight: 800;
+  font-weight: 650;
 }
 .markdown blockquote {
   border-left: 3px solid var(--line-strong);
@@ -749,14 +891,13 @@ html.dark .proxima-logo-glow {
 }
 .markdown th {
   background: var(--surface-hover);
-  font-weight: 800;
+  font-weight: 600;
 }
 @media (max-width: 640px) {
-  /* Phones: the desktop reply size feels oversized in a narrow column —
-     step it down a notch with slightly tighter leading. */
+  /* Phones: step the reply down a notch, keep the leading generous. */
   .markdown {
-    font-size: 13.5px;
-    line-height: 1.62;
+    font-size: 14.5px;
+    line-height: 1.68;
   }
   .markdown table {
     font-size: 0.86em;
@@ -977,18 +1118,90 @@ html.lenis body {
   }
 }
 
-/* Hero headline: each word goes blur → sharp (pure CSS, so it paints instantly = fast LCP). */
-.reveal-word {
-  display: inline-block;
-  animation: word-in 1.2s var(--ease-premium) backwards;
-  animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+/* Hero lines rise through a mask. Transform + opacity only (no blur → no
+   per-frame re-rasterise), and `backwards` leaves nothing behind. */
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
-@keyframes word-in {
+.line-mask > span {
+  display: block;
+  animation: line-rise 1.05s var(--ease-premium) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms + 90ms);
+}
+@keyframes line-rise {
   from {
-    opacity: 0.01;
-    filter: blur(var(--reveal-blur));
-    transform: translateY(0.22em);
+    opacity: 0.001;
+    transform: translateY(106%);
   }
+}
+
+/* The ruled margins of the landing page: two hairlines that define the column
+   and make the composition feel drafted rather than centred. */
+.ruled {
+  position: relative;
+}
+.ruled::before,
+.ruled::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--line) 12%, var(--line) 88%, transparent);
+  pointer-events: none;
+}
+.ruled::before {
+  left: 0;
+}
+.ruled::after {
+  right: 0;
+}
+@media (max-width: 900px) {
+  .ruled::before,
+  .ruled::after {
+    display: none;
+  }
+}
+
+/* A section marker: mono index + hairline that runs to the edge. */
+.marker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.marker::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Ledger rows: the index lights up and the row's leading rule draws in. */
+.ledger-row {
+  position: relative;
+}
+.ledger-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 1px;
+  width: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.55s var(--ease-premium);
+  opacity: 0.85;
+}
+@media (hover: hover) {
+  .ledger-row:hover::before {
+    transform: scaleX(1);
+  }
+}
+.ledger-row:focus-within::before {
+  transform: scaleX(1);
 }
 
 /* Scroll reveals. Hidden ONLY when JavaScript runs (<html class="js">), so the
@@ -1039,85 +1252,6 @@ html[data-hidden="true"] *::after {
 }
 [data-magnetic][data-active] > * {
   transition-duration: 0.18s;
-}
-
-/* Hover glow that follows the mouse inside cards (desktop only). */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), var(--spot), transparent 65%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s var(--ease-premium);
-}
-@media (hover: hover) and (pointer: fine) {
-  .spotlight:hover::before {
-    opacity: 1;
-  }
-}
-
-/* Custom cursor (desktop, only after the mouse moves; text fields keep the I-beam). */
-html.has-cursor,
-html.has-cursor * {
-  cursor: none !important;
-}
-html.has-cursor :is(input, textarea, [contenteditable="true"]) {
-  cursor: text !important;
-}
-.cursor-dot,
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 300;
-  pointer-events: none;
-  border-radius: 9999px;
-  opacity: 0;
-}
-.cursor-dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  background: var(--fg);
-  transition:
-    opacity 0.2s var(--ease-premium),
-    scale 0.3s var(--ease-premium);
-}
-.cursor-ring {
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  border: 1px solid var(--fg);
-  transition:
-    opacity 0.3s var(--ease-premium),
-    scale 0.45s var(--ease-premium);
-}
-.cursor-dot[data-visible] {
-  opacity: 1;
-}
-.cursor-ring[data-visible] {
-  opacity: 0.3;
-}
-.cursor-ring[data-visible][data-hover] {
-  opacity: 0.55;
-  scale: 1.55;
-}
-.cursor-dot[data-hover] {
-  scale: 0;
-}
-.cursor-ring[data-down] {
-  scale: 0.85;
-}
-.cursor-ring[data-text],
-.cursor-dot[data-text] {
-  opacity: 0 !important;
 }
 
 /* Voice waveform bars + scroll hint */
@@ -1263,33 +1397,6 @@ footer nav a[data-current] {
 }
 
 /* ---------- Premium surfaces (Phase 6) ---------- */
-
-/*
- * Gradient-mesh "spotlight" behind the empty chat state. Pure radial gradients
- * (no blur filter, no animation) so it costs nothing to paint, even on a phone.
- */
-.ai-mesh {
-  position: absolute;
-  inset: -20% -10% auto -10%;
-  height: 90%;
-  pointer-events: none;
-  background:
-    radial-gradient(42% 46% at 50% 30%, var(--accent-soft) 0%, transparent 72%),
-    radial-gradient(34% 38% at 74% 42%, rgb(255 255 255 / 0.05) 0%, transparent 70%),
-    radial-gradient(38% 42% at 24% 38%, rgb(255 255 255 / 0.04) 0%, transparent 70%);
-  mask-image: radial-gradient(70% 70% at 50% 35%, black 30%, transparent 100%);
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 35%, black 30%, transparent 100%);
-}
-
-/* 3% film grain. An inline SVG (≈300 bytes) — no image request. */
-.noise-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
 
 /* The "thinking" shimmer. Transform-only. */
 .shimmer-line {
@@ -1809,12 +1916,6 @@ html[data-scene="media"] .glass-dropdown {
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
-}
-
-html[data-scene="media"] .ai-mesh,
-html[data-scene="media"] .noise-layer,
-html[data-scene="media"] .spotlight::before {
-  display: none;
 }
 
 html[data-scene="media"] .markdown.is-streaming {

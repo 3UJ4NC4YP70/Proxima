@@ -181,7 +181,7 @@ export function MessageList({
                 className="absolute top-0 left-0 w-full px-3 pb-4 sm:px-6 sm:pb-6"
                 style={{ transform: `translateY(${item.start}px)` }}
               >
-                <div className="mx-auto w-full max-w-3xl">
+                <div className="mx-auto w-full max-w-[46rem]">
                   <MessageItem
                     message={message}
                     projectFiles={mergedFiles}
@@ -202,7 +202,7 @@ export function MessageList({
 
       {conversation.loadingOlder && (
         <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center" role="status">
-          <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold text-muted">
+          <span className="rounded-md border border-line bg-plate px-2.5 py-1 text-[11px] font-medium text-muted">
             Loading older messages…
           </span>
         </div>
@@ -223,7 +223,7 @@ export function MessageList({
             exit={{ opacity: 0, y: 8, filter: "blur(6px)" }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             whileTap={{ scale: 0.95 }}
-            className="glass-pill absolute bottom-4 left-1/2 inline-flex h-10 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-xs font-bold shadow-glow"
+            className="absolute bottom-4 left-1/2 inline-flex h-9 -translate-x-1/2 items-center gap-2 rounded-md border border-line-strong bg-plate px-3 text-[11.5px] font-medium text-fg shadow-[0_10px_30px_-16px_rgb(0_0_0/0.6)]"
           >
             <ArrowDown weight="bold" className="size-4" aria-hidden /> Latest
           </m.button>

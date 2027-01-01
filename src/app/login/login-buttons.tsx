@@ -83,7 +83,7 @@ export function GoogleSignIn({ callbackUrl }: { callbackUrl: string }) {
         icon={<GoogleIcon />}
         label="Continue with Google"
         pendingLabel="Opening Google…"
-        className="bg-white text-slate-900 shadow-glow dark:bg-white"
+        className="rounded-md border border-line-strong bg-white text-slate-900 transition-colors duration-200 hover:bg-[#f6f6f4] dark:bg-white"
       />
     </form>
   );
@@ -97,7 +97,7 @@ export function GithubSignIn({ callbackUrl }: { callbackUrl: string }) {
         icon={<GithubIcon />}
         label="Continue with GitHub"
         pendingLabel="Opening GitHub…"
-        className="bg-[#24292f] text-white shadow-glow"
+        className="rounded-md bg-[#24292f] text-white transition-colors duration-200 hover:bg-[#2f3742]"
       />
     </form>
   );

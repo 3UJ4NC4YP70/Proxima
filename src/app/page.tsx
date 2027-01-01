@@ -9,7 +9,7 @@ import { DeferredLiveDemo } from "@/components/landing/deferred-live-demo";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
-import { SectionHeading } from "@/components/landing/magnetic";
+import { SectionMark } from "@/components/landing/section-mark";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteFooter } from "@/components/landing/site-footer";
@@ -34,9 +34,14 @@ const jsonLd = {
 
 /**
  * The PROXIMA landing page.
- * Static (built once, served instantly). Only the theme button and the motion
- * effects ship JavaScript up front; the live demo's chunk loads when you
- * approach it.
+ *
+ * Static (built once, served instantly). Only the theme button and the hero's
+ * deferred effects ship JavaScript up front; the aperture mounts on idle and
+ * the live demo's chunk loads when you approach it.
+ *
+ * The page is one continuous score: hero (instrument at rest) → capabilities
+ * (a spec sheet) → protocol (a path) → demo (the instrument in your hands) →
+ * questions → close. No section repeats another's shape.
  */
 export default function Home() {
   return (
@@ -52,24 +57,37 @@ export default function Home() {
           <Hero />
           <Skills />
           <HowItWorks />
-          {/* One centred block: no carousel, no sideways slider — the demo sits
-              in the middle of the viewport when you reach it. */}
+
+          {/*
+            The demo sits in the middle of the viewport when you reach it — one
+            centred object, framed by a hairline and a mono caption so it reads
+            as the product rather than as an embedded widget.
+          */}
           <section
             id="demo"
             aria-labelledby="demo-title"
-            className="flex min-h-[100svh] flex-col justify-center px-4 py-24 sm:px-8 sm:py-32"
+            className="flex min-h-[100svh] flex-col justify-center px-6 py-24 sm:px-10 sm:py-32"
           >
-            <SectionHeading
-              id="demo-title"
-              eyebrow="Live demo"
-              title="Try it right now."
-              text="A real conversation with the live engine — no account needed, nothing saved."
-            />
-            <div data-reveal className="mt-12">
-              {/* The demo's code and JavaScript wait until it is near the screen. */}
-              <DeferredLiveDemo />
+            <div className="ruled mx-auto w-full max-w-[1240px] px-0 sm:px-10">
+              <SectionMark
+                index="03"
+                id="demo-title"
+                label="Live demo"
+                title="Use it before you sign in."
+                text="A real conversation with the live engine. Nothing is saved and no account is needed."
+                action={
+                  <p className="measure hidden text-subtle sm:block">
+                    <span className="mr-2 inline-block size-1.5 -translate-y-px rounded-full bg-[var(--accent)] align-middle" />
+                    engine connected
+                  </p>
+                }
+              />
+              <div data-reveal className="mt-12">
+                <DeferredLiveDemo />
+              </div>
             </div>
           </section>
+
           <Faq />
         </main>
         <SiteFooter />

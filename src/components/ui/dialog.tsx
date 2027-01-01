@@ -67,9 +67,9 @@ export function Dialog({
         if (e.target === ref.current) onClose(); // click on the backdrop
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl glass-dialog p-0 text-fg",
+        "m-auto w-[calc(100%-2rem)] max-w-md rounded-xl raised p-0 text-fg",
         "max-h-[min(90dvh,48rem)] overflow-y-auto overscroll-contain",
-        "backdrop:bg-black/55 backdrop:backdrop-blur-md open:animate-scale-in",
+        "backdrop:bg-black/60 open:animate-scale-in",
         className,
       )}
     >
@@ -77,7 +77,7 @@ export function Dialog({
         <div className={cn("p-4 sm:p-7", contentClassName)}>
           <div className="mb-3.5 flex items-start justify-between gap-3 sm:mb-5 sm:gap-4">
             <div>
-              <h2 id={titleId} className="text-base font-black tracking-tight sm:text-lg">
+              <h2 id={titleId} className="text-[15px] font-semibold tracking-tight sm:text-base">
                 {title}
               </h2>
               {description && (
@@ -91,7 +91,7 @@ export function Dialog({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="-mt-1 -mr-2 inline-flex tap items-center justify-center rounded-xl text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                className="-mt-1 -mr-2 inline-flex tap items-center justify-center rounded-md text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
               >
                 <X weight="bold" className="size-5" aria-hidden />
               </button>

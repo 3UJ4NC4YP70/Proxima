@@ -38,7 +38,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
       <main id="main" className="relative z-10 flex flex-1 items-center justify-center px-5 pb-16">
         <section
           aria-labelledby="admin-login-title"
-          className="w-full max-w-md animate-scale-in rounded-2xl glass p-7 sm:p-9"
+          className="w-full max-w-md animate-scale-in rounded-xl raised p-7 sm:p-9"
         >
           <p className="font-mono text-[11px] font-semibold tracking-[0.3em] text-subtle uppercase">
             Restricted area

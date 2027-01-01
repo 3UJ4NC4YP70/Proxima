@@ -41,7 +41,7 @@ const SOURCE_LABELS: Record<string, string> = {
 
 function TopBar({ children }: { children: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface-solid shadow-glow">
+    <header className="sticky top-0 z-20 border-b border-line bg-bg">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <Logo />
@@ -81,7 +81,7 @@ export default async function AdminKeyPage() {
         <main id="main" className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-5">
           <section
             aria-labelledby="adminkey-title"
-            className="w-full max-w-md animate-scale-in rounded-2xl glass p-6 sm:p-8"
+            className="w-full max-w-md animate-scale-in rounded-xl raised p-6 sm:p-8"
           >
             <p className="flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.3em] text-subtle uppercase">
               <Key weight="bold" className="size-3.5" aria-hidden />

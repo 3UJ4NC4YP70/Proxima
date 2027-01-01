@@ -89,7 +89,7 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
 
   return (
     <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe">
-      <header className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
+      <header className="mx-auto flex max-w-2xl items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-6">
         <Logo />
         <div className="flex items-center gap-1">
           <ButtonLink href="/settings" variant="ghost" className="px-3 whitespace-nowrap">
@@ -99,18 +99,19 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-3 pb-16 sm:gap-5 sm:px-6 sm:pb-20">
-        <div className="animate-fade-up pt-3 pb-1 sm:pt-4 sm:pb-2">
-          <h1 className="text-2xl font-black tracking-tight sm:text-4xl">Memory</h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-sm">
+      <main id="main" className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-16 sm:gap-4 sm:px-6 sm:pb-20">
+        <div className="animate-fade-up pt-6 pb-1 sm:pt-8 sm:pb-2">
+          <p className="measure text-subtle">account · memory</p>
+          <h1 className="display mt-2 text-[clamp(1.9rem,5vw,2.6rem)] leading-none">Memory</h1>
+          <p className="mt-2 text-[13px] text-muted sm:text-[13.5px]">
             Short notes PROXIMA keeps between chats — and every one of them is yours to change.
           </p>
         </div>
 
-        <section className="glass-panel rounded-3xl p-4 sm:p-7">
+        <section className="rounded-xl border border-line bg-plate p-4 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-extrabold">
+              <p className="text-sm font-semibold">
                 Memory is {isEnabled ? "on" : "off"}
                 {isEnabled ? <Check weight="bold" className="ml-1.5 inline size-4 text-[var(--accent-text)]" /> : null}
               </p>
@@ -141,8 +142,8 @@ export function MemoryView({ enabled, consented, memories }: { enabled: boolean;
           </div>
         </section>
 
-        <section className="glass-panel rounded-3xl p-4 sm:p-7">
-          <h2 className="text-base font-black tracking-tight sm:text-lg">What&apos;s remembered</h2>
+        <section className="rounded-xl border border-line bg-plate p-4 sm:p-7">
+          <h2 className="text-[15px] font-semibold tracking-tight sm:text-base">What&apos;s remembered</h2>
 
           {items.length === 0 ? (
             <p className="mt-2 text-[13px] leading-snug text-muted sm:mt-3 sm:text-sm">

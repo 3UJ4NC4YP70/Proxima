@@ -24,11 +24,6 @@ export default async function WelcomePage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden pt-safe pr-safe pb-safe pl-safe">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[70vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_65%)]"
-      />
-
       <header className="relative z-10 flex items-center justify-between px-5 py-4 sm:px-8">
         <Logo />
         <ThemeToggle />
@@ -38,11 +33,10 @@ export default async function WelcomePage() {
         {/* The ONE backdrop-blur surface on this page. */}
         <section
           aria-labelledby="welcome-title"
-          className="w-full max-w-md animate-scale-in rounded-3xl glass p-6 sm:p-9"
+          className="w-full max-w-md animate-scale-in raised rounded-xl p-6 sm:p-9"
         >
-          <p className="font-mono text-[11px] font-bold tracking-[0.3em] text-subtle uppercase">
-            Welcome to {site.name}
-          </p>
+          <p className="measure text-subtle">welcome to</p>
+          <h1 className="display mt-2 mb-6 text-[clamp(1.9rem,6vw,2.6rem)] leading-none">{site.name}</h1>
           <SignupForm profile={toProfile(user)} />
         </section>
       </main>

@@ -225,13 +225,11 @@ export function LiveDemo() {
           },
           {
             signal: controller.signal,
+            // stream-chat calls onThinkingEvent for every SSE event, including
+            // thinking-summary, which normalizeCognitionEvent already routes to
+            // the session. Wiring onThinkingSummary separately would double-append.
             onThinkingEvent: (event) =>
               cognition.handleEvent(event, { sessionId: thinkingSessionId }),
-            onThinkingSummary: (text) =>
-              cognition.handleEvent(
-                { event: "thinking-summary", data: { text } },
-                { sessionId: thinkingSessionId },
-              ),
             onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
             onText: (chunk) => patch((m) => ({ content: m.content + chunk })),
             onDone: (done) =>

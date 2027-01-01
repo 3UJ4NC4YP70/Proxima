@@ -442,7 +442,7 @@ export const Composer = memo(function Composer({
   return (
     <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
       {voice?.enabled && (
-        <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-2 px-1 text-xs">
+        <div className="mx-auto mb-2 flex w-full max-w-[46rem] flex-wrap items-center gap-2 px-1 text-[11.5px]">
           <span
             className={cn(
               "inline-flex size-7 items-center justify-center rounded-full border",
@@ -468,7 +468,7 @@ export const Composer = memo(function Composer({
             <button
               type="button"
               onClick={voice.onStopSpeaking}
-              className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              className="inline-flex min-h-8 items-center rounded-md border border-line px-2.5 font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
             >
               Stop reading
             </button>
@@ -476,7 +476,7 @@ export const Composer = memo(function Composer({
             <button
               type="button"
               onClick={stopListening}
-              className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+              className="inline-flex min-h-8 items-center rounded-md border border-line px-2.5 font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
             >
               Stop listening
             </button>
@@ -486,7 +486,7 @@ export const Composer = memo(function Composer({
               onClick={startListening}
               disabled={!speechSupported}
               title={speechSupported ? "Ask with your voice" : "Voice input isn't supported in this browser"}
-              className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg disabled:opacity-40"
+              className="inline-flex min-h-8 items-center rounded-md border border-line px-2.5 font-medium text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg disabled:opacity-40"
             >
               Talk now
             </button>
@@ -497,9 +497,9 @@ export const Composer = memo(function Composer({
 
       <form
         className={cn(
-          "relative z-10 mx-auto w-full max-w-2xl rounded-[1.45rem] transition-[box-shadow,border-color] duration-300",
-          "focus-within:shadow-glow",
-          dragging && "shadow-glow-strong",
+          "composer-shell relative z-10 mx-auto w-full max-w-[46rem] rounded-xl transition-shadow duration-300",
+          "focus-within:shadow-[0_18px_40px_-32px_rgb(0_0_0/0.6)]",
+          dragging && "border-[var(--accent)] bg-plate",
           activeMeme?.kind === "wasted" && "composer-wasted-ring",
           activeMeme?.kind === "skull" && "composer-skull-ring",
         )}
@@ -526,10 +526,12 @@ export const Composer = memo(function Composer({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-0 -z-10 rounded-[1.45rem] glass-panel transition-[border-color] duration-300",
-            dragging && "border-line-strong",
+            "pointer-events-none absolute inset-0 -z-10 rounded-xl border border-line bg-plate transition-colors duration-300",
+            dragging && "border-line-strong bg-surface-hover",
           )}
-        />
+        >
+          <span className="composer-light" />
+        </div>
         <ComposerMemeStage active={activeMeme} onDismiss={dismissMeme} />
         <ComposerPeeker
           focused={focused}
@@ -543,7 +545,7 @@ export const Composer = memo(function Composer({
               <ul className="flex flex-wrap gap-2" aria-label="Pictures to send">
                 {images.map((image) => (
                   <li key={image.key} className="relative">
-                    <div className="size-16 overflow-hidden rounded-2xl border border-line bg-surface-hover sm:size-20">
+                    <div className="size-16 overflow-hidden rounded-md border border-line bg-surface-hover sm:size-20">
                       {image.status === "ready" && image.url ? (
                         // Our own endpoint, so a plain <img> is right (and <Image> can't optimise API routes).
                         // eslint-disable-next-line @next/next/no-img-element
@@ -567,7 +569,7 @@ export const Composer = memo(function Composer({
                       type="button"
                       onClick={() => removeImage(image.key)}
                       aria-label={`Remove ${image.name}`}
-                      className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-inverse text-on-inverse shadow"
+                      className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-inverse text-on-inverse shadow-sm"
                     >
                       <X weight="bold" className="size-3" aria-hidden />
                     </button>
@@ -581,7 +583,7 @@ export const Composer = memo(function Composer({
                 {files.map((file) => (
                   <li
                     key={file.id}
-                    className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-line bg-surface-hover pr-1 pl-3 text-xs font-semibold"
+                    className="inline-flex h-9 max-w-full items-center gap-2 rounded-md border border-line bg-well pr-1 pl-3 text-xs font-medium"
                   >
                     <FileText weight="bold" className="size-4 shrink-0 text-muted" aria-hidden />
                     <span className="max-w-[12rem] truncate">{file.name}</span>
@@ -633,7 +635,7 @@ export const Composer = memo(function Composer({
           autoComplete="off"
           spellCheck
           aria-invalid={tooLong || undefined}
-          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1.5 text-[14.5px] font-black tracking-tight leading-snug placeholder:font-black placeholder:text-subtle focus:outline-none focus-visible:outline-none sm:px-4 sm:pt-3"
+          className="chat-composer-input block max-h-[156px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-[15px] leading-relaxed placeholder:text-subtle focus:outline-none focus-visible:outline-none"
         />
         {interim && (
           <p className="px-4 pb-1 text-xs text-subtle italic" aria-live="polite">
@@ -646,7 +648,7 @@ export const Composer = memo(function Composer({
           </p>
         )}
 
-        <div role="group" aria-label="Message actions" className="flex items-center gap-1 px-2 pb-1.5">
+        <div role="group" aria-label="Message actions" className="flex items-center gap-1 px-2 pb-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             <ModeMenu mode={mode} onChange={onModeChange} className="shrink-0" />
 
@@ -656,7 +658,7 @@ export const Composer = memo(function Composer({
                 aria-pressed="true"
                 aria-label="Turn off create image in chat"
                 onClick={() => onImageModeChange?.(false)}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 text-xs font-bold text-[var(--accent-text)] transition-colors duration-200 hover:bg-[var(--accent)]/15"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 text-xs font-bold text-[var(--accent-text)] transition-colors duration-200 hover:bg-[var(--accent)]/15"
               >
                 <Sparkle weight="fill" className="size-3.5" aria-hidden />
                 Image
@@ -731,7 +733,7 @@ export const Composer = memo(function Composer({
                 <div
                   role="dialog"
                   aria-label="Chat options"
-                  className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 max-h-[min(70dvh,24rem)] w-[min(19rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-2xl p-2"
+                  className="raised absolute bottom-full left-0 z-40 mb-2 max-h-[min(70dvh,24rem)] w-[min(19rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in overflow-y-auto overscroll-contain rounded-xl p-2"
                 >
                   <p className="px-2 pt-1 pb-2 text-[11px] font-semibold text-subtle">
                     Chat options
@@ -825,7 +827,7 @@ export const Composer = memo(function Composer({
                   exit={{ opacity: 0, scale: 0.5, rotate: 90 }}
                   transition={SPRING.snappy}
                   whileTap={{ scale: 0.92 }}
-                  className="col-start-1 row-start-1 inline-flex size-9 items-center justify-center rounded-xl bg-inverse text-on-inverse"
+                  className="col-start-1 row-start-1 inline-flex size-9 items-center justify-center rounded-md bg-inverse text-on-inverse"
                 >
                   <Stop weight="fill" className="size-4" aria-hidden />
                 </m.button>
@@ -840,7 +842,7 @@ export const Composer = memo(function Composer({
                   exit={{ opacity: 0, scale: 0.5, rotate: -90 }}
                   transition={SPRING.snappy}
                   whileTap={{ scale: 0.92 }}
-                  className="col-start-1 row-start-1 inline-flex size-9 items-center justify-center rounded-xl bg-inverse text-on-inverse shadow-glow disabled:opacity-50 disabled:shadow-none"
+                  className="col-start-1 row-start-1 inline-flex size-9 items-center justify-center rounded-md bg-inverse text-on-inverse transition-opacity disabled:opacity-40"
                 >
                   <ArrowUp weight="bold" className="size-4.5" aria-hidden />
                 </m.button>
@@ -950,9 +952,9 @@ function AttachMenu({
             const index = all.indexOf(document.activeElement as HTMLElement);
             all[(index + (event.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
           }}
-          className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(15rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
+          className="raised absolute bottom-full left-0 z-40 mb-2 w-[min(15rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in rounded-xl p-1.5"
         >
-          <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
+          <div className="measure flex items-center gap-2 px-3 pt-2 pb-1.5 text-subtle">
             <span className="size-1.5 rounded-full bg-[var(--accent)]" aria-hidden />
             Add to chat
           </div>
@@ -968,9 +970,9 @@ function AttachMenu({
                 setOpen(false);
                 item.run();
               }}
-              className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-semibold transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] font-medium transition-colors duration-150 hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-surface-hover text-[var(--accent-text)]">
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-hover text-[var(--accent-text)]">
                 {item.icon}
               </span>
               <span className="min-w-0 flex-1">{item.label}</span>
@@ -1009,7 +1011,7 @@ function IconButton({
       title={label}
       aria-pressed={pressed}
       className={cn(
-        "inline-flex tap shrink-0 items-center justify-center rounded-2xl text-muted",
+        "inline-flex tap shrink-0 items-center justify-center rounded-md text-muted",
         "transition-[color,background-color,transform] duration-200 hover:bg-surface-hover hover:text-fg active:scale-95 disabled:opacity-30",
         className,
       )}

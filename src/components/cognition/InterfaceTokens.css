@@ -12,7 +12,8 @@
   --cognition-text: var(--muted, #8b8b8b);
   --cognition-text-strong: var(--fg, #e8e8e8);
   --cognition-line: var(--line-strong, rgba(128, 128, 128, 0.28));
-  --cognition-dot: var(--fg, #e8e8e8);
+  /* The one accent in the product marks the live signal. */
+  --cognition-dot: var(--accent, #e8894f);
   --cognition-surface: transparent;
   --cognition-font: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }

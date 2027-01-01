@@ -16,7 +16,7 @@ const LiveDemo = dynamic(() => import("./live-demo").then((mod) => mod.LiveDemo)
   ssr: false,
   loading: () => (
     <div className="mx-auto w-full max-w-3xl" aria-hidden>
-      <div className="h-[520px] animate-pulse rounded-[2rem] border border-line bg-surface-hover" />
+      <div className="h-[520px] animate-pulse rounded-xl border border-line bg-surface-hover" />
     </div>
   ),
 });

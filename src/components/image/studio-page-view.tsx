@@ -37,7 +37,7 @@ function StudioPageInner() {
 
   return (
     <div className="min-h-dvh pt-safe pr-safe pb-safe pl-safe">
-      <header className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
+      <header className="mx-auto flex max-w-3xl items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-6">
         <Logo />
         <div className="flex items-center gap-1">
           <ButtonLink href="/app" variant="ghost" className="px-3 whitespace-nowrap">
@@ -51,13 +51,14 @@ function StudioPageInner() {
 
       <main id="main" className="mx-auto flex max-w-3xl flex-col gap-5 px-3 pb-20 sm:px-6">
         <div className="animate-fade-up pt-3 pb-1">
-          <h1 className="text-2xl font-black tracking-tight min-[380px]:text-3xl sm:text-4xl">Image Studio</h1>
-          <p className="mt-2 text-sm text-muted">
+          <p className="measure text-subtle">workspace · pictures</p>
+          <h1 className="display mt-2 text-[clamp(1.9rem,5vw,2.7rem)] leading-none">Image Studio</h1>
+          <p className="mt-2.5 text-[13.5px] text-muted">
             Create pictures from a prompt or upload one and describe the change.
           </p>
         </div>
 
-        <section className="glass-panel rounded-3xl p-4 sm:p-7">
+        <section className="rounded-xl border border-line bg-plate p-4 sm:p-7">
           <StudioWorkspace notify={notify} />
         </section>
       </main>

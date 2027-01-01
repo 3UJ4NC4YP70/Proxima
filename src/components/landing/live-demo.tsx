@@ -317,7 +317,7 @@ export function LiveDemo() {
             type="button"
             onClick={reset}
             disabled={messages.length === 0}
-            className="inline-flex tap items-center gap-2 rounded-xl px-3 text-xs font-bold text-muted transition-[color,background-color,opacity] duration-300 hover:bg-surface-hover hover:text-fg disabled:opacity-0"
+            className="btn btn-ghost compact disabled:opacity-0"
           >
             <ArrowClockwise weight="bold" className="size-4" aria-hidden />
             New demo
@@ -417,7 +417,7 @@ export function LiveDemo() {
                 type="button"
                 onClick={() => abortRef.current?.abort()}
                 aria-label="Stop reply"
-                className="flex size-10 shrink-0 items-center justify-center rounded-md bg-inverse text-on-inverse transition-transform duration-300 ease-premium active:scale-95"
+                className="btn-icon shrink-0 disabled:opacity-30"
               >
                 <Stop weight="fill" className="size-4" aria-hidden />
               </button>
@@ -426,7 +426,7 @@ export function LiveDemo() {
                 type="submit"
                 disabled={!input.trim() || tooLong}
                 aria-label="Send message"
-                className="flex size-10 shrink-0 items-center justify-center rounded-md bg-inverse text-on-inverse transition-[transform,opacity] duration-300 ease-premium active:scale-95 disabled:opacity-30"
+                className="btn-icon shrink-0 disabled:opacity-30"
               >
                 <ArrowUp weight="bold" className="size-5" aria-hidden />
               </button>
@@ -440,14 +440,14 @@ export function LiveDemo() {
               <button
                 type="button"
                 onClick={() => triggerMeme("skull")}
-                className="min-h-8 rounded-full border border-line bg-surface-hover/70 px-2.5 py-1.5 text-[10px] font-semibold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="btn-chip hover:border-red-400/50"
               >
                 Pop Skull
               </button>
               <button
                 type="button"
                 onClick={() => triggerMeme("wasted")}
-                className="min-h-8 rounded-full border border-line bg-surface-hover/70 px-2.5 py-1.5 text-[10px] font-semibold text-muted transition-colors hover:border-red-400/50 hover:text-fg"
+                className="btn-chip hover:border-red-400/50"
               >
                 Pop Wasted
               </button>
@@ -467,7 +467,7 @@ export function LiveDemo() {
           </p>
           <Link
             href="/login?callbackUrl=%2Fapp"
-            className="inline-flex tap shrink-0 items-center rounded-md bg-inverse px-4 text-sm font-semibold text-on-inverse transition-transform duration-300 ease-premium active:scale-95"
+            className="btn btn-primary shrink-0"
           >
             Sign in with Google
           </Link>

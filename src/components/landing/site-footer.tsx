@@ -28,11 +28,7 @@ export function SiteFooter() {
               nothing at all.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-6">
-              <Link
-                href="/app"
-                data-aperture-pulse
-                className="group inline-flex tap items-center gap-3 rounded-md bg-inverse px-5 py-3.5 text-sm font-semibold tracking-tight text-on-inverse transition-[transform,opacity] duration-300 ease-premium hover:-translate-y-0.5"
-              >
+              <Link href="/app" data-aperture-pulse className="group btn btn-primary">
                 Open {site.shortName}
                 <ArrowRight
                   weight="bold"
@@ -40,10 +36,7 @@ export function SiteFooter() {
                   aria-hidden
                 />
               </Link>
-              <Link
-                href="/login"
-                className="border-b border-line-strong pb-1 text-sm font-medium text-muted transition-colors duration-300 hover:border-fg hover:text-fg"
-              >
+              <Link href="/login" className="btn btn-quiet">
                 Sign in
               </Link>
             </div>

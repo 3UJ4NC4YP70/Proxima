@@ -49,14 +49,14 @@ export function SiteHeader() {
           <div className="flex items-center gap-1 sm:gap-2">
             <Link
               href="/login"
-              className="hidden tap items-center px-2 text-[13px] font-medium text-muted transition-colors duration-200 hover:text-fg sm:inline-flex"
+              className="btn btn-quiet compact hidden sm:inline-flex"
             >
               Sign in
             </Link>
             <ThemeMenu syncAccount={false} />
             <Link
               href="/app"
-              className="inline-flex tap items-center rounded-md bg-inverse px-3.5 text-[13px] font-semibold whitespace-nowrap text-on-inverse transition-opacity duration-200 hover:opacity-90"
+              className="btn btn-primary compact"
             >
               Open {site.shortName}
             </Link>

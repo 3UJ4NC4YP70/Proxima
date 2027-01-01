@@ -93,7 +93,7 @@ export function Hero() {
               <Link
                 href="/app"
                 data-aperture-pulse
-                className="group inline-flex tap items-center gap-3 rounded-md bg-inverse px-5 py-3.5 text-sm font-semibold tracking-tight text-on-inverse transition-[transform,background-color] duration-300 ease-premium hover:-translate-y-0.5 active:translate-y-0"
+                className="group btn btn-primary"
               >
                 Open {site.shortName}
                 <ArrowRight
@@ -103,10 +103,7 @@ export function Hero() {
                 />
               </Link>
 
-              <Link
-                href="#demo"
-                className="group inline-flex items-center gap-2 border-b border-line-strong pb-1 text-sm font-medium text-muted transition-colors duration-300 hover:border-fg hover:text-fg"
-              >
+              <Link href="#demo" className="group btn btn-quiet">
                 Try the live demo
                 <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">
                   →

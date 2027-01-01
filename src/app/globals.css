@@ -1204,6 +1204,139 @@ html.lenis body {
   transform: scaleX(1);
 }
 
+/* ---------- Landing buttons ----------
+ * One scale, one radius, one rhythm. The landing page used five different
+ * button treatments (hero px-5 py-3.5, header px-3.5 with no vertical
+ * padding, demo chips at min-h-8 — under the 44px touch target, icon
+ * buttons at size-10). These classes make every control on the page read as
+ * one family: 44px minimum touch targets, the instrument's 5px radius, and
+ * the single premium easing curve.
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    transform 0.3s var(--ease-premium),
+    background-color 0.3s var(--ease-premium),
+    color 0.3s var(--ease-premium),
+    border-color 0.3s var(--ease-premium),
+    opacity 0.3s var(--ease-premium);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* The one solid action: inverse plate, lifts on hover, settles on press. */
+.btn-primary {
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+}
+
+/* A quiet text action: hairline underline that answers on hover. */
+.btn-quiet {
+  background: transparent;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 0.3125rem;
+}
+.btn-quiet:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+
+/* A bordered ghost action for secondary controls. */
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.btn-ghost:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+
+/* Icon-only control: square, 44px, solid inverse. */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--radius-md);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+}
+.btn-icon:active {
+  transform: scale(0.96);
+}
+
+/* Small pill control (chips, tags): still a 44px touch target. */
+.btn-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-hover) 70%, transparent);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition:
+    color 0.2s var(--ease-premium),
+    border-color 0.2s var(--ease-premium),
+    background-color 0.2s var(--ease-premium);
+}
+.btn-chip:hover {
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+
+/* Compact modifier for controls inside dense bars (window chrome, headers). */
+.btn.compact {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* ---------- Starfield fallback ----------
+ * The WebGL starfield degrades to this: a few layered radial-gradient dots,
+ * very low contrast, so the page still reads as "under stars" when WebGL is
+ * unavailable, reduced motion is requested, or the device is phone-class.
+ */
+.starfield-fallback {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, var(--fg), transparent),
+    radial-gradient(1px 1px at 28% 64%, var(--fg), transparent),
+    radial-gradient(1.2px 1.2px at 44% 30%, var(--fg), transparent),
+    radial-gradient(1px 1px at 62% 78%, var(--fg), transparent),
+    radial-gradient(1.4px 1.4px at 78% 22%, var(--fg), transparent),
+    radial-gradient(1px 1px at 88% 58%, var(--fg), transparent),
+    radial-gradient(1.1px 1.1px at 8% 84%, var(--fg), transparent),
+    radial-gradient(1px 1px at 52% 12%, var(--fg), transparent);
+  background-size: 420px 420px;
+  pointer-events: none;
+}
+
 /* Scroll reveals. Hidden ONLY when JavaScript runs (<html class="js">), so the
    content is never lost if scripts fail. */
 .js [data-reveal] {

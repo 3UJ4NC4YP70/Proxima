@@ -75,13 +75,10 @@ export function Hero() {
       </p>
 
       <div
-        className="mt-10 flex w-full max-w-sm animate-fade-up flex-col items-center gap-3.5 sm:w-auto sm:max-w-none"
+        className="mt-10 flex w-full max-w-sm animate-fade-up sm:w-auto sm:max-w-none"
         style={{ animationDelay: "600ms" }}
       >
         <StartChattingButton className="w-full sm:w-auto sm:min-w-56" />
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
-          Sign in with Google · Free to start
-        </p>
       </div>
 
       <a

@@ -450,8 +450,9 @@ html.dark .proxima-logo-glow {
 
 /*
  * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
- * 2px bottom edge give it depth without any glow or gradient. Hover lifts it
- * 1px on a short, soft shadow; pressing sinks it and flattens the bottom edge.
+ * 2px bottom edge give it depth without any glow or gradient. Hover only
+ * deepens the shadow (the button itself stays put); pressing sinks it 1px
+ * and flattens the bottom edge. Reduced-motion users get neither movement.
  */
 @utility cta-primary {
   background-color: var(--inverse-bg);
@@ -466,7 +467,6 @@ html.dark .proxima-logo-glow {
     box-shadow 200ms var(--ease-premium),
     background-color 200ms var(--ease-premium);
   &:hover {
-    transform: translateY(-1px);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.2),
       inset 0 -2px 0 rgb(0 0 0 / 0.22),
@@ -479,6 +479,24 @@ html.dark .proxima-logo-glow {
       inset 0 1px 0 rgb(255 255 255 / 0.2),
       inset 0 -1px 0 rgb(0 0 0 / 0.22),
       0 1px 1px rgb(15 23 42 / 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-primary {
+    transition-property: background-color, box-shadow;
+  }
+  .cta-primary:hover,
+  .cta-primary:active {
+    transform: none;
+  }
+  /* The arrow chip's hover nudge (Tailwind v4 `translate` property). */
+  .cta-primary [data-cta-arrow] {
+    transition: none;
+    transform: none;
+    translate: 0 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
   }
 }
 

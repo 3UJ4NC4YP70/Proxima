@@ -14,6 +14,6 @@ export const DEFAULT_THEME: ThemePreference = "dark";
 
 /** Status-bar colours for the original themes (used before any theme is applied). */
 export const THEME_COLORS: Record<ThemeMode, string> = {
-  dark: "#0a0b0e",
-  light: "#f6f4f0",
+  dark: "#0b0d12",
+  light: "#f8fafc",
 };

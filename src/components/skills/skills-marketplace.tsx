@@ -118,7 +118,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
 
   return (
     <div className="px-safe min-h-dvh pt-safe pb-safe">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-6">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:px-6">
         <Logo href="/app" />
         <nav aria-label="Account navigation" className="flex shrink-0 items-center gap-1">
           <ButtonLink
@@ -146,11 +146,13 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
         <section aria-labelledby="skills-heading" className="mb-8 border-b border-line pb-7 sm:mb-9">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="measure text-subtle">workspace · instruction packs</p>
-              <h1 id="skills-heading" className="display mt-2.5 text-[clamp(2rem,5vw,3rem)] leading-none">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-subtle uppercase">
+                Skills
+              </p>
+              <h1 id="skills-heading" className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
                 A little more focused.
               </h1>
-              <p className="mt-3.5 max-w-xl text-[13.5px] leading-relaxed text-muted">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
                 Create your own skills below, then install and enable built-in skills here. Choose up to three built-ins in Settings; enabled custom skills guide replies automatically.
               </p>
             </div>
@@ -173,7 +175,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
         <section aria-label="Browse skills">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div
-              className="flex gap-1 rounded-lg border border-line bg-plate p-1"
+              className="glass-card flex gap-1 rounded-2xl p-1"
               role="tablist"
               aria-label="Skills view"
             >
@@ -183,7 +185,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
                 aria-selected={view === "discover"}
                 onClick={() => setView("discover")}
                 className={cn(
-                  "min-h-10 rounded-xl px-4 text-xs font-semibold transition-colors",
+                  "min-h-10 rounded-xl px-4 text-xs font-extrabold transition-colors",
                   view === "discover" ? "bg-surface-solid text-fg shadow-sm" : "text-muted hover:text-fg",
                 )}
               >
@@ -195,7 +197,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
                 aria-selected={view === "installed"}
                 onClick={() => setView("installed")}
                 className={cn(
-                  "min-h-10 rounded-xl px-4 text-xs font-semibold transition-colors",
+                  "min-h-10 rounded-xl px-4 text-xs font-extrabold transition-colors",
                   view === "installed" ? "bg-surface-solid text-fg shadow-sm" : "text-muted hover:text-fg",
                 )}
               >
@@ -259,7 +261,7 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
               <span className="mx-auto grid size-11 place-items-center rounded-xl border border-line bg-surface-hover text-muted">
                 <MagnifyingGlass className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-4 text-base font-semibold">
+              <h2 className="mt-4 text-base font-extrabold">
                 {view === "installed" ? "No installed skills match" : "No skills found"}
               </h2>
               <p className="mt-1 text-sm text-muted">Try another search or category.</p>
@@ -278,14 +280,14 @@ function SkillsScreen({ initialSkills, children }: { initialSkills: SkillState[]
           )}
         </section>
 
-        <aside className="mt-8 flex items-start gap-3 rounded-lg border border-line bg-plate p-4 sm:mt-10">
+        <aside className="glass-card mt-8 flex items-start gap-3 rounded-2xl p-4 sm:mt-10">
           <ShieldCheck
             weight="duotone"
             className="mt-0.5 size-5 shrink-0 text-[var(--accent-text)]"
             aria-hidden
           />
           <div>
-            <h2 className="text-sm font-semibold">Built-in skills stay permission-limited</h2>
+            <h2 className="text-sm font-extrabold">Built-in skills stay permission-limited</h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">
               Built-in skills add trusted instructions to replies only after you install and enable them, then
               select them in Settings. Up to three selected skills apply automatically to every new reply.
@@ -318,7 +320,7 @@ function SkillCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="flex min-w-0 flex-col rounded-lg border border-line bg-plate p-4 transition-colors duration-200 hover:border-line-strong sm:p-5"
+      className="glass-card flex min-w-0 flex-col rounded-2xl p-4 transition-[border-color,background-color,transform] duration-200 hover:border-line-strong sm:p-5"
     >
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-hover text-[var(--accent-text)]">
@@ -328,7 +330,7 @@ function SkillCard({
           <p className="truncate text-[10px] font-bold tracking-[0.14em] text-subtle uppercase">
             {skill.category}
           </p>
-          <h2 id={titleId} className="mt-1 text-base font-semibold tracking-tight">
+          <h2 id={titleId} className="mt-1 text-base font-extrabold tracking-tight">
             {skill.displayName}
           </h2>
         </div>
@@ -348,11 +350,11 @@ function SkillCard({
       <p className="mt-3 text-xs leading-relaxed text-muted">{skill.description}</p>
       <p className="mt-2 text-xs leading-relaxed font-semibold text-fg">{skill.summary}</p>
       <p className="mt-3 text-[10px] leading-relaxed text-subtle">
-        <span className="font-semibold">Access:</span> {skill.permissions.join(" · ")} · No executable tools
+        <span className="font-extrabold">Access:</span> {skill.permissions.join(" · ")} · No executable tools
       </p>
 
       <div className="mt-4 flex-1">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-subtle uppercase">What it does</p>
+        <p className="text-[10px] font-extrabold tracking-[0.14em] text-subtle uppercase">What it does</p>
         <ul className="mt-2 space-y-1.5">
           {skill.whatItDoes.map((item) => (
             <li key={item} className="flex items-start gap-2 text-xs leading-relaxed text-muted">
@@ -439,7 +441,7 @@ function SkillCard({
           type="button"
           disabled={busy}
           onClick={() => void onMutate({ action: "install", skillId: skill.id })}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-inverse px-4 text-xs font-semibold text-on-inverse transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-inverse px-4 text-xs font-extrabold text-on-inverse transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
         >
           {busy ? (
             <span

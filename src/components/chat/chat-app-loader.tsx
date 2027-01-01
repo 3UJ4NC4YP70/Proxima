@@ -15,10 +15,9 @@ const ChatApp = dynamic(() => import("./chat-app").then((module) => module.ChatA
     <div role="status" aria-label="Loading chat" className="flex h-full min-h-0 flex-col bg-background">
       <span className="sr-only">Loading chat…</span>
       <div aria-hidden className="h-16 shrink-0 border-b border-line" />
-      {/* Same measure as the conversation, so nothing shifts when it lands. */}
-      <div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col justify-end gap-7 p-6">
-        <div className="h-12 animate-pulse rounded-lg bg-plate motion-reduce:animate-none" />
-        <div className="h-20 animate-pulse rounded-lg bg-plate motion-reduce:animate-none" />
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-end gap-4 p-6">
+        <div className="h-24 animate-pulse rounded-2xl bg-surface-hover motion-reduce:animate-none" />
+        <div className="h-20 animate-pulse rounded-2xl bg-surface-hover motion-reduce:animate-none" />
       </div>
     </div>
   ),

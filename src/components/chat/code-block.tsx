@@ -66,19 +66,19 @@ export const CodeBlock = memo(function CodeBlock({
   return (
     <figure
       className={cn(
-        "code-block group/code my-4 overflow-hidden rounded-lg border animate-[fade-up_0.28s_var(--ease-premium)_both]",
-        isShell ? "code-shell border-white/10" : "border-line bg-well",
+        "code-block group/code my-4 overflow-hidden rounded-2xl border animate-[fade-up_0.28s_var(--ease-premium)_both]",
+        isShell ? "code-shell border-white/10" : "border-line",
       )}
     >
       <figcaption
         className={cn(
           "flex items-center justify-between gap-2 border-b py-1 pr-1.5 pl-3.5 sm:pl-4",
-          isShell ? "border-white/10 bg-[var(--term-head)]" : "border-line bg-plate",
+          isShell ? "border-white/10 bg-[var(--term-head)]" : "border-line bg-surface-hover",
         )}
       >
         <span
           className={cn(
-            "truncate font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase",
+            "truncate font-mono text-[11px] font-bold tracking-widest uppercase",
             isShell ? "text-[var(--term-faint)]" : "text-subtle",
           )}
         >

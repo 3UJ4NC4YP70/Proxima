@@ -72,6 +72,23 @@ describe("cognition system integration", () => {
     expect(formatCognitionDuration(snapshot.elapsedMs)).toBe("1 second");
   });
 
+  it("accumulates streaming thinking-summary chunks into the snapshot", () => {
+    const orchestrator = makeOrchestrator();
+    orchestrator.start("run");
+    // Exactly the shape stream-chat passes to onThinkingSummary → orchestrator.
+    orchestrator.handleEvent(
+      { event: "thinking-summary", data: { text: "First part " } },
+      { sessionId: "run" },
+    );
+    orchestrator.handleEvent(
+      { event: "thinking-summary", data: { text: "and the rest" } },
+      { sessionId: "run" },
+    );
+    const snapshot = orchestrator.getSnapshot("run");
+    expect(snapshot.summary).toBe("First part and the rest");
+    expect(snapshot.status).toBe("thinking");
+  });
+
   it("keeps sessions and concurrent tool calls independent and bounded", () => {
     const orchestrator = makeOrchestrator();
     orchestrator.start("one");

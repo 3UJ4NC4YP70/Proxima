@@ -251,6 +251,11 @@ export function useChat({
             signal: controller.signal,
             onThinkingEvent: (event) =>
               cognition.handleEvent(event, { sessionId: assistantId }),
+            onThinkingSummary: (text) =>
+              cognition.handleEvent(
+                { event: "thinking-summary", data: { text } },
+                { sessionId: assistantId },
+              ),
             onMeta: (meta) => {
               dispatch({
                 type: "meta",

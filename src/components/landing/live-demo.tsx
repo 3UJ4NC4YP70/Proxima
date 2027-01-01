@@ -227,6 +227,11 @@ export function LiveDemo() {
             signal: controller.signal,
             onThinkingEvent: (event) =>
               cognition.handleEvent(event, { sessionId: thinkingSessionId }),
+            onThinkingSummary: (text) =>
+              cognition.handleEvent(
+                { event: "thinking-summary", data: { text } },
+                { sessionId: thinkingSessionId },
+              ),
             onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
             onText: (chunk) => patch((m) => ({ content: m.content + chunk })),
             onDone: (done) =>

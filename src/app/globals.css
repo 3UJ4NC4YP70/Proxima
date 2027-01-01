@@ -526,14 +526,6 @@ html.dark .proxima-logo-glow {
   .cta-primary:active {
     transform: none;
   }
-  /* The arrow chip's hover nudge (Tailwind v4 `translate` property). */
-  .cta-primary [data-cta-arrow] {
-    transition: none;
-    transform: none;
-    translate: 0 0;
-    --tw-translate-x: 0;
-    --tw-translate-y: 0;
-  }
 }
 
 /* Editorial italic accent for headline words. System serif only — Proxima

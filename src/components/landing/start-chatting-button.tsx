@@ -22,7 +22,7 @@ export function StartChattingButton({ className }: { className?: string }) {
     <Link
       href="/app"
       className={cn(
-        "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-5 py-3 text-[15px] font-bold tracking-[-0.01em] select-none sm:py-3.5",
+        "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold tracking-[-0.01em] select-none",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function StartChattingButton({ className }: { className?: string }) {
           <img
             src={site.logoUrl}
             alt=""
-            className="size-5 rounded-md object-contain"
+            className="size-[18px] rounded-md object-contain"
             draggable={false}
           />
         ) : (

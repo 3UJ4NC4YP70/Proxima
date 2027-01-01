@@ -82,11 +82,8 @@ export function Hero() {
           and the reply shows up as it&apos;s written.
         </p>
 
-        <div
-          className="mt-10 flex w-full max-w-sm animate-hero-btn sm:w-auto sm:max-w-none"
-          style={{ animationDelay: "860ms" }}
-        >
-          <StartChattingButton className="w-full sm:w-auto" />
+        <div className="mt-10 flex animate-hero-btn" style={{ animationDelay: "860ms" }}>
+          <StartChattingButton />
         </div>
       </div>
 

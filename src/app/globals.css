@@ -139,8 +139,8 @@ html.dark {
   --animate-fade-up: fade-up 0.6s var(--ease-premium) both;
   --animate-scale-in: scale-in 0.5s var(--ease-premium) both;
   --animate-msg-in: msg-in 0.55s var(--ease-premium) both;
-  --animate-hero-soft: hero-soft 1.05s var(--ease-premium) both;
-  --animate-hero-btn: hero-btn 1.05s var(--ease-premium) both;
+  --animate-hero-soft: hero-soft 0.55s var(--ease-premium) both;
+  --animate-hero-btn: hero-btn 0.55s var(--ease-premium) both;
 
   @keyframes blur-in {
     from {
@@ -167,13 +167,13 @@ html.dark {
   @keyframes hero-soft {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(8px);
     }
   }
   @keyframes hero-btn {
     from {
       opacity: 0;
-      transform: translateY(18px) scale(0.94);
+      transform: translateY(8px);
     }
   }
   @keyframes msg-in {
@@ -699,19 +699,6 @@ html.dark .proxima-logo-glow {
   }
 }
 
-/* Onboarding orbit rings (transform-only rotation) */
-.orbit-ring {
-  animation: orbit 22s linear infinite;
-}
-.orbit-ring--reverse {
-  animation-direction: reverse;
-  animation-duration: 30s;
-}
-@keyframes orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 /* ---------- Chat messages & Markdown replies (exact super-fat Montserrat 900 matching top-left Proxima) ---------- */
 .message-text,
@@ -1052,68 +1039,36 @@ html.lenis body {
   }
 }
 
-/*
- * Hero headline: each line rises masked from below its clip, and the serif
- * accent words sharpen in right after (pure CSS, so it paints instantly =
- * fast LCP). The mask's padding gives serif descenders and italic overhang
- * room; the negative margin pulls the optical line box back together.
- */
-.hero-line-mask {
-  display: block;
-  overflow: hidden;
-  padding: 0.08em 0.14em 0.18em;
-  margin: -0.04em -0.14em;
+/* Hero headline entrance: a short rise. No blur, no mask, no long travel —
+   the words just arrive. */
+.hero-rise {
+  animation: hero-rise 0.55s var(--ease-premium) both;
 }
-.hero-line-rise {
-  display: block;
-  animation: line-rise 1.05s var(--ease-premium) both;
-}
-@keyframes line-rise {
+@keyframes hero-rise {
   from {
     opacity: 0;
-    transform: translateY(55%);
-  }
-}
-.hero-em {
-  animation: em-in 1.2s var(--ease-premium) both;
-}
-@keyframes em-in {
-  from {
-    opacity: 0.35;
-    filter: blur(4px);
+    transform: translateY(10px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-line-rise,
-  .hero-em {
+  .hero-rise {
     animation: none;
   }
-}
-
-/*
- * Manifesto: words fill from 16% ink to full as --p (written by the scroll
- * listener in scroll-manifesto.tsx) crosses each word's threshold. Without
- * --p (no JS, or reduced motion) the fallback is 1 — fully visible.
- */
-.manifesto-word {
-  opacity: calc(
-    0.16 + 0.84 * clamp(calc((var(--p, 1) - (var(--i, 0) / var(--n, 1)) * 0.85) / 0.15), 0, 1)
-  );
 }
 
 /* Scroll reveals. Hidden ONLY when JavaScript runs (<html class="js">), so the
    content is never lost if scripts fail. */
 .js [data-reveal] {
   transition:
-    opacity 0.8s var(--ease-premium),
-    transform 0.8s var(--ease-premium);
+    opacity 0.55s var(--ease-premium),
+    transform 0.55s var(--ease-premium);
   transition-delay: var(--d, 0ms);
 }
 /* No `filter: blur()` here on purpose: animating a blur on text re-rasterises
    the layer every frame, which is the classic landing-page scroll stutter. */
 .js [data-reveal]:not([data-revealed]) {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(10px);
   filter: none;
 }
 
@@ -1151,86 +1106,7 @@ html[data-hidden="true"] *::after {
   transition-duration: 0.18s;
 }
 
-/* Hover glow that follows the mouse inside cards (desktop only). */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), var(--spot), transparent 65%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s var(--ease-premium);
-}
-@media (hover: hover) and (pointer: fine) {
-  .spotlight:hover::before {
-    opacity: 1;
-  }
-}
-
-/* Custom cursor (desktop, only after the mouse moves; text fields keep the I-beam). */
-html.has-cursor,
-html.has-cursor * {
-  cursor: none !important;
-}
-html.has-cursor :is(input, textarea, [contenteditable="true"]) {
-  cursor: text !important;
-}
-.cursor-dot,
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 300;
-  pointer-events: none;
-  border-radius: 9999px;
-  opacity: 0;
-}
-.cursor-dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  background: var(--fg);
-  transition:
-    opacity 0.2s var(--ease-premium),
-    scale 0.3s var(--ease-premium);
-}
-.cursor-ring {
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  border: 1px solid var(--fg);
-  transition:
-    opacity 0.3s var(--ease-premium),
-    scale 0.45s var(--ease-premium);
-}
-.cursor-dot[data-visible] {
-  opacity: 1;
-}
-.cursor-ring[data-visible] {
-  opacity: 0.3;
-}
-.cursor-ring[data-visible][data-hover] {
-  opacity: 0.55;
-  scale: 1.55;
-}
-.cursor-dot[data-hover] {
-  scale: 0;
-}
-.cursor-ring[data-down] {
-  scale: 0.85;
-}
-.cursor-ring[data-text],
-.cursor-dot[data-text] {
-  opacity: 0 !important;
-}
-
-/* Voice waveform bars + scroll hint */
+/* Voice waveform bars */
 .wave-bar {
   transform-origin: center;
   animation: wave 1.1s ease-in-out infinite;
@@ -1243,27 +1119,6 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   }
   50% {
     transform: scaleY(1);
-  }
-}
-.scroll-hint {
-  animation: scroll-hint 2.2s var(--ease-premium) infinite;
-}
-@keyframes scroll-hint {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-  }
-  45% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  55% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
   }
 }
 /* Animations inside an inert region (closed sidebar, onboarding backdrop) pause. */
@@ -1931,8 +1786,7 @@ html[data-scene="media"] .glass-dropdown {
 }
 
 html[data-scene="media"] .ai-mesh,
-html[data-scene="media"] .noise-layer,
-html[data-scene="media"] .spotlight::before {
+html[data-scene="media"] .noise-layer {
   display: none;
 }
 

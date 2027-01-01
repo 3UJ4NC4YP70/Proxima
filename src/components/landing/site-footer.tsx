@@ -19,7 +19,7 @@ export function SiteFooter() {
           Ask your first question.
         </h2>
         <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">
-          Sign in with Google and start your first conversation in seconds.
+          Sign in with Google, and your chats are saved from the first message.
         </p>
         <div className="mt-9 flex justify-center">
           <StartChattingButton className="min-w-56" />

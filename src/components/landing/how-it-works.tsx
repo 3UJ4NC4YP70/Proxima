@@ -10,17 +10,17 @@ const STEPS = [
   {
     icon: GoogleLogo,
     title: "Sign in with Google",
-    text: "One tap. No new password to remember.",
+    text: "There is no Proxima password to remember.",
   },
   {
     icon: UserCircle,
     title: `Tell ${site.shortName} about you`,
-    text: "Your name and age, so answers fit you. Takes ten seconds.",
+    text: "Your name and age help the answers fit you. It takes about ten seconds.",
   },
   {
     icon: ChatCircleText,
     title: "Ask anything",
-    text: "Replies stream in live. Every chat is saved to your account, on every device.",
+    text: "Replies come in as they are written. Your chats are saved to your account, on every device.",
   },
 ];
 
@@ -39,10 +39,10 @@ export function HowItWorks() {
             id="how-title"
             className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
-            Ready in three steps.
+            Three steps to your first answer
           </h2>
           <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
-            From landing here to your first answer in under a minute.
+            From this page to your first answer, about a minute.
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export function HowItWorks() {
               key={title}
               data-reveal
               style={{ "--d": `${i * 90}ms` } as React.CSSProperties}
-              className="spotlight classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
+              className="classy-card flex gap-4 rounded-3xl p-5 sm:p-6"
             >
               <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-inverse text-on-inverse shadow-sm">
                 <Icon weight="bold" className="size-6" aria-hidden />

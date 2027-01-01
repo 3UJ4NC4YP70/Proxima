@@ -12,7 +12,7 @@ import { site } from "@/lib/site";
  * The picture shown when someone shares a PROXIMA link (Facebook, WhatsApp,
  * X, Discord, …). It's drawn once at build time, so it costs nothing per visit.
  */
-export const alt = `${site.name}: ${site.tagline}. Think brighter. Build faster.`;
+export const alt = `${site.name}: ${site.tagline}. Paste your code. Ask your question.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -91,8 +91,8 @@ export default async function OpenGraphImage() {
           textShadow: "0 0 40px rgba(255,255,255,0.35)",
         }}
       >
-        <div>Think brighter.</div>
-        <div style={{ marginTop: 8 }}>Build faster.</div>
+        <div>Paste your code.</div>
+        <div style={{ marginTop: 8 }}>Ask your question.</div>
       </div>
 
       <div style={{ marginTop: 40, fontSize: 30, fontWeight: 500, color: "rgba(248,250,252,0.68)" }}>

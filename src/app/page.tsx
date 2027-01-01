@@ -10,6 +10,7 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { DeferredLandingEffects } from "@/components/landing/deferred-landing-effects";
 import { ScrollFx } from "@/components/landing/scroll-fx";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { ScrollManifesto } from "@/components/landing/scroll-manifesto";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Skills } from "@/components/landing/skills";
@@ -49,18 +50,7 @@ export default function Home() {
         <SiteHeader />
         <main id="main">
           <Hero />
-          {/* One plain statement between the hero and the capabilities. Static
-              text — no scroll-linked animation. */}
-          <section aria-labelledby="manifesto-title" className="px-5 py-28 sm:px-8 sm:py-36">
-            <h2
-              id="manifesto-title"
-              data-reveal
-              className="mx-auto max-w-4xl text-center text-[clamp(1.55rem,4.4vw,2.9rem)] leading-[1.18] font-bold tracking-tight text-balance"
-            >
-              Most questions start small: an error you don&apos;t understand, a file you didn&apos;t
-              write, a homework problem at midnight.
-            </h2>
-          </section>
+          <ScrollManifesto />
           <Skills />
           <HowItWorks />
           <Faq />

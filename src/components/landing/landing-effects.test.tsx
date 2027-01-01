@@ -42,8 +42,8 @@ describe("<LandingEffects />", () => {
     vi.unstubAllGlobals();
   });
 
-  it("never installs a custom cursor", () => {
-    media(() => false);
+  it("phones get no custom cursor", () => {
+    media(() => false); // no (hover: hover) and (pointer: fine)
     const { container } = render(<LandingEffects />);
     expect(container.querySelector(".cursor-ring")).toBeNull();
     expect(document.documentElement.classList.contains("has-cursor")).toBe(false);

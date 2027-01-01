@@ -642,15 +642,15 @@ describe("POST /api/chat — signed in", () => {
     expect(userMsg.attachments).toEqual([{ name: "app.py", size: 11, language: "python" }]);
   });
 
-  it("lets the AI answer identity questions naturally with live Proxima 1.0.2VBETA context", async () => {
+  it("lets the AI answer identity questions naturally with live Proxima 1.0.2-beta context", async () => {
     state.userId = alice;
-    state.reply = "Hey! I'm Proxima, running on 1.0.2VBETA, created by Sujan Shrestha with Aayusha Shrestha.";
+    state.reply = "Hey! I'm Proxima, running on 1.0.2-beta, created by Sujan Shrestha with Aayusha Shrestha.";
     const events = await readSse(await send({ message: "Who created you?" }));
     expect(replyText(events)).toMatch(/Proxima/);
     expect(events.find((e) => e.event === "done")!.data.source).toBe("fake");
     expect(state.calls).toHaveLength(1);
     expect(state.calls[0].system).toContain("Name: Proxima");
-    expect(state.calls[0].system).toContain("Core version: 1.0.2VBETA");
+    expect(state.calls[0].system).toContain("Core version: 1.0.2-beta");
     expect(state.calls[0].system).toContain("Sujan Shrestha");
     expect(state.calls[0].system).toContain("Aayusha Shrestha");
     expect(state.calls[0].system).toMatch(/Current live age: \d+ months/);

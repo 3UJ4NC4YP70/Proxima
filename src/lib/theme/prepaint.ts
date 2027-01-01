@@ -62,6 +62,6 @@ if(scenes[t.id])d.setAttribute("data-scene",scenes[t.id]);else d.removeAttribute
 for(var k in vars)d.style.removeProperty(vars[k]);
 var color=null;
 if(t.tokens&&t.mode===mode){for(var k2 in vars){var v=t.tokens[k2];if(typeof v==="string")d.style.setProperty(vars[k2],v)}color=typeof t.tokens.bg==="string"?t.tokens.bg:null}
-if(!color){var s=getComputedStyle(d).getPropertyValue("--bg");color=s&&s.trim()?s.trim():(mode==="dark"?"#0b0d12":"#f8fafc")}
+if(!color){var s=getComputedStyle(d).getPropertyValue("--bg");color=s&&s.trim()?s.trim():(mode==="dark"?"#141210":"#faf6ee")}
 var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",color);
 }catch(e){document.documentElement.classList.add("dark")}})();`;

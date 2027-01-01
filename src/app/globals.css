@@ -20,22 +20,22 @@
 
 /* ---------- Theme colours (light = default, dark overrides) ---------- */
 :root {
-  --bg: #f8fafc;
-  --fg: #0f172a;
-  --muted: #475569; /* 7.2:1 on --bg  (body copy) */
-  --subtle: #64748b; /* 4.6:1 on --bg  (small labels, AA) */
-  --line: rgb(15 23 42 / 0.09);
-  --line-strong: rgb(15 23 42 / 0.18);
-  --surface: rgb(255 255 255 / 0.7);
-  --surface-solid: #ffffff;
-  --surface-hover: rgb(15 23 42 / 0.05);
-  --glow: rgb(15 23 42 / 0.08);
-  --inverse-bg: #0f172a;
-  --inverse-fg: #ffffff;
-  --scrollbar: rgb(0 0 0 / 0.15);
-  /* The only hue in the product: the "thinking" light. */
-  --accent: #6d28d9;
-  --accent-soft: rgb(109 40 217 / 0.18);
+  --bg: #faf6ee;
+  --fg: #211b13;
+  --muted: #5a5347; /* ~7:1 on --bg (body copy) */
+  --subtle: #716b5d; /* ~4.8:1 on --bg (small labels, AA) */
+  --line: rgb(33 27 18 / 0.09);
+  --line-strong: rgb(33 27 18 / 0.18);
+  --surface: rgb(255 253 248 / 0.7);
+  --surface-solid: #fffdf8;
+  --surface-hover: rgb(33 27 18 / 0.05);
+  --glow: rgb(33 27 18 / 0.08);
+  --inverse-bg: #211b13;
+  --inverse-fg: #fffdf8;
+  --scrollbar: rgb(33 27 18 / 0.18);
+  /* Warm taupe, kept inside the cream monochrome: the "thinking" light. */
+  --accent: #8a7a5c;
+  --accent-soft: rgb(138 122 92 / 0.18);
   /* Premium glassmorphism material tokens (Light: luminous frosted ceramic glass) */
   --glass-bg: color-mix(in srgb, var(--surface-solid) 54%, transparent);
   --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 68%, transparent);
@@ -50,13 +50,13 @@
     rgb(255 255 255 / 0) 68%
   );
   --glass-shadow:
-    0 10px 34px rgb(15 23 42 / 0.1),
+    0 10px 34px rgb(33 27 18 / 0.1),
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.04);
+    inset 0 -1px 0 rgb(33 27 18 / 0.04);
   --glass-shadow-elevated:
-    0 24px 64px rgb(15 23 42 / 0.18),
+    0 24px 64px rgb(33 27 18 / 0.18),
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgb(15 23 42 / 0.05);
+    inset 0 -1px 0 rgb(33 27 18 / 0.05);
   --glass-blur: 18px;
   --glass-blur-elevated: 24px;
   --glass-dropdown-bg: color-mix(in srgb, var(--surface-solid) 94%, transparent);
@@ -65,21 +65,21 @@
 }
 
 html.dark {
-  --bg: #0b0d12;
-  --fg: #f8fafc;
-  --muted: rgb(248 250 252 / 0.68); /* ~9:1 on --bg */
-  --subtle: rgb(248 250 252 / 0.5); /* ~5:1 on --bg (AA) */
-  --line: rgb(255 255 255 / 0.07);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --surface: rgb(12 12 12 / 0.5);
-  --surface-solid: #11141b;
-  --surface-hover: rgb(255 255 255 / 0.075);
-  --glow: rgb(255 255 255 / 0.1);
-  --inverse-bg: #ffffff;
-  --inverse-fg: #0b0d12;
-  --scrollbar: rgb(255 255 255 / 0.15);
-  --accent: #a78bfa;
-  --accent-soft: rgb(167 139 250 / 0.22);
+  --bg: #141210;
+  --fg: #f3ede0;
+  --muted: rgb(243 237 224 / 0.68); /* ~9:1 on --bg */
+  --subtle: rgb(243 237 224 / 0.5); /* ~5:1 on --bg (AA) */
+  --line: rgb(243 237 224 / 0.08);
+  --line-strong: rgb(243 237 224 / 0.17);
+  --surface: rgb(20 18 16 / 0.5);
+  --surface-solid: #1c1917;
+  --surface-hover: rgb(243 237 224 / 0.075);
+  --glow: rgb(243 237 224 / 0.1);
+  --inverse-bg: #f3ede0;
+  --inverse-fg: #141210;
+  --scrollbar: rgb(243 237 224 / 0.15);
+  --accent: #b3a284;
+  --accent-soft: rgb(179 162 132 / 0.22);
   /* Premium glassmorphism material tokens (Dark: luminous smoked crystal glass) */
   --glass-bg: color-mix(in srgb, var(--surface-solid) 46%, transparent);
   --glass-bg-elevated: color-mix(in srgb, var(--surface-solid) 62%, transparent);
@@ -139,8 +139,8 @@ html.dark {
   --animate-fade-up: fade-up 0.6s var(--ease-premium) both;
   --animate-scale-in: scale-in 0.5s var(--ease-premium) both;
   --animate-msg-in: msg-in 0.55s var(--ease-premium) both;
-  --animate-hero-soft: hero-soft 1.05s var(--ease-premium) both;
-  --animate-hero-btn: hero-btn 1.05s var(--ease-premium) both;
+  --animate-hero-soft: hero-soft 0.9s var(--ease-premium) both;
+  --animate-hero-btn: hero-btn 0.9s var(--ease-premium) both;
 
   @keyframes blur-in {
     from {
@@ -167,13 +167,21 @@ html.dark {
   @keyframes hero-soft {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(16px);
     }
   }
   @keyframes hero-btn {
-    from {
+    0% {
       opacity: 0;
-      transform: translateY(18px) scale(0.94);
+      transform: translateY(20px) scale(0.94);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(-3px) scale(1.015);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
     }
   }
   @keyframes msg-in {
@@ -331,12 +339,26 @@ html.dark .proxima-logo-glow {
   background-color: var(--surface-solid);
   border: 1px solid var(--line);
   box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.04),
-    0 14px 34px -12px rgb(15 23 42 / 0.08);
+    0 1px 2px rgb(33 27 18 / 0.04),
+    0 14px 34px -12px rgb(33 27 18 / 0.08);
   :where(.dark) & {
     box-shadow:
       0 1px 0 rgb(255 255 255 / 0.04) inset,
       0 18px 40px -14px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* Onboarding orbit rings (transform-only rotation) */
+.orbit-ring {
+  animation: orbit 46s linear infinite;
+}
+.orbit-ring--reverse {
+  animation-direction: reverse;
+  animation-duration: 64s;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -463,54 +485,111 @@ html.dark .proxima-logo-glow {
 }
 
 /*
- * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
- * 2px bottom edge give it depth without any glow or gradient. Hover only
- * deepens the shadow (the button itself stays put); pressing sinks it 1px
- * and flattens the bottom edge. Reduced-motion users get neither movement.
+ * Liquid-glass primary CTA, after the MotionSites liquid-glass finish:
+ * a frosted surface (page-tinted, backdrop blur) whose rim catches the
+ * light top and bottom, a specular pool that follows the pointer through
+ * the glass, and a soft band of light that sweeps across on hover, passing
+ * under the label. The surface itself never moves in CSS — the spring grow,
+ * tap sink and planet twirl belong to Motion in the component, on springs
+ * from the shared tokens — so hover can't fight the spring. Reduced-motion
+ * users get no sweep and no specular pool, and MotionConfig
+ * (reducedMotion="user") drops the springs.
  */
 @utility cta-primary {
-  background-color: var(--inverse-bg);
-  color: var(--inverse-fg);
-  border: 1px solid var(--line-strong);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Specular pool (pointer-tracked via --mx/--my) over a frosted,
+     page-tinted gradient: near-white glass on light themes, dark glass
+     on dark ones, with no per-theme override needed. */
+  background-image:
+    radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.38), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 68%, transparent),
+      color-mix(in srgb, var(--bg) 48%, transparent)
+    );
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 -2px 0 rgb(0 0 0 / 0.22),
-    0 1px 2px rgb(15 23 42 / 0.16);
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(33 27 18 / 0.08),
+    0 10px 24px -12px rgb(33 27 18 / 0.22);
   transition:
-    transform 200ms var(--ease-premium),
     box-shadow 200ms var(--ease-premium),
     background-color 200ms var(--ease-premium);
+  /* Rim light: a 1px gradient ring masked to the border box only, so the
+     glass edge brightens at top and bottom like light on a lens rim. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.65) 0%,
+      rgb(255 255 255 / 0.22) 22%,
+      transparent 45%,
+      transparent 60%,
+      rgb(255 255 255 / 0.14) 82%,
+      rgb(255 255 255 / 0.45) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+  /* Hover sheen: a 115° band of light crosses the button and slips beneath
+     the label. Transform only, so it never shifts layout. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.28) 50%, transparent 76%);
+    transform: translateX(-120%);
+    transition: transform 650ms var(--ease-premium);
+  }
+  &:hover::after {
+    transform: translateX(120%);
+  }
   &:hover {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.2),
-      inset 0 -2px 0 rgb(0 0 0 / 0.22),
-      0 2px 4px rgb(15 23 42 / 0.12),
-      0 12px 24px -12px rgb(15 23 42 / 0.35);
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      0 2px 4px rgb(33 27 18 / 0.07),
+      0 18px 36px -12px rgb(33 27 18 / 0.3);
   }
   &:active {
-    transform: translateY(1px);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.2),
-      inset 0 -1px 0 rgb(0 0 0 / 0.22),
-      0 1px 1px rgb(15 23 42 / 0.16);
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      0 1px 1px rgb(33 27 18 / 0.1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cta-primary {
     transition-property: background-color, box-shadow;
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 68%, transparent),
+      color-mix(in srgb, var(--bg) 48%, transparent)
+    );
   }
-  .cta-primary:hover,
-  .cta-primary:active {
-    transform: none;
-  }
-  /* The arrow chip's hover nudge (Tailwind v4 `translate` property). */
-  .cta-primary [data-cta-arrow] {
-    transition: none;
-    transform: none;
-    translate: 0 0;
-    --tw-translate-x: 0;
-    --tw-translate-y: 0;
+  .cta-primary::after {
+    display: none;
   }
 }
 
@@ -699,19 +778,6 @@ html.dark .proxima-logo-glow {
   }
 }
 
-/* Onboarding orbit rings (transform-only rotation) */
-.orbit-ring {
-  animation: orbit 22s linear infinite;
-}
-.orbit-ring--reverse {
-  animation-direction: reverse;
-  animation-duration: 30s;
-}
-@keyframes orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 /* ---------- Chat messages & Markdown replies (exact super-fat Montserrat 900 matching top-left Proxima) ---------- */
 .message-text,
@@ -983,7 +1049,7 @@ html.dark {
 :root {
   --reveal-blur: 8px; /* phones: stay well under 12px */
   --reveal-blur-sm: 6px;
-  --spot: rgb(15 23 42 / 0.07);
+  --spot: rgb(33 27 18 / 0.07);
 }
 html.dark {
   --spot: rgb(255 255 255 / 0.09);
@@ -1066,21 +1132,29 @@ html.lenis body {
 }
 .hero-line-rise {
   display: block;
-  animation: line-rise 1.05s var(--ease-premium) both;
+  will-change: transform;
+  animation: line-rise 0.95s var(--ease-premium) both;
 }
 @keyframes line-rise {
   from {
-    opacity: 0;
-    transform: translateY(55%);
+    transform: translateY(110%);
   }
 }
 .hero-em {
-  animation: em-in 1.2s var(--ease-premium) both;
+  animation: em-in 1.1s var(--ease-premium) both;
 }
 @keyframes em-in {
   from {
-    opacity: 0.35;
-    filter: blur(4px);
+    opacity: 0.2;
+    filter: blur(6px);
+  }
+}
+.ambient-in {
+  animation: ambient-in 1.4s var(--ease-premium) both;
+}
+@keyframes ambient-in {
+  from {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1113,7 +1187,7 @@ html.lenis body {
    the layer every frame, which is the classic landing-page scroll stutter. */
 .js [data-reveal]:not([data-revealed]) {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(20px);
   filter: none;
 }
 
@@ -1230,7 +1304,7 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   opacity: 0 !important;
 }
 
-/* Voice waveform bars + scroll hint */
+/* Voice waveform bars */
 .wave-bar {
   transform-origin: center;
   animation: wave 1.1s ease-in-out infinite;
@@ -1243,27 +1317,6 @@ html.has-cursor :is(input, textarea, [contenteditable="true"]) {
   }
   50% {
     transform: scaleY(1);
-  }
-}
-.scroll-hint {
-  animation: scroll-hint 2.2s var(--ease-premium) infinite;
-}
-@keyframes scroll-hint {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-  }
-  45% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  55% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
   }
 }
 /* Animations inside an inert region (closed sidebar, onboarding backdrop) pause. */

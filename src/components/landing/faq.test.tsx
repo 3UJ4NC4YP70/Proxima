@@ -13,8 +13,9 @@ describe("<Faq />", () => {
     const items = container.querySelectorAll("details");
     expect(items).toHaveLength(FAQS.length);
     items.forEach((d) => expect(d).toHaveAttribute("name", "faq"));
-    expect(screen.getByText("Which files can I attach?")).toBeInTheDocument();
-    expect(screen.getByText(/up to 3 files per message, 100 KB each/)).toBeInTheDocument();
+    expect(screen.getByText("Who is Proxima?")).toBeInTheDocument();
+    expect(screen.getByText("Who made it?")).toBeInTheDocument();
+    expect(screen.getByText(/made by Sujan Shrestha/)).toBeInTheDocument();
   });
 
   it("adds valid FAQ structured data for Google", () => {

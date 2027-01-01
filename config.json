@@ -5,9 +5,9 @@
   "app": {
     "name": "PROXIMA",
     "shortName": "Proxima",
-    "tagline": "Premium Core AI",
-    "description": "PROXIMA answers plainly. Code, files and long questions in one quiet, private chat — with voice input and live replies.",
-    "version": "1.0.2VBETA",
+    "tagline": "AI assistant for code, files and questions",
+    "description": "Chat with Proxima about code and files. Attach text files, use voice input, and get plain-language replies that stream in live.",
+    "version": "1.0.2-beta",
     "defaultTheme": "proxima",
     "logoUrl": "",
     "logo": [

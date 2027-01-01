@@ -435,7 +435,7 @@ function stripRelativeModuleSyntax(code: string): string {
 export function buildSandboxDocument(files: GeneratedFile[], runId: string): string {
   const bridge = sandboxBridgeScript(runId);
   if (!files.length) {
-    return `<!DOCTYPE html><html><body style="font-family:system-ui;padding:2rem;color:#94a3b8;background:#0b0d12;">No files to preview.</body></html>`;
+    return `<!DOCTYPE html><html><body style="font-family:system-ui;padding:2rem;color:#a8a29e;background:#141210;">No files to preview.</body></html>`;
   }
 
   const htmlFile =
@@ -580,7 +580,7 @@ ${bridge}
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 ${styles}
 </head>
-<body style="margin:0;min-height:100vh;background:#0b0d12;color:#f8fafc;">
+<body style="margin:0;min-height:100vh;background:#141210;color:#f3ede0;">
 <div id="root"></div>
 <script type="text/babel" data-presets="react,typescript">
 const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;
@@ -604,7 +604,7 @@ ${escapeInlineTag(combinedSource, "script")}
 <head>
 <meta charset="UTF-8" />
 ${bridge}
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;padding:24px;}svg{max-width:100%;max-height:88vh;height:auto;}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141210;padding:24px;}svg{max-width:100%;max-height:88vh;height:auto;}</style>
 </head>
 <body>${svgFile.content}</body>
 </html>`;
@@ -621,8 +621,8 @@ ${bridge}
 <meta charset="UTF-8" />
 ${bridge}
 <style>
-body{margin:0;min-height:100vh;font-family:ui-monospace,SFMono-Regular,monospace;background:#0b0d12;color:#e2e8f0;padding:20px;font-size:13px;line-height:1.6;}
-.hdr{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#94a3b8;margin-bottom:12px;}
+body{margin:0;min-height:100vh;font-family:ui-monospace,SFMono-Regular,monospace;background:#141210;color:#e2e8f0;padding:20px;font-size:13px;line-height:1.6;}
+.hdr{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a8a29e;margin-bottom:12px;}
 .line{padding:6px 10px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.04);white-space:pre-wrap;word-break:break-word;}
 .err{background:rgba(239,68,68,0.14);color:#fca5a5;}
 .warn{background:rgba(245,158,11,0.14);color:#fcd34d;}
@@ -667,7 +667,7 @@ ${scripts}
 <head>
 <meta charset="UTF-8" />
 ${bridge}
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#0b0d12;color:#f8fafc;padding:24px;text-align:center;} .box{max-width:420px;padding:24px;border-radius:18px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);} p{color:#94a3b8;font-size:14px;line-height:1.5;} code{color:#c4b5fd;}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#141210;color:#f3ede0;padding:24px;text-align:center;} .box{max-width:420px;padding:24px;border-radius:18px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);} p{color:#a8a29e;font-size:14px;line-height:1.5;} code{color:#d6c7a8;}</style>
 </head>
 <body>
 <div class="box">

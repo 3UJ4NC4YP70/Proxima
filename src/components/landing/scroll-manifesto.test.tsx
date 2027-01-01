@@ -3,7 +3,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScrollManifesto } from "./scroll-manifesto";
 
@@ -27,7 +27,7 @@ describe("<ScrollManifesto />", () => {
     const { container } = render(<ScrollManifesto />);
     // Words live in separate spans; the heading's text is the sentence.
     expect(container.querySelector("h2")?.textContent).toContain(
-      "One quiet place for code, files and hard questions",
+      "Why does this code work on my machine, but not on the server?",
     );
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
@@ -39,10 +39,11 @@ describe("<ScrollManifesto />", () => {
     expect(heading.style.getPropertyValue("--p")).toBe("");
   });
 
-  it("drives the fill from scroll when motion is allowed", () => {
+  it("drives the fill from scroll when motion is allowed", async () => {
     mockMotion(false);
     const { container } = render(<ScrollManifesto />);
     const heading = container.querySelector("h2")!;
-    expect(heading.style.getPropertyValue("--p")).not.toBe("");
+    // The fill lerps toward the scroll target over rAF frames.
+    await waitFor(() => expect(heading.style.getPropertyValue("--p")).not.toBe(""));
   });
 });

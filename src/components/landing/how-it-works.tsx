@@ -10,39 +10,33 @@ const STEPS = [
   {
     icon: GoogleLogo,
     title: "Sign in with Google",
-    text: "One tap. No new password to remember.",
+    text: "There is no Proxima password to remember.",
   },
   {
     icon: UserCircle,
     title: `Tell ${site.shortName} about you`,
-    text: "Your name and age, so answers fit you. Takes ten seconds.",
+    text: "Your name and age help the answers fit you. It takes about ten seconds.",
   },
   {
     icon: ChatCircleText,
     title: "Ask anything",
-    text: "Replies stream in live. Every chat is saved to your account, on every device.",
+    text: "Replies come in as they are written. Your chats are saved to your account, on every device.",
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="how-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+    <section id="how" aria-labelledby="how-title" className="cv-auto px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16">
         <div data-reveal className="max-w-md">
-          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
-            <span aria-hidden className="mr-3 text-subtle/50">
-              [ 02 ]
-            </span>
-            How it works
-          </p>
           <h2
             id="how-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
-            Ready in three steps.
+            Three steps to your first answer
           </h2>
           <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
-            From landing here to your first answer in under a minute.
+            From this page to your first answer, about a minute.
           </p>
         </div>
 

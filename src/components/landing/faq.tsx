@@ -4,41 +4,16 @@
   ||  Sujan Shrestha.         ||
 */
 import { Plus } from "@phosphor-icons/react/ssr";
-import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
 
 export const FAQS = [
   {
-    q: `What is ${site.shortName}?`,
-    a: `${site.shortName} is a private AI assistant for code, files and long questions. You type; it answers in plain language, live.`,
+    q: `Who is ${site.shortName}?`,
+    a: `${site.shortName} is an AI assistant you chat with about code, files and everyday questions. You type, it replies in plain language.`,
   },
   {
-    q: "Do I need an account?",
-    a: "Yes, to chat — and signing in takes one tap with Google, no new password to remember. Your chats are then saved to your account on every device, and you can attach files and use voice input.",
-  },
-  {
-    q: "Are my chats private?",
-    a: "Your chats are stored in a secure database linked only to your account. Nobody else can open them. You can export or delete any chat — or all of them — at any time from the app.",
-  },
-  {
-    q: "Which files can I attach?",
-    a: `Text and code files like .txt, .md, .py, .js, .json or .csv — up to ${LIMITS.attachmentsMax} files per message, ${Math.round(LIMITS.attachmentBytesMax / 1024)} KB each. ${site.shortName} reads the contents and answers about them.`,
-  },
-  {
-    q: "Does voice input work on my phone?",
-    a: "Yes, in browsers that support speech recognition — Chrome and Edge on Android and computers, and Safari on iPhone. Tap the mic, speak, and your words appear in the message box.",
-  },
-  {
-    q: `Can ${site.shortName} talk back?`,
-    a: "Yes. Open Voice mode from the speaker button in the chat header, choose a girl or boy voice, and turn on read-aloud. Natural quality uses a realistic neural voice; Device quality works offline. Each finished answer is spoken, or tap the speaker under any reply. Hands-free also opens the mic for your next question.",
-  },
-  {
-    q: "Why is the first reply sometimes slow?",
-    a: `When nobody has used ${site.shortName} for a while, the first reply can take a bit longer. After that, replies are usually quick.`,
-  },
-  {
-    q: `Who built ${site.shortName}?`,
-    a: `${site.shortName} (${site.version}) was designed and built by ${site.developer}.`,
+    q: "Who made it?",
+    a: `${site.shortName} is made by ${site.developer}.`,
   },
 ];
 
@@ -55,23 +30,17 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
+    <section id="faq" aria-labelledby="faq-title" className="cv-auto px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
         <div data-reveal className="max-w-md">
-          <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
-            <span aria-hidden className="mr-3 text-subtle/50">
-              [ 03 ]
-            </span>
-            FAQ
-          </p>
           <h2
             id="faq-title"
-            className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
-            Questions, answered.
+            Common questions
           </h2>
           <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
-            The practical stuff, in plain language.
+            Short answers to the things people ask most.
           </p>
         </div>
 

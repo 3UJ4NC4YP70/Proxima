@@ -15,7 +15,7 @@ import { useEffect, useRef } from "react";
  * the fallback renders every word at full ink, so nothing is ever hidden.
  */
 const TEXT =
-  "One quiet place for code, files and hard questions — answered plainly, streamed live, saved only to you.";
+  "Why does this code work on my machine, but not on the server?";
 const WORDS = TEXT.split(" ");
 
 export function ScrollManifesto() {
@@ -28,26 +28,38 @@ export function ScrollManifesto() {
 
     let active = false;
     let raf = 0;
-    let ticking = false;
+    let shown = 0;
+    let target = 0;
 
-    const update = () => {
-      ticking = false;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // Fill starts as the statement reaches the lower viewport and completes
-      // after scrolling through ~60% of a viewport height.
-      const p = Math.min(1, Math.max(0, (vh * 0.92 - rect.top) / (vh * 0.6)));
-      const next = p.toFixed(3);
+    // The fill eases toward the scroll position instead of tracking it 1:1,
+    // so fast scrolling glides rather than snapping word to word.
+    let lastTs = 0;
+    const loop = (now: number) => {
+      const step = lastTs === 0 ? 1 : Math.min(50, Math.max(0, now - lastTs)) / 16.7;
+      lastTs = now;
+      shown += (target - shown) * (1 - Math.pow(1 - 0.12, step));
+      if (Math.abs(target - shown) < 0.001) shown = target;
+      const next = shown.toFixed(3);
       if (el.dataset.p !== next) {
         el.dataset.p = next;
         el.style.setProperty("--p", next);
       }
+      if (active && shown !== target) raf = requestAnimationFrame(loop);
+      else raf = 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // Fill starts as the statement reaches the lower viewport and completes
+      // after scrolling through ~60% of a viewport height.
+      target = Math.min(1, Math.max(0, (vh * 0.92 - rect.top) / (vh * 0.6)));
+      kick();
     };
     const onScroll = () => {
-      if (active && !ticking) {
-        ticking = true;
-        raf = requestAnimationFrame(update);
-      }
+      if (active) measure();
     };
 
     let io: IntersectionObserver | null = null;
@@ -55,7 +67,7 @@ export function ScrollManifesto() {
       io = new IntersectionObserver(
         (entries) => {
           active = entries.some((e) => e.isIntersecting);
-          if (active) update();
+          if (active) measure();
         },
         { rootMargin: "0px 0px -10% 0px" },
       );
@@ -65,7 +77,7 @@ export function ScrollManifesto() {
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    update();
+    measure();
 
     return () => {
       io?.disconnect();
@@ -76,7 +88,7 @@ export function ScrollManifesto() {
   }, []);
 
   return (
-    <section aria-labelledby="manifesto-title" className="px-5 py-28 sm:px-8 sm:py-36">
+    <section aria-labelledby="manifesto-title" className="px-5 py-20 sm:px-8 sm:py-24">
       <h2
         id="manifesto-title"
         ref={ref}

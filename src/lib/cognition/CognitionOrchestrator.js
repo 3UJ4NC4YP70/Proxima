@@ -49,7 +49,7 @@ export class CognitionOrchestrator {
     this.#errorHandler = errorHandler;
     this.#logger = logger;
 
-    // Route published activity/summary signals into the matching session.
+    // Route published activity/summary/reasoning signals into the matching session.
     this.#dispatcher.on("activity", ({ sessionId, activity }) => {
       if (sessionId == null) return;
       this.#routeActivity(sessionId, activity);
@@ -57,6 +57,10 @@ export class CognitionOrchestrator {
     this.#dispatcher.on("summary", ({ sessionId, text }) => {
       if (sessionId == null) return;
       this.#routeSummary(sessionId, text);
+    });
+    this.#dispatcher.on("reasoning", ({ sessionId, text }) => {
+      if (sessionId == null) return;
+      this.#routeReasoning(sessionId, text);
     });
   }
 
@@ -84,6 +88,12 @@ export class CognitionOrchestrator {
     session.ingest({ type: "summary", text });
   }
 
+  #routeReasoning(sessionId, text) {
+    const session = this.#registry.get(sessionId);
+    if (!session || ["complete", "cancelled", "error"].includes(session.state.status)) return;
+    session.ingest({ type: "reasoning", text });
+  }
+
   /** Begin a session and return its initial snapshot. */
   start(sessionId = "default", details = {}) {
     return this.#registry.start(sessionId, details);
@@ -105,6 +115,9 @@ export class CognitionOrchestrator {
         break;
       case "summary":
         this.#activities.publishSummary(normalized.text, { sessionId: id });
+        break;
+      case "reasoning":
+        this.#activities.publishReasoning(normalized.text, { sessionId: id });
         break;
       case "respond":
         this.#registry.ingest({ type: "respond" }, id);

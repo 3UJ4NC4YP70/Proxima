@@ -29,6 +29,7 @@ export function createCognitionState({ sessionId = null, startedAt = null } = {}
     status: "idle",
     activities: [],
     summary: "",
+    reasoning: "",
     startedAt,
     endedAt: null,
     elapsedMs: 0,
@@ -62,6 +63,7 @@ export function selectCognitionSnapshot(state, now = Date.now()) {
     ...state,
     activities: state.activities,
     summary: normalizeCognitionSummary(state.summary),
+    reasoning: normalizeCognitionSummary(state.reasoning),
     activeToolIds: activeToolIds(state.activities),
     elapsedMs,
   };
@@ -113,7 +115,27 @@ export function cognitionReducer(state, event) {
         Number.isFinite(event.maximum) ? event.maximum : 2_000,
       );
       if (!summary) return state;
-      return { ...state, summary, revision: state.revision + 1 };
+      // A summary replaces reasoning: the viewport shows the cleaner public
+      // summary, so the raw reasoning fallback is dropped.
+      return { ...state, summary, reasoning: "", revision: state.revision + 1 };
+    }
+    case "reasoning": {
+      // Reasoning is a fallback: only accumulated when there is no summary.
+      // Once a summary arrives, reasoning text is cleared so the viewport
+      // shows the cleaner public summary instead.
+      if (state.status === "complete" || state.status === "cancelled" || state.status === "error") {
+        return state;
+      }
+      if (typeof event.text !== "string" || !event.text) return state;
+      const reasoning = appendCognitionSummary(
+        state.reasoning,
+        event.text,
+        Number.isFinite(event.maximum) ? event.maximum : 4_000,
+      );
+      if (!reasoning) return state;
+      // If a summary is already present, reasoning is redundant — drop it.
+      if (state.summary) return state;
+      return { ...state, reasoning, revision: state.revision + 1 };
     }
     case "respond":
       return state.status === "thinking"

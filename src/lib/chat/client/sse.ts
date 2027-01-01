@@ -51,6 +51,8 @@ export type ChatStreamEvent =
     }
   /** Provider-owned public summary for the inline thinking viewport. */
   | { event: "thinking-summary"; data: { text: string } }
+  /** Reasoning fallback: raw reasoning text when no public summary is available. */
+  | { event: "thinking-reasoning"; data: { text: string } }
   /** Concise, argument-free activity paired with a legacy status milestone. */
   | {
       event: "thinking-activity";

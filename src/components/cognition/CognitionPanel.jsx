@@ -22,7 +22,7 @@ import { ActivityFeed } from "./ActivityFeed";
 import { PulseIndicator } from "./PulseIndicator";
 import { CompletionCaption } from "./CompletionCaption";
 
-/** @typedef {{ snapshot?: object, text?: string, summary?: string, activities?: Array<object>, mode?: string, hasAnswer?: boolean, streaming?: boolean, elapsedMs?: number, className?: string }} CognitionPanelProps */
+/** @typedef {{ snapshot?: object, text?: string, summary?: string, reasoning?: string, activities?: Array<object>, mode?: string, hasAnswer?: boolean, streaming?: boolean, elapsedMs?: number, className?: string }} CognitionPanelProps */
 
 const FOLLOW_TOLERANCE_PX = 6;
 
@@ -31,6 +31,7 @@ function CognitionPanelImpl({
   snapshot,
   text,
   summary = "",
+  reasoning = "",
   activities,
   mode,
   hasAnswer = false,
@@ -47,16 +48,21 @@ function CognitionPanelImpl({
   const complete = status === "complete";
   const resolvedActivities = snapshot?.activities ?? activities ?? [];
   const resolvedSummary = snapshot?.summary ?? summary;
+  const resolvedReasoning = snapshot?.reasoning ?? reasoning;
   const resolvedElapsed = snapshot?.elapsedMs ?? elapsedMs;
   // The panel stays visible whenever there is thinking content to show —
-  // summary text or activity entries. Hiding on "responding" alone made the
-  // accumulated summary vanish the moment the first answer token arrived.
+  // summary text, reasoning text, or activity entries. Hiding on "responding"
+  // alone made the accumulated summary vanish the moment the first answer
+  // token arrived.
   const hasThinkingContent =
-    Boolean(resolvedSummary.trim()) || resolvedActivities.length > 0;
+    Boolean(resolvedSummary.trim()) ||
+    Boolean(resolvedReasoning.trim()) ||
+    resolvedActivities.length > 0;
   const contentKey = [
     snapshot?.revision ?? 0,
     text ?? "",
     resolvedSummary,
+    resolvedReasoning,
     resolvedActivities.length,
   ].join("|");
   const hidden =
@@ -110,6 +116,7 @@ function CognitionPanelImpl({
             ref={scrollerRef}
             activities={resolvedActivities}
             summary={resolvedSummary}
+            reasoning={resolvedReasoning}
             text={text}
             streaming={streaming}
             hasAnswer={false}

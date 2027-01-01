@@ -26,6 +26,7 @@ export type ThinkingSnapshot = {
     toolName?: string;
   }[];
   summary?: string;
+  reasoning?: string;
   startedAt?: number | null;
   endedAt?: number | null;
   elapsedMs?: number;

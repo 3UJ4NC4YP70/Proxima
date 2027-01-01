@@ -92,6 +92,7 @@ export const ThinkingViewport = memo(function ThinkingViewport({
             streaming={streaming}
             hasAnswer={false}
             onScroll={handleScroll}
+            onTextChange={scheduleFollow}
           />
           <ThinkingIndicator active className="thinking-viewport__activity-indicator" />
         </>

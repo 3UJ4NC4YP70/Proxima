@@ -55,6 +55,18 @@ describe("thinking viewport styles", () => {
     expect(css).toContain("animation: none");
   });
 
+  it("fades newly revealed text without animating reduced-motion or static-fx text", () => {
+    expect(css).toContain("@keyframes thinking-text-chunk-in");
+    expect(css).toContain(".thinking-summary__chunk");
+    expect(css).toContain("animation: thinking-text-chunk-in");
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce[\s\S]*\.thinking-summary__chunk[\s\S]*animation: none/,
+    );
+    expect(css).toMatch(
+      /html\[data-fx="static"\] \.thinking-summary__chunk[\s\S]*animation: none/,
+    );
+  });
+
   it("does not retain the old compact responding interface", () => {
     expect(css).not.toContain("thinking-viewport--compact");
     expect(css).not.toContain("Responding");

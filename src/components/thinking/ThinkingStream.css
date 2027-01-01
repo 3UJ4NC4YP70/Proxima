@@ -20,6 +20,13 @@
   transform: translateZ(0);
 }
 
+.thinking-summary__chunk {
+  display: inline;
+  white-space: pre-wrap;
+  animation: thinking-text-chunk-in 220ms ease-out both;
+  will-change: opacity;
+}
+
 .thinking-summary + .thinking-timeline {
   margin-top: 0.15rem;
 }

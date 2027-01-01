@@ -20,6 +20,15 @@
   }
 }
 
+@keyframes thinking-text-chunk-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .thinking-viewport__dot,
   .thinking-timeline__item {
@@ -31,6 +40,16 @@
   .thinking-viewport__scroll {
     scroll-behavior: auto;
   }
+
+  .thinking-summary__chunk {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+html[data-fx="static"] .thinking-summary__chunk {
+  animation: none;
+  opacity: 1;
 }
 
 html[data-fx="static"] .thinking-viewport__dot,

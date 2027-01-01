@@ -36,6 +36,10 @@ export class FrameBatcher {
     private readonly cancel: (id: number) => void = (id) => clearTimeout(id),
   ) {}
 
+  get pendingLength(): number {
+    return this.pending.length;
+  }
+
   push(text: string) {
     if (!text) return;
     this.pending += text;

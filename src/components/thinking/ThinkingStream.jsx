@@ -14,6 +14,7 @@ export const ThinkingStream = forwardRef(function ThinkingStream(
     streaming = true,
     hasAnswer = false,
     onScroll,
+    onTextChange,
   },
   ref,
 ) {
@@ -33,8 +34,11 @@ export const ThinkingStream = forwardRef(function ThinkingStream(
       onScroll={onScroll}
     >
       <div className="thinking-stream__content">
-        {hasText ? <ThinkingSummary summary={text} /> : null}
-        {!hasText && hasSummary ? <ThinkingSummary summary={summary} /> : null}
+        <ThinkingSummary
+          summary={hasText ? text : summary}
+          streaming={streaming}
+          onTextChange={onTextChange}
+        />
         {!hasText && hasActivities ? <ThinkingTimeline activities={activities} /> : null}
         {empty ? <div className="thinking-viewport__placeholder" aria-hidden="true" /> : null}
       </div>

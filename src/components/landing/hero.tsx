@@ -42,7 +42,7 @@ export function Hero() {
         </div>
       </Parallax>
 
-      <div className="flex flex-1 flex-col items-center justify-center">
+      <div className="flex flex-1 flex-col items-center justify-center pb-20 sm:pb-24">
         <h1
           id="hero-title"
           className="text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"

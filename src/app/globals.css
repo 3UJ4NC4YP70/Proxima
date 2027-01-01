@@ -485,29 +485,70 @@ html.dark .proxima-logo-glow {
 }
 
 /*
- * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
- * 2px bottom edge give it depth without any glow or gradient. The surface
- * itself stays still on hover — only the shadow deepens — because all the
- * movement (spring grow, tap sink, planet twirl) belongs to Motion in the
- * component, on springs from the shared tokens. A soft band of light sweeps
- * across on hover, passing under the label (z-index -1 inside the button's
- * own stacking context). Reduced-motion users get no sweep, and MotionConfig
+ * Liquid-glass primary CTA, after the MotionSites liquid-glass finish:
+ * a frosted surface (page-tinted, backdrop blur) whose rim catches the
+ * light top and bottom, a specular pool that follows the pointer through
+ * the glass, and a soft band of light that sweeps across on hover, passing
+ * under the label. The surface itself never moves in CSS — the spring grow,
+ * tap sink and planet twirl belong to Motion in the component, on springs
+ * from the shared tokens — so hover can't fight the spring. Reduced-motion
+ * users get no sweep and no specular pool, and MotionConfig
  * (reducedMotion="user") drops the springs.
  */
 @utility cta-primary {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: var(--inverse-bg);
-  color: var(--inverse-fg);
-  border: 1px solid var(--line-strong);
+  /* Specular pool (pointer-tracked via --mx/--my) over a frosted,
+     page-tinted gradient: near-white glass on light themes, dark glass
+     on dark ones, with no per-theme override needed. */
+  background-image:
+    radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.38), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 68%, transparent),
+      color-mix(in srgb, var(--bg) 48%, transparent)
+    );
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 -2px 0 rgb(0 0 0 / 0.22),
-    0 1px 2px rgb(15 23 42 / 0.16);
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(15 23 42 / 0.08),
+    0 10px 24px -12px rgb(15 23 42 / 0.22);
   transition:
     box-shadow 200ms var(--ease-premium),
     background-color 200ms var(--ease-premium);
+  /* Rim light: a 1px gradient ring masked to the border box only, so the
+     glass edge brightens at top and bottom like light on a lens rim. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.65) 0%,
+      rgb(255 255 255 / 0.22) 22%,
+      transparent 45%,
+      transparent 60%,
+      rgb(255 255 255 / 0.14) 82%,
+      rgb(255 255 255 / 0.45) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
   /* Hover sheen: a 115° band of light crosses the button and slips beneath
      the label. Transform only, so it never shifts layout. */
   &::after {
@@ -516,7 +557,7 @@ html.dark .proxima-logo-glow {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.16) 50%, transparent 76%);
+    background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.28) 50%, transparent 76%);
     transform: translateX(-120%);
     transition: transform 650ms var(--ease-premium);
   }
@@ -525,22 +566,27 @@ html.dark .proxima-logo-glow {
   }
   &:hover {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.2),
-      inset 0 -2px 0 rgb(0 0 0 / 0.22),
-      0 2px 4px rgb(15 23 42 / 0.12),
-      0 12px 24px -12px rgb(15 23 42 / 0.35);
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      0 2px 4px rgb(15 23 42 / 0.07),
+      0 18px 36px -12px rgb(15 23 42 / 0.3);
   }
   &:active {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.2),
-      inset 0 -1px 0 rgb(0 0 0 / 0.22),
-      0 1px 1px rgb(15 23 42 / 0.16);
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      0 1px 1px rgb(15 23 42 / 0.1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cta-primary {
     transition-property: background-color, box-shadow;
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 68%, transparent),
+      color-mix(in srgb, var(--bg) 48%, transparent)
+    );
   }
   .cta-primary::after {
     display: none;

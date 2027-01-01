@@ -49,9 +49,15 @@ export function StartChattingButton({ className }: { className?: string }) {
       <Link
         href="/app"
         className={cn(
-          "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold tracking-[-0.01em] select-none",
+          "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold tracking-[-0.01em] select-none",
           className,
         )}
+        onPointerMove={(event) => {
+          if (event.pointerType === "touch") return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--mx", `${Math.round(event.clientX - rect.left)}px`);
+          event.currentTarget.style.setProperty("--my", `${Math.round(event.clientY - rect.top)}px`);
+        }}
       >
         <m.span aria-hidden variants={MARK_VARIANTS} transition={SPRING.soft} className="flex shrink-0">
           {site.logoUrl ? (

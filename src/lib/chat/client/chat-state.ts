@@ -13,13 +13,29 @@ import type { ChatMessageDTO, MessagesPage, SessionSummary } from "../types";
  */
 export const DRAFT = "draft"; // the "New Chat" that isn't saved until the first message
 
-export type StreamPhase = "thinking" | "waking" | "streaming";
+/** Public, transient viewport snapshot; never persisted with the answer. */
+export type ThinkingSnapshot = {
+  sessionId?: string;
+  status?: "idle" | "thinking" | "responding" | "complete" | "cancelled" | "error";
+  activities?: {
+    id: string;
+    kind: string;
+    label: string;
+    status: string;
+    toolId?: string;
+    toolName?: string;
+  }[];
+  summary?: string;
+  startedAt?: number | null;
+  endedAt?: number | null;
+  elapsedMs?: number;
+  error?: { code?: string } | null;
+  activeToolIds?: string[];
+};
 
 export type UiMessage = ChatMessageDTO & {
   /** streaming = reply arriving, error = failed, stopped = user pressed Stop */
   status?: "streaming" | "error" | "stopped";
-  phase?: StreamPhase;
-  statusMessage?: string;
   /** Live unverified file content; never part of saved conversation text. */
   filePreview?: { path: string; text: string };
   /** Paused autonomous agent step waiting for explicit user approval. */
@@ -31,10 +47,8 @@ export type UiMessage = ChatMessageDTO & {
   fresh?: boolean;
   /** The answer mode that produced this reply (fast / thinking / coding / analyze). */
   mode?: ChatMode;
-  /** The model's private reasoning (only when Settings → Show reasoning is on). */
-  reasoning?: string;
-  /** Provider-owned public summary; transient UI state, never persisted. */
-  reasoningSummary?: string;
+  /** Real normalized activity from the thinking engine; transient UI state. */
+  thinking?: ThinkingSnapshot;
   /** Memories the answer used (only when Memory is on) — shown as a small chip. */
   usedMemory?: { id: string; text: string }[];
   /** Attached file contents kept in memory so "Try again" can resend them. */
@@ -121,11 +135,9 @@ export type ChatAction =
       userMessageId: string | null;
       retry?: boolean;
     }
-  | { type: "phase"; key: string; id: string; phase: StreamPhase; message?: string }
   | { type: "append"; key: string; id: string; text: string }
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
-  | { type: "reasoning"; key: string; id: string; text: string }
-  | { type: "reasoning-summary"; key: string; id: string; text: string }
+  | { type: "thinking"; key: string; id: string; snapshot: ThinkingSnapshot }
   | {
       type: "done";
       key: string;
@@ -459,19 +471,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return next;
     }
 
-    case "phase":
-      return updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        phase: action.phase,
-        statusMessage: action.message,
-      }));
-
     case "append":
       return updateMessage(state, action.key, action.id, (m) => ({
         ...m,
         content: m.content + action.text,
-        phase: "streaming",
-        statusMessage: undefined,
       }));
 
     case "filePreview":
@@ -480,16 +483,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         filePreview: action.text ? { path: action.path, text: action.text } : undefined,
       }));
 
-    case "reasoning":
+    case "thinking":
       return updateMessage(state, action.key, action.id, (m) => ({
         ...m,
-        reasoning: (m.reasoning ?? "") + action.text,
-      }));
-
-    case "reasoning-summary":
-      return updateMessage(state, action.key, action.id, (m) => ({
-        ...m,
-        reasoningSummary: (m.reasoningSummary ?? "") + action.text,
+        thinking: action.snapshot,
       }));
 
     case "done": {
@@ -501,12 +498,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         id: action.newId ?? m.id,
         complete: true,
         status: undefined,
-        phase: undefined,
-        statusMessage: undefined,
         filePreview: undefined,
         pendingApproval: undefined,
         latencyMs: action.latencyMs,
-        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null, sessions: touchSession(next.sessions, action.key, 1) };
     }
@@ -516,11 +510,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...m,
         complete: false,
         status: "stopped",
-        phase: undefined,
-        statusMessage: undefined,
         filePreview: undefined,
         pendingApproval: action.approval,
-        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -530,12 +521,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...m,
         complete: false,
         status: "error",
-        phase: undefined,
-        statusMessage: undefined,
         filePreview: undefined,
         pendingApproval: undefined,
         error: action.error,
-        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }
@@ -545,10 +533,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...m,
         complete: false,
         status: "stopped",
-        phase: undefined,
-        statusMessage: undefined,
         filePreview: undefined,
-        reasoningSummary: undefined,
       }));
       return { ...next, streamingKey: null };
     }

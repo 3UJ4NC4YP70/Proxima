@@ -15,7 +15,7 @@ import {
 /**
  * The thinking effort (low / medium / high) for the reasoning modes — the
  * Claude-style depth control. Stored in localStorage for the same reason as
- * "Show reasoning": a per-device working preference that must work for the
+ * Thinking effort: a per-device working preference that must work for the
  * landing-page demo too, where there is no account. Synced across tabs.
  */
 const KEY = "proxima:thinking-effort";

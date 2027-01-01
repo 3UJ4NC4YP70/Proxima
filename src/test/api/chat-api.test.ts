@@ -774,29 +774,20 @@ describe("POST /api/chat — context, reasoning and clean answers", () => {
     expect(state.calls[0].history).toEqual(turns);
   });
 
-  it("never sends or saves reasoning unless the user asked for it", async () => {
+  it("never sends or saves private reasoning", async () => {
     state.userId = alice;
     state.stream = [
       { type: "reasoning", text: "The user wants a short answer." },
       { type: "text", text: "Use a Map." },
     ];
 
-    // Default: reasoning is dropped on the server.
     const quiet = await readSse(await send({ message: "Which collection?" }));
     expect(reasoningText(quiet)).toBe("");
     expect(replyText(quiet)).toBe("Use a Map.");
     expect(state.calls[0].showReasoning).toBe(false);
 
-    // Opt-in: reasoning is streamed, but still not stored.
-    const loud = await readSse(await send({ message: "Which collection?", showReasoning: true }));
-    expect(reasoningText(loud)).toBe("The user wants a short answer.");
-    expect(replyText(loud)).toBe("Use a Map.");
-
-    // Fast mode never forwards a trace, even with Show thinking on — a fast
-    // answer stays a fast answer (this is the step-by-step trace bug).
-    const fast = await readSse(
-      await send({ message: "Which collection?", showReasoning: true, mode: "fast" }),
-    );
+    // Fast mode also stays private; no browser opt-in can expose a trace.
+    const fast = await readSse(await send({ message: "Which collection?", mode: "fast" }));
     expect(reasoningText(fast)).toBe("");
     expect(replyText(fast)).toBe("Use a Map.");
 

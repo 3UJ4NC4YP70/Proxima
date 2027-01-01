@@ -1,0 +1,38 @@
+/* A thin text timeline, not a list of cards, badges, or bullet markers. */
+.thinking-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thinking-timeline__item {
+  min-width: 0;
+  color: var(--muted, #8b8b8b);
+  animation: thinking-timeline-in 180ms ease-out both;
+}
+
+.thinking-timeline__label {
+  display: block;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.thinking-timeline__item[data-status="completed"] {
+  opacity: 0.52;
+}
+
+.thinking-timeline__item[data-status="failed"],
+.thinking-timeline__item[data-status="paused"] {
+  opacity: 0.65;
+}
+
+.thinking-timeline__item[data-status="started"],
+.thinking-timeline__item[data-status="progress"] {
+  opacity: 0.82;
+}

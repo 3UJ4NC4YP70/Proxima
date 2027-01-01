@@ -78,7 +78,6 @@ function baseCtx(overrides: Partial<ChatStreamContext> = {}): ChatStreamContext 
     clientGone: new AbortController(),
     timeout: new AbortController().signal,
     interruptedError: () => new AiProviderError("Request was cancelled", "aborted"),
-    showReasoning: false,
     temporary: false,
     explicitAgentIntent: false,
     commandPromptIntent: false,
@@ -122,10 +121,8 @@ describe("runChatStream — plain streaming path", () => {
         .filter(([name]) => name === "status")
         .map(([, data]) => data.message)
         .filter((message) => typeof message === "string" && message.startsWith("Step ")),
-    ).toEqual([
-      "Step 1 of 3: Understanding the request",
-      "Step 3 of 3: Preparing the answer",
-    ]);
+    ).toEqual([]);
+    expect(events.some(([name]) => name === "thinking-activity")).toBe(false);
 
     const done = events.find(([name]) => name === "done")![1];
     expect(done.messageId).toBe("m-new");
@@ -150,16 +147,16 @@ describe("runChatStream — plain streaming path", () => {
       },
     };
     const { events, sse } = fakeSse();
-    await runChatStream(baseCtx({ provider, showReasoning: false }), sse);
+    await runChatStream(baseCtx({ provider }), sse);
 
-    expect(events.filter(([name]) => name === "reasoning-summary")).toEqual([
-      ["reasoning-summary", { text: "Public summary" }],
+    expect(events.filter(([name]) => name === "thinking-summary")).toEqual([
+      ["thinking-summary", { text: "Public summary" }],
     ]);
     expect(events.some(([name]) => name === "reasoning")).toBe(false);
     expect(events.find(([name]) => name === "done")?.[1]).toMatchObject({ text: "Answer" });
   });
 
-  it("emits safe ordered Thinking milestones without leaking private reasoning", async () => {
+  it("does not turn private reasoning into hardcoded Thinking milestones", async () => {
     const provider: AiProvider = {
       id: "fake",
       label: "fake",
@@ -170,17 +167,14 @@ describe("runChatStream — plain streaming path", () => {
       },
     };
     const { events, sse } = fakeSse();
-    await runChatStream(baseCtx({ provider, showReasoning: false }), sse);
+    await runChatStream(baseCtx({ provider }), sse);
 
     const steps = events
       .filter(([name]) => name === "status")
       .map(([, data]) => data.message)
       .filter((message) => typeof message === "string" && message.startsWith("Step "));
-    expect(steps).toEqual([
-      "Step 1 of 3: Understanding the request",
-      "Step 2 of 3: Working through the approach",
-      "Step 3 of 3: Preparing the answer",
-    ]);
+    expect(steps).toEqual([]);
+    expect(events.some(([name]) => name === "thinking-activity")).toBe(false);
     expect(events.some(([name]) => name === "reasoning")).toBe(false);
     expect(JSON.stringify(events)).not.toContain("private chain of thought");
   });

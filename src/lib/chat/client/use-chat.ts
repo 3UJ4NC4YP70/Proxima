@@ -10,13 +10,13 @@ import { enabledCustomSkillPayload, loadCustomSkills } from "../../skills/custom
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatMode } from "@/lib/ai/modes";
+import { ThinkingEngine } from "@/lib/thinking/ThinkingEngine";
 import type { GithubRepository } from "@/lib/connectors/types";
 import type { MessagesPage, SessionSummary } from "../types";
 import { api, ClientApiError, type ChatImageResult } from "./api";
-import { chatReducer, DRAFT, initialChatState, type UiMessage } from "./chat-state";
+import { chatReducer, DRAFT, initialChatState, type ThinkingSnapshot, type UiMessage } from "./chat-state";
 import type { ChatImageInput } from "./create-chat-image";
 import { streamChat } from "./stream-chat";
-import { useShowReasoning } from "./use-show-reasoning";
 import { useThinkingEffort } from "./use-thinking-effort";
 import { useTemporaryChat } from "./use-temporary";
 
@@ -66,10 +66,10 @@ export function useChat({
     initialChatState,
   );
   const [lastLatency, setLastLatency] = useState<number | null>(null);
-  const [showReasoning] = useShowReasoning();
   const [effort] = useThinkingEffort();
   const [temporary] = useTemporaryChat();
   const abortRef = useRef<AbortController | null>(null);
+  const thinkingEngineRef = useRef<ThinkingEngine | null>(null);
   const imagePendingRef = useRef(false);
   const stateRef = useRef(state);
   useEffect(() => {
@@ -83,7 +83,13 @@ export function useChat({
   }, [state.activeKey]);
 
   // Stop any reply in progress if the user leaves the page.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      thinkingEngineRef.current?.dispose();
+    },
+    [],
+  );
 
   const loadConversation = useCallback(
     async (id: string) => {
@@ -160,7 +166,6 @@ export function useChat({
         complete: false,
         createdAt: now,
         status: "streaming",
-        phase: "thinking",
         mode: answerMode,
         fresh: true,
         clientKey: assistantId,
@@ -206,93 +211,110 @@ export function useChat({
       abortRef.current = controller;
       let currentKey = key;
 
-      await streamChat(
-        {
-          message: text,
-          conversationId: temporary || key === DRAFT ? undefined : key,
-          attachments: attachments.length ? attachments : undefined,
-          images: images.length ? images.map((image) => ({ id: image.id })) : undefined,
-          retry: retryOf ? true : undefined,
-          agentMode: agentMode || undefined,
-          agentContinue: approvedStepId ? true : undefined,
-          githubRepository:
-            agentMode && githubRepository ? { fullName: githubRepository.fullName } : undefined,
-          approvedStepId,
-          showReasoning,
-          mode: answerMode,
-          effort,
-          skills: skills?.length ? skills : undefined,
-          // Enabled device-stored custom skills (read fresh each send; the
-          // server re-validates the same caps and applies them for signed-in users).
-          customSkills: (() => {
-            const payload = enabledCustomSkillPayload(loadCustomSkills());
-            return payload.length ? payload : undefined;
-          })(),
-          temporary,
-          // Signed-in chats are rebuilt from the database on the server.
-          // Sending the same history from the browser made every request tens
-          // of kilobytes larger (and could trip the old 4000-char limit).
-          history: temporary && history.length ? history : undefined,
-        },
-        {
-          signal: controller.signal,
-          onMeta: (meta) => {
-            dispatch({
-              type: "meta",
-              key: currentKey,
-              conversationId: meta.conversationId,
-              title: meta.title,
-              answerMode: meta.answerMode,
-              userTempId: user ? userTemp : undefined,
-              userMessageId: meta.userMessageId,
-              retry: Boolean(retryOf),
-            });
-            if (meta.conversationId) currentKey = meta.conversationId;
-            if (meta.resumeText) {
-              dispatch({ type: "append", key: currentKey, id: assistantId, text: meta.resumeText });
-            }
+      thinkingEngineRef.current?.dispose();
+      const thinkingEngine = new ThinkingEngine();
+      thinkingEngineRef.current = thinkingEngine;
+      thinkingEngine.start(assistantId);
+      const unsubscribeThinking = thinkingEngine.subscribe(assistantId, (snapshot: ThinkingSnapshot) => {
+        dispatch({ type: "thinking", key: currentKey, id: assistantId, snapshot });
+      });
+
+      try {
+        await streamChat(
+          {
+            message: text,
+            conversationId: temporary || key === DRAFT ? undefined : key,
+            attachments: attachments.length ? attachments : undefined,
+            images: images.length ? images.map((image) => ({ id: image.id })) : undefined,
+            retry: retryOf ? true : undefined,
+            agentMode: agentMode || undefined,
+            agentContinue: approvedStepId ? true : undefined,
+            githubRepository:
+              agentMode && githubRepository ? { fullName: githubRepository.fullName } : undefined,
+            approvedStepId,
+            mode: answerMode,
+            effort,
+            skills: skills?.length ? skills : undefined,
+            // Enabled device-stored custom skills (read fresh each send; the
+            // server re-validates the same caps and applies them for signed-in users).
+            customSkills: (() => {
+              const payload = enabledCustomSkillPayload(loadCustomSkills());
+              return payload.length ? payload : undefined;
+            })(),
+            temporary,
+            // Signed-in chats are rebuilt from the database on the server.
+            // Sending the same history from the browser made every request tens
+            // of kilobytes larger (and could trip the old 4000-char limit).
+            history: temporary && history.length ? history : undefined,
           },
-          onStatus: (s) =>
-            dispatch({ type: "phase", key: currentKey, id: assistantId, phase: s.state, message: s.message }),
-          onText: (t) => {
-            dispatch({ type: "append", key: currentKey, id: assistantId, text: t });
+          {
+            signal: controller.signal,
+            onThinkingEvent: (event) =>
+              thinkingEngine.handleEvent(event, { sessionId: assistantId }),
+            onMeta: (meta) => {
+              dispatch({
+                type: "meta",
+                key: currentKey,
+                conversationId: meta.conversationId,
+                title: meta.title,
+                answerMode: meta.answerMode,
+                userTempId: user ? userTemp : undefined,
+                userMessageId: meta.userMessageId,
+                retry: Boolean(retryOf),
+              });
+              if (meta.conversationId) currentKey = meta.conversationId;
+              if (meta.resumeText) {
+                dispatch({ type: "append", key: currentKey, id: assistantId, text: meta.resumeText });
+              }
+            },
+            onText: (t) => {
+              dispatch({ type: "append", key: currentKey, id: assistantId, text: t });
+            },
+            onFilePreview: (draft) =>
+              dispatch({ type: "filePreview", key: currentKey, id: assistantId, ...draft }),
+            onAgentApproval: (approval) => {
+              dispatch({
+                type: "approvalRequired",
+                key: currentKey,
+                id: assistantId,
+                approval,
+              });
+              notify(`Approval needed for "${approval.title}".`, "info");
+            },
+            onDone: (d) => {
+              dispatch({
+                type: "done",
+                key: currentKey,
+                id: assistantId,
+                newId: d.messageId,
+                latencyMs: d.latencyMs,
+                text: d.text,
+                usedMemory: d.usedMemory,
+              });
+              setLastLatency(d.latencyMs);
+            },
+            onError: (e) => {
+              thinkingEngine.handleEvent(
+                { event: "error", data: e },
+                { sessionId: assistantId },
+              );
+              dispatch({ type: "failed", key: currentKey, id: assistantId, error: e });
+              if (e.code === "rate_limited" || e.code === "unauthorized") notify(e.message, "error");
+            },
+            onAbort: () => {
+              thinkingEngine.cancel(assistantId);
+              dispatch({ type: "stopped", key: currentKey, id: assistantId });
+            },
           },
-          onFilePreview: (draft) =>
-            dispatch({ type: "filePreview", key: currentKey, id: assistantId, ...draft }),
-          onAgentApproval: (approval) => {
-            dispatch({
-              type: "approvalRequired",
-              key: currentKey,
-              id: assistantId,
-              approval,
-            });
-            notify(`Approval needed for "${approval.title}".`, "info");
-          },
-          onReasoning: (t) => dispatch({ type: "reasoning", key: currentKey, id: assistantId, text: t }),
-          onReasoningSummary: (t) =>
-            dispatch({ type: "reasoning-summary", key: currentKey, id: assistantId, text: t }),
-          onDone: (d) => {
-            dispatch({
-              type: "done",
-              key: currentKey,
-              id: assistantId,
-              newId: d.messageId,
-              latencyMs: d.latencyMs,
-              text: d.text,
-              usedMemory: d.usedMemory,
-            });
-            setLastLatency(d.latencyMs);
-          },
-          onError: (e) => {
-            dispatch({ type: "failed", key: currentKey, id: assistantId, error: e });
-            if (e.code === "rate_limited" || e.code === "unauthorized") notify(e.message, "error");
-          },
-          onAbort: () => dispatch({ type: "stopped", key: currentKey, id: assistantId }),
-        },
-      );
-      if (abortRef.current === controller) abortRef.current = null;
+        );
+      } finally {
+        unsubscribeThinking();
+        thinkingEngine.dispose();
+        if (thinkingEngineRef.current === thinkingEngine) thinkingEngineRef.current = null;
+        if (abortRef.current === controller) abortRef.current = null;
+      }
     },
-    [agentMode, effort, githubRepository, mode, notify, showReasoning, temporary],
+    [agentMode, effort, githubRepository, mode, notify, temporary],
   );
 
   const send = useCallback(

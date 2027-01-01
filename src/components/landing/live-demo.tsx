@@ -9,8 +9,10 @@ import { ArrowClockwise, ArrowUp, Planet, SpeakerHigh, Stop, WarningCircle } fro
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { ComposerMemeStage, type ActiveComposerMeme } from "@/components/chat/composer-vibes";
-import { ThinkingStream, explicitThinkingActivity } from "@/components/chat/ThinkingStream";
+import { ThinkingStream } from "@/components/chat/ThinkingStream";
 import type { ChatMode } from "@/lib/ai/modes";
+import { ThinkingEngine } from "@/lib/thinking/ThinkingEngine";
+import type { ThinkingSnapshot } from "@/lib/chat/client/chat-state";
 import { useChatMode } from "@/lib/chat/client/use-mode";
 import {
   COMPOSER_MEMES,
@@ -38,10 +40,8 @@ type DemoMessage = {
   role: "user" | "assistant";
   content: string;
   status?: "streaming" | "error" | "stopped";
-  phase?: "thinking" | "waking";
   mode?: ChatMode;
-  statusMessage?: string;
-  reasoningSummary?: string;
+  thinking?: ThinkingSnapshot;
   error?: { code: string; message: string; retryText?: string };
 };
 
@@ -130,6 +130,7 @@ export function LiveDemo() {
 
   const sessionRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const thinkingEngineRef = useRef<ThinkingEngine | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const stickRef = useRef(true);
@@ -144,8 +145,14 @@ export function LiveDemo() {
       .catch(() => (markdownRequested.current = false)); // plain text still works
   }, []);
 
-  // Stop any reply if you leave the page.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Stop any reply and release its viewport clock if you leave the page.
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      thinkingEngineRef.current?.dispose();
+    },
+    [],
+  );
 
   // Current turns, for the guest history sent with the next message.
   useEffect(() => {
@@ -178,7 +185,6 @@ export function LiveDemo() {
             role: "assistant" as const,
             content: "",
             status: "streaming" as const,
-            phase: "thinking" as const,
             mode,
           },
         ].slice(-MAX_MESSAGES),
@@ -193,59 +199,67 @@ export function LiveDemo() {
 
       const controller = new AbortController();
       abortRef.current = controller;
-      let finished = "Reply finished.";
-      await streamChat(
-        {
-          message: text,
-          demoSessionId: sessionRef.current,
-          mode,
-          // Guests have no server-side history: send the last few turns so the
-          // demo keeps its thread (nothing is stored).
-          history: messagesRef.current
-            .filter((m) => m.content.trim())
-            .slice(-20)
-            .map((m) => ({ role: m.role, content: m.content })),
-        },
-        {
-          signal: controller.signal,
-          onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
-          onStatus: (s) => patch(() => ({ phase: s.state, statusMessage: s.message })),
-          onReasoningSummary: (summary) =>
-            patch((m) => ({ reasoningSummary: (m.reasoningSummary ?? "") + summary })),
-          onText: (chunk) =>
-            patch((m) => ({ content: m.content + chunk, phase: undefined, statusMessage: undefined })),
-          onDone: (done) =>
-            patch((m) => ({
-              content: done.text ?? m.content,
-              status: undefined,
-              phase: undefined,
-              statusMessage: undefined,
-              reasoningSummary: undefined,
-            })),
-          onError: (err) => {
-            finished = err.message;
-            patch(() => ({
-              status: "error",
-              phase: undefined,
-              statusMessage: undefined,
-              reasoningSummary: undefined,
-              error: { code: err.code, message: err.message, retryText: err.retryable ? text : undefined },
-            }));
-          },
-          onAbort: () => {
-            finished = "Stopped.";
-            patch(() => ({
-              status: "stopped",
-              phase: undefined,
-              statusMessage: undefined,
-              reasoningSummary: undefined,
-            }));
-          },
-        },
+      thinkingEngineRef.current?.dispose();
+      const thinkingEngine = new ThinkingEngine();
+      thinkingEngineRef.current = thinkingEngine;
+      const thinkingSessionId = `demo-${replyId}`;
+      thinkingEngine.start(thinkingSessionId);
+      const unsubscribeThinking = thinkingEngine.subscribe(
+        thinkingSessionId,
+        (snapshot: ThinkingSnapshot) =>
+          patch((message) => (message.id === replyId ? { thinking: snapshot } : {})),
       );
-      if (abortRef.current === controller) abortRef.current = null;
-      setBusy(false);
-      setAnnouncement(finished);
+      let finished = "Reply finished.";
+      try {
+        await streamChat(
+          {
+            message: text,
+            demoSessionId: sessionRef.current,
+            mode,
+            // Guests have no server-side history: send the last few turns so the
+            // demo keeps its thread (nothing is stored).
+            history: messagesRef.current
+              .filter((m) => m.content.trim())
+              .slice(-20)
+              .map((m) => ({ role: m.role, content: m.content })),
+          },
+          {
+            signal: controller.signal,
+            onThinkingEvent: (event) =>
+              thinkingEngine.handleEvent(event, { sessionId: thinkingSessionId }),
+            onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
+            onText: (chunk) => patch((m) => ({ content: m.content + chunk })),
+            onDone: (done) =>
+              patch((m) => ({
+                content: done.text ?? m.content,
+                status: undefined,
+              })),
+            onError: (err) => {
+              finished = err.message;
+              thinkingEngine.handleEvent(
+                { event: "error", data: err },
+                { sessionId: thinkingSessionId },
+              );
+              patch(() => ({
+                status: "error",
+                error: { code: err.code, message: err.message, retryText: err.retryable ? text : undefined },
+              }));
+            },
+            onAbort: () => {
+              finished = "Stopped.";
+              thinkingEngine.cancel(thinkingSessionId);
+              patch(() => ({ status: "stopped" }));
+            },
+          },
+        );
+      } finally {
+        unsubscribeThinking();
+        thinkingEngine.dispose();
+        if (thinkingEngineRef.current === thinkingEngine) thinkingEngineRef.current = null;
+        if (abortRef.current === controller) abortRef.current = null;
+        setBusy(false);
+        setAnnouncement(finished);
+      }
     },
     [busy, loadMarkdown, mode, stopSpeaking],
   );
@@ -476,6 +490,7 @@ function DemoReply({
   canRead: boolean;
 }) {
   const streaming = m.status === "streaming";
+  const thinkingComplete = m.thinking?.status === "complete";
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-hover">
@@ -483,12 +498,11 @@ function DemoReply({
       </span>
       <div className="min-w-0 flex-1">
         <span className="sr-only">{site.shortName} replied: </span>
-        {streaming && m.mode !== "fast" && (
+        {(streaming || thinkingComplete) && m.mode !== "fast" && (
           <ThinkingStream
-            streaming={streaming}
+            streaming={streaming || thinkingComplete}
             mode={m.mode}
-            summary={m.reasoningSummary}
-            activity={explicitThinkingActivity(m.statusMessage)}
+            snapshot={m.thinking}
             hasAnswer={Boolean(m.content)}
           />
         )}

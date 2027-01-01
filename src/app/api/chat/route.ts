@@ -44,7 +44,8 @@ import { chatRequestSchema, LIMITS } from "@/lib/validation";
  * Events sent to the browser, in order:
  *   meta       { mode, answerMode, conversationId, title, userMessageId }
  *   status     { state: "thinking" | "waking", message? }
- *   reasoning  { text }   ← only if the browser asked (Settings → Show reasoning)
+ *   thinking-activity { activity } ← concise public execution milestones
+ *   thinking-summary { text }     ← provider-owned public summary
  *   file-preview { path, text } ← transient, unverified draft (never persisted)
  *   token      { text }   ← many of these; the answer as it is written
  *   done       { messageId, latencyMs, source, mode, text }  ← `text` is the final,
@@ -67,7 +68,6 @@ export const POST = withApi(async (request: Request) => {
   let selectedGithubRepository: GithubRepository | null = null;
   const attachments = input.attachments ?? [];
   const imageIds = (input.images ?? []).map((image) => image.id);
-  const showReasoning = input.showReasoning === true;
   /** Fast / Thinking / Coding / Analyze — see src/lib/ai/modes.ts. */
   const intent = resolveChatIntent(
     input,
@@ -308,7 +308,6 @@ export const POST = withApi(async (request: Request) => {
           clientGone,
           timeout,
           interruptedError,
-          showReasoning,
           temporary,
           explicitAgentIntent,
           commandPromptIntent,

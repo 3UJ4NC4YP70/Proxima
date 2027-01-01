@@ -16,7 +16,7 @@ import {
  * Preferences for the chat typing-box memes & peeking companion.
  *
  * Stored in localStorage on this device and synced across tabs via `storage`
- * + a custom same-tab event (same pattern as `useShowReasoning`).
+ * + a custom same-tab event (the same local-preference pattern).
  */
 export type ComposerVibePrefs = {
   memesEnabled: boolean;

@@ -30,8 +30,8 @@ describe("streamChat", () => {
       "fetch",
       vi.fn(async () =>
         sse(
-          ["reasoning-summary", { text: "Consider" }],
-          ["reasoning-summary", { text: "ing the options" }],
+          ["thinking-summary", { text: "Consider" }],
+          ["thinking-summary", { text: "ing the options" }],
           ["token", { text: "Answer" }],
           ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
         ),
@@ -44,7 +44,7 @@ describe("streamChat", () => {
       { message: "Hi" },
       {
         ...h,
-        onReasoningSummary: (text) => order.push(`summary:${text}`),
+        onThinkingSummary: (text) => order.push(`summary:${text}`),
       },
     );
     expect(order).toEqual([

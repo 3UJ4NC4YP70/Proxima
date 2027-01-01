@@ -17,7 +17,7 @@ import {
 
 /**
  * The chosen font voice, remembered on this device and synced across tabs.
- * Mirrors useChatMode / useShowReasoning: localStorage + a custom event,
+ * Mirrors the other local preferences: localStorage + a custom event,
  * with the documented default for the server snapshot.
  */
 function read(): FontId {

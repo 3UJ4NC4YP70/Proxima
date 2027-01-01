@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 /**
- * The font voice picker — a per-device preference, like "Show reasoning" or
+ * The font voice picker — a per-device preference, like other display options or
  * the answer mode. Nothing here is a new design: the stacks reuse the fonts
  * Proxima already ships (Montserrat, JetBrains Mono) or system fonts that
  * need no download, and the default choice changes nothing at all.

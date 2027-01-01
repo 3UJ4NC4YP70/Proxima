@@ -1,0 +1,29 @@
+/* Minimal monospace header: brain, Thinking label, no extra controls. */
+.thinking-viewport__header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 1.25rem;
+  color: var(--fg, #e8e8e8);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.thinking-viewport__icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--muted, #8b8b8b);
+}
+
+.thinking-viewport__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

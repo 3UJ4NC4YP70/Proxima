@@ -25,7 +25,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { useTheme } from "@/components/theme/theme-provider";
 import { api } from "@/lib/chat/client/api";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
-import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
 import type { Profile } from "@/lib/chat/types";
 import { cn } from "@/lib/cn";
 import {
@@ -54,7 +53,7 @@ type MemoryRow = {
 
 /**
  * Unified tabbed Settings dialog inside /app:
- *  - General: Profile, themes, vibes, particles, reasoning, clear chats, sign out.
+ *  - General: Profile, themes, vibes, particles, clear chats, sign out.
  *  - Memory:  Toggle memory on/off, inspect, edit, export, or wipe saved notes.
  *  - Skills:  Choose up to 3 installed skills to guide every chat reply.
  */
@@ -185,13 +184,11 @@ function GeneralSettingsTab({
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; age?: string }>({});
-  const [showReasoning, setShowReasoning] = useShowReasoning();
   const [vibes, setVibes] = useComposerVibes();
   const ids = {
     name: useId(),
     age: useId(),
     particles: useId(),
-    reasoning: useId(),
     memes: useId(),
     peeker: useId(),
   };
@@ -270,14 +267,7 @@ function GeneralSettingsTab({
           onChange={setParticles}
         />
 
-        <SwitchRow
-          bare
-          id={ids.reasoning}
-          title="Show reasoning"
-          hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
-          checked={showReasoning}
-          onChange={setShowReasoning}
-        />
+
       </SettingsGroup>
 
       <Button type="submit" size="lg" disabled={saving}>

@@ -35,7 +35,7 @@ export type AiRequest = {
   history?: AiHistoryMessage[];
   /** Overrides PROXIMA's default system prompt. */
   system?: string;
-  /** Let the provider emit its private reasoning (never shown by default). */
+  /** Internal provider option only; browser chat never enables or forwards it. */
   showReasoning?: boolean;
   /** Answer style chosen in the composer (fast / thinking / coding / analyze). */
   mode?: ChatMode;
@@ -60,10 +60,10 @@ export type AiRequest = {
 
 /**
  * A piece of the stream. `text` becomes the answer; `reasoning` is the model's
- * private thinking. Reasoning is never saved and never shown unless the user
- * turns on Settings → Show reasoning. `reasoning-summary` is a separate,
- * provider-owned public summary for the inline thinking viewport. `activity`
- * is an empty keep-alive and is never displayed or saved.
+ * private thinking and is only an internal activity signal. It is never saved
+ * or forwarded by chat. `reasoning-summary` is a separate provider-owned public
+ * summary for the inline thinking viewport. `activity` is an empty keep-alive
+ * and is never displayed or saved.
  */
 export type AiDelta = {
   type: "text" | "reasoning" | "reasoning-summary" | "activity";

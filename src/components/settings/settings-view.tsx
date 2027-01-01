@@ -31,7 +31,6 @@ import { ToastProvider, useToast } from "@/components/ui/toast";
 import { api } from "@/lib/chat/client/api";
 import { formatLegalDate } from "@/lib/legal";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
-import { useShowReasoning } from "@/lib/chat/client/use-show-reasoning";
 import type { Profile } from "@/lib/chat/types";
 import type { SkillState } from "@/lib/skills/catalog";
 import { site } from "@/lib/site";
@@ -215,13 +214,11 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
   const [particles, setParticles] = useState(profile.particles);
   const [errors, setErrors] = useState<{ name?: string; age?: string }>({});
   const [saving, setSaving] = useState(false);
-  const [showReasoning, setShowReasoning] = useShowReasoning();
   const [vibes, setVibes] = useComposerVibes();
   const ids = {
     name: useId(),
     age: useId(),
     particles: useId(),
-    reasoning: useId(),
     memes: useId(),
     peeker: useId(),
   };
@@ -297,14 +294,7 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
             checked={particles}
             onChange={setParticles}
           />
-          <SwitchRow
-            bare
-            id={ids.reasoning}
-            title="Show reasoning"
-            hint="Show the model’s thinking in a collapsed block. Off by default and never saved."
-            checked={showReasoning}
-            onChange={setShowReasoning}
-          />
+
         </SettingsGroup>
         <Button type="submit" size="lg" disabled={saving} className="sm:self-start">
           {saving ? "Saving…" : "Save changes"}

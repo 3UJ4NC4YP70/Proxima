@@ -1,10 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamChat } from "@/lib/chat/client/stream-chat";
 import { InlineThinking } from "./InlineThinking";
 import { ThinkingStream } from "./ThinkingStream";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("<ThinkingStream />", () => {
   it("shows the brain heading, bottom activity dot, and an empty real-event viewport", () => {
@@ -83,6 +86,51 @@ describe("<ThinkingStream />", () => {
     expect(container.querySelector(".thinking-summary")?.textContent).toBe(longText);
   });
 
+  it("streams a summary burst that arrives after an empty viewport", async () => {
+    const { container, rerender } = render(<ThinkingStream />);
+    const text = "Consider the options carefully before answering";
+
+    rerender(<ThinkingStream summary={text} />);
+    rerender(<ThinkingStream summary={`${text}!`} />);
+    expect(container.querySelector(".thinking-summary")?.textContent ?? "").not.toBe(`${text}!`);
+    await waitFor(() =>
+      expect(container.querySelector(".thinking-summary")).toHaveTextContent(`${text}!`),
+    );
+  });
+
+  it("fades only each newly revealed summary chunk", () => {
+    const { container, rerender } = render(<ThinkingStream summary="Consider" />);
+    expect(container.querySelector(".thinking-summary__chunk")).toHaveTextContent("Consider");
+
+    rerender(<ThinkingStream summary="Considering" />);
+    expect(container.querySelector(".thinking-summary__chunk")).toHaveTextContent("ing");
+    expect(container.querySelector(".thinking-summary")).toHaveTextContent("Considering");
+    expect(container.querySelectorAll(".thinking-summary__chunk")).toHaveLength(1);
+  });
+
+  it("reveals appended text immediately when reduced motion is requested", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({ matches: query.includes("prefers-reduced-motion") }) as MediaQueryList,
+    );
+    const { container, rerender } = render(<ThinkingStream summary="Consider" />);
+
+    rerender(<ThinkingStream summary="Considering" />);
+
+    expect(container.querySelector(".thinking-summary")).toHaveTextContent("Considering");
+  });
+
+  it("reveals appended text immediately in static-fx mode", () => {
+    document.documentElement.dataset.fx = "static";
+    try {
+      const { container, rerender } = render(<ThinkingStream summary="Consider" />);
+      rerender(<ThinkingStream summary="Considering" />);
+      expect(container.querySelector(".thinking-summary")).toHaveTextContent("Considering");
+    } finally {
+      delete document.documentElement.dataset.fx;
+    }
+  });
+
   it("renders public summary chunks from the real SSE client", async () => {
     const events: [string, unknown][] = [
       ["thinking-summary", { text: "Consider" }],
@@ -104,7 +152,7 @@ describe("<ThinkingStream />", () => {
     );
 
     const summary: string[] = [];
-    const { rerender } = render(<ThinkingStream />);
+    const { container, rerender } = render(<ThinkingStream />);
     await streamChat(
       { message: "Hello" },
       {
@@ -119,7 +167,9 @@ describe("<ThinkingStream />", () => {
         },
       },
     );
-    expect(screen.getByText("Considering the options", { exact: true })).toBeInTheDocument();
+    expect(container.querySelector(".thinking-summary")).toHaveTextContent(
+      "Considering the options",
+    );
   });
 
   it("keeps theme switching on inherited CSS variables", () => {

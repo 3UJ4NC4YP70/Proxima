@@ -25,7 +25,10 @@ import type { ChatRequest } from "@/lib/validation";
 export type ChatIntent = {
   /** The mode the client asked for (or the configured default). */
   mode: ChatMode;
-  /** Initial answering mode; multi-file builds escalate to "coding". */
+  /**
+   * Initial answering mode. An explicitly selected mode is authoritative;
+   * only the implicit default may escalate a multi-file build to Coding.
+   */
   answerMode: ChatMode;
   /** Config for the initial answerMode. Not recomputed on later escalation. */
   modeConfig: ModeConfig;
@@ -55,7 +58,7 @@ export function resolveChatIntent(
     !explicitAgentIntent &&
     isMultiFileCodingRequest([input.message, ...attachmentNames].join("\n"));
   const codeBuildIntent = !explicitAgentIntent && isExplicitCodeBuildRequest(input.message);
-  const answerMode: ChatMode = multiFileIntent ? "coding" : mode;
+  const answerMode: ChatMode = input.mode === undefined && multiFileIntent ? "coding" : mode;
   return {
     mode,
     answerMode,

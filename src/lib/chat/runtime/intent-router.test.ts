@@ -20,16 +20,32 @@ describe("resolveChatIntent", () => {
     expect(intent.multiFileIntent).toBe(false);
   });
 
-  it("escalates multi-file builds to coding mode", () => {
+  it("keeps an explicitly selected Thinking mode for multi-file requests", () => {
     const intent = resolveChatIntent(
       request({ message: "build a multi-file app", mode: "thinking" }),
       [],
     );
     expect(intent.multiFileIntent).toBe(true);
+    expect(intent.answerMode).toBe("thinking");
+    expect(intent.modeConfig.id).toBe("thinking");
+    expect(intent.mode).toBe("thinking");
+  });
+
+  it.each(["fast", "analyze", "coding"] as const)(
+    "preserves an explicitly selected %s mode for multi-file requests",
+    (mode) => {
+      const intent = resolveChatIntent(request({ message: "build a multi-file app", mode }), []);
+      expect(intent.multiFileIntent).toBe(true);
+      expect(intent.answerMode).toBe(mode);
+      expect(intent.modeConfig.id).toBe(mode);
+    },
+  );
+
+  it("only escalates multi-file builds when no mode was explicitly selected", () => {
+    const intent = resolveChatIntent(request({ message: "build a multi-file app" }), []);
+    expect(intent.multiFileIntent).toBe(true);
     expect(intent.answerMode).toBe("coding");
     expect(intent.modeConfig.id).toBe("coding");
-    // The client-visible requested mode is unchanged.
-    expect(intent.mode).toBe("thinking");
   });
 
   it("counts attachment names toward multi-file detection", () => {

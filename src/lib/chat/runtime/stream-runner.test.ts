@@ -117,6 +117,15 @@ describe("runChatStream — plain streaming path", () => {
     expect(names).toContain("token");
     expect(names).toContain("done");
     expect(names).not.toContain("error");
+    expect(
+      events
+        .filter(([name]) => name === "status")
+        .map(([, data]) => data.message)
+        .filter((message) => typeof message === "string" && message.startsWith("Step ")),
+    ).toEqual([
+      "Step 1 of 3: Understanding the request",
+      "Step 3 of 3: Preparing the answer",
+    ]);
 
     const done = events.find(([name]) => name === "done")![1];
     expect(done.messageId).toBe("m-new");
@@ -150,6 +159,42 @@ describe("runChatStream — plain streaming path", () => {
     expect(events.find(([name]) => name === "done")?.[1]).toMatchObject({ text: "Answer" });
   });
 
+  it("emits safe ordered Thinking milestones without leaking private reasoning", async () => {
+    const provider: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream() {
+        yield { type: "reasoning" as const, text: "private chain of thought" };
+        yield { type: "reasoning-summary" as const, text: "Public summary" };
+        yield { type: "text" as const, text: "Answer" };
+      },
+    };
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx({ provider, showReasoning: false }), sse);
+
+    const steps = events
+      .filter(([name]) => name === "status")
+      .map(([, data]) => data.message)
+      .filter((message) => typeof message === "string" && message.startsWith("Step "));
+    expect(steps).toEqual([
+      "Step 1 of 3: Understanding the request",
+      "Step 2 of 3: Working through the approach",
+      "Step 3 of 3: Preparing the answer",
+    ]);
+    expect(events.some(([name]) => name === "reasoning")).toBe(false);
+    expect(JSON.stringify(events)).not.toContain("private chain of thought");
+  });
+
+  it("does not emit Thinking milestones in Fast mode", async () => {
+    const { events, sse } = fakeSse();
+    await runChatStream(baseCtx({ answerMode: "fast" }), sse);
+    expect(
+      events.some(
+        ([name, data]) => name === "status" && String(data.message).startsWith("Step "),
+      ),
+    ).toBe(false);
+  });
+
   it("passes the code-build token floor only when code-build intent is set", async () => {
     const seen: AiRequest[] = [];
     const capturing: AiProvider = {
@@ -168,6 +213,25 @@ describe("runChatStream — plain streaming path", () => {
     seen.length = 0;
     await runChatStream(baseCtx({ provider: capturing }), sse);
     expect(seen[0]?.maxTokens).toBeUndefined();
+  });
+
+  it("passes the selected mode's reasoning requirement to the provider", async () => {
+    const seen: AiRequest[] = [];
+    const capturing: AiProvider = {
+      id: "fake",
+      label: "fake",
+      async *stream(req) {
+        seen.push(req);
+        yield { type: "text" as const, text: "ok" };
+      },
+    };
+    const { sse } = fakeSse();
+
+    await runChatStream(baseCtx({ provider: capturing }), sse);
+    expect(seen[0]?.thinking).toBe(true);
+    seen.length = 0;
+    await runChatStream(baseCtx({ provider: capturing, answerMode: "fast" }), sse);
+    expect(seen[0]?.thinking).toBe(false);
   });
 
   it("never shows a vendor self-description from the streamed reply", async () => {

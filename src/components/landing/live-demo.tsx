@@ -9,7 +9,9 @@ import { ArrowClockwise, ArrowUp, Planet, SpeakerHigh, Stop, WarningCircle } fro
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { ComposerMemeStage, type ActiveComposerMeme } from "@/components/chat/composer-vibes";
-import { ThinkingStream } from "@/components/chat/ThinkingStream";
+import { ThinkingStream, explicitThinkingActivity } from "@/components/chat/ThinkingStream";
+import type { ChatMode } from "@/lib/ai/modes";
+import { useChatMode } from "@/lib/chat/client/use-mode";
 import {
   COMPOSER_MEMES,
   detectComposerMeme,
@@ -37,6 +39,9 @@ type DemoMessage = {
   content: string;
   status?: "streaming" | "error" | "stopped";
   phase?: "thinking" | "waking";
+  mode?: ChatMode;
+  statusMessage?: string;
+  reasoningSummary?: string;
   error?: { code: string; message: string; retryText?: string };
 };
 
@@ -63,6 +68,7 @@ export function LiveDemo() {
   const [Markdown, setMarkdown] = useState<MarkdownComponent | null>(null);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [vibes] = useComposerVibes();
+  const [mode] = useChatMode();
   const [activeMeme, setActiveMeme] = useState<ActiveComposerMeme | null>(null);
   const memeTimerRef = useRef<number | null>(null);
   const memeIdRef = useRef(0);
@@ -173,6 +179,7 @@ export function LiveDemo() {
             content: "",
             status: "streaming" as const,
             phase: "thinking" as const,
+            mode,
           },
         ].slice(-MAX_MESSAGES),
       );
@@ -191,6 +198,7 @@ export function LiveDemo() {
         {
           message: text,
           demoSessionId: sessionRef.current,
+          mode,
           // Guests have no server-side history: send the last few turns so the
           // demo keeps its thread (nothing is stored).
           history: messagesRef.current
@@ -200,20 +208,38 @@ export function LiveDemo() {
         },
         {
           signal: controller.signal,
-          onStatus: (s) => patch(() => ({ phase: s.state })),
-          onText: (chunk) => patch((m) => ({ content: m.content + chunk, phase: undefined })),
-          onDone: () => patch(() => ({ status: undefined, phase: undefined })),
+          onMeta: (meta) => patch((m) => ({ mode: meta.answerMode ?? m.mode })),
+          onStatus: (s) => patch(() => ({ phase: s.state, statusMessage: s.message })),
+          onReasoningSummary: (summary) =>
+            patch((m) => ({ reasoningSummary: (m.reasoningSummary ?? "") + summary })),
+          onText: (chunk) =>
+            patch((m) => ({ content: m.content + chunk, phase: undefined, statusMessage: undefined })),
+          onDone: (done) =>
+            patch((m) => ({
+              content: done.text ?? m.content,
+              status: undefined,
+              phase: undefined,
+              statusMessage: undefined,
+              reasoningSummary: undefined,
+            })),
           onError: (err) => {
             finished = err.message;
             patch(() => ({
               status: "error",
               phase: undefined,
+              statusMessage: undefined,
+              reasoningSummary: undefined,
               error: { code: err.code, message: err.message, retryText: err.retryable ? text : undefined },
             }));
           },
           onAbort: () => {
             finished = "Stopped.";
-            patch(() => ({ status: "stopped", phase: undefined }));
+            patch(() => ({
+              status: "stopped",
+              phase: undefined,
+              statusMessage: undefined,
+              reasoningSummary: undefined,
+            }));
           },
         },
       );
@@ -221,7 +247,7 @@ export function LiveDemo() {
       setBusy(false);
       setAnnouncement(finished);
     },
-    [busy, loadMarkdown, stopSpeaking],
+    [busy, loadMarkdown, mode, stopSpeaking],
   );
 
   const read = (id: number, text: string) => {
@@ -457,14 +483,21 @@ function DemoReply({
       </span>
       <div className="min-w-0 flex-1">
         <span className="sr-only">{site.shortName} replied: </span>
+        {streaming && m.mode !== "fast" && (
+          <ThinkingStream
+            streaming={streaming}
+            mode={m.mode}
+            summary={m.reasoningSummary}
+            activity={explicitThinkingActivity(m.statusMessage)}
+            hasAnswer={Boolean(m.content)}
+          />
+        )}
         {m.content ? (
           Markdown ? (
             <Markdown content={m.content} streaming={streaming} />
           ) : (
             <p className="text-[14px] leading-7 break-words whitespace-pre-wrap">{m.content}</p>
           )
-        ) : streaming ? (
-          <ThinkingStream streaming={streaming} />
         ) : null}
 
         {m.content && !streaming && !m.status && canRead && (

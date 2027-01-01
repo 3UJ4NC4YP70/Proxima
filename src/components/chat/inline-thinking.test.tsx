@@ -14,6 +14,10 @@ describe("<ThinkingStream />", () => {
     ).toBeInTheDocument();
     expect(container.querySelector(".thinking-viewport__icon")).not.toBeNull();
     expect(container.querySelector(".thinking-viewport__dot")).not.toBeNull();
+    expect(container.querySelector(".thinking-viewport__dot")?.parentElement).toHaveClass(
+      "thinking-viewport__header",
+    );
+    expect(container.querySelector('[role="timer"]')?.textContent).toContain("0s elapsed");
     expect(container.querySelector(".thinking-viewport__scroll")).not.toBeNull();
     expect(container.querySelector(".thinking-viewport__placeholder")).not.toBeNull();
   });
@@ -45,6 +49,9 @@ describe("<ThinkingStream />", () => {
       "thinking-viewport--compact",
     );
     expect(screen.getByText("Responding...", { exact: true })).toBeInTheDocument();
+    expect(container.querySelector(".thinking-viewport__dot")?.parentElement).toHaveClass(
+      "thinking-viewport__header",
+    );
   });
 
   it("puts public summary text inside the fading viewport", () => {
@@ -57,6 +64,21 @@ describe("<ThinkingStream />", () => {
     expect(
       container.querySelector(".thinking-viewport__text"),
     ).toBeInTheDocument();
+  });
+
+  it("renders explicit safe step progress without private reasoning", () => {
+    const { container } = render(
+      <ThinkingStream
+        mode="thinking"
+        activity="Step 2 of 3: Working through the approach"
+      />,
+    );
+    expect(container.querySelector(".thinking-viewport__text")?.textContent).toBe(
+      "Step 2 of 3: Working through the approach",
+    );
+    expect(container.querySelector(".thinking-viewport")?.textContent).not.toContain(
+      "private chain of thought",
+    );
   });
 
   it("accepts only explicit command, file, and agent progress", () => {

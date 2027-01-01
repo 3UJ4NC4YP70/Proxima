@@ -66,6 +66,28 @@ describe("OpenRouter coding provider", () => {
     expect(bodies[0]).not.toHaveProperty("chat_template_kwargs");
   });
 
+  it("enables reasoning for Thinking and Analyze without changing Fast or Coding", async () => {
+    for (const [mode, enabled] of [
+      ["thinking", true],
+      ["analyze", true],
+      ["fast", false],
+      ["coding", false],
+    ] as const) {
+      let body: Record<string, unknown> = {};
+      const provider = createOpenRouterProvider({
+        client: {} as OpenAI,
+        createStream: async (_client, sent) => {
+          body = sent as Record<string, unknown>;
+          return (async function* () {
+            yield chunk({ content: "ok" });
+          })();
+        },
+      });
+      await collect(provider.stream!({ ...request, mode }));
+      expect(body.reasoning).toEqual({ enabled });
+    }
+  });
+
   it("continues a truncated response without repeating its suffix", async () => {
     let calls = 0;
     const createStream = vi.fn(async () =>

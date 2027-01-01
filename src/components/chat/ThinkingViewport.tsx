@@ -3,6 +3,7 @@
 import { Brain } from "@phosphor-icons/react";
 import { memo, useCallback, useEffect, useRef } from "react";
 import { MODE_CONFIG, type ChatMode } from "@/lib/ai/modes";
+import { formatThinkingElapsed, useThinkingElapsed } from "@/lib/chat/client/use-thinking-elapsed";
 
 const FOLLOW_TOLERANCE_PX = 6;
 
@@ -91,6 +92,9 @@ export const ThinkingViewport = memo(function ThinkingViewport({
     if (followRef.current) scheduleFollow();
   }, [scheduleFollow]);
 
+  const elapsedMs = useThinkingElapsed(streaming && !hasAnswer && mode !== "fast");
+  const elapsedLabel = formatThinkingElapsed(elapsedMs);
+
   if (!streaming || mode === "fast") return null;
   const hasText = Boolean(text.trim());
   const label = hasAnswer
@@ -111,6 +115,10 @@ export const ThinkingViewport = memo(function ThinkingViewport({
       <div className="thinking-viewport__header">
         <Brain className="thinking-viewport__icon" weight="bold" aria-hidden />
         <span className="thinking-viewport__label">{label}</span>
+        <span className="thinking-viewport__elapsed" role="timer" aria-live="off">
+          {elapsedLabel} elapsed
+        </span>
+        <span className="thinking-viewport__dot" aria-hidden="true" />
       </div>
       <div
         ref={scrollerRef}
@@ -132,7 +140,6 @@ export const ThinkingViewport = memo(function ThinkingViewport({
           </div>
         )}
       </div>
-      <span className="thinking-viewport__dot" aria-hidden="true" />
     </section>
   );
 });

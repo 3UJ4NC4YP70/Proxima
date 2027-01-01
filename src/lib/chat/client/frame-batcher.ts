@@ -67,12 +67,43 @@ export class FrameBatcher {
 
   private tick() {
     this.frame = null;
+    this.emitNext();
+    this.arm();
+  }
+
+  private emitNext(draining = false) {
     if (!this.pending) return;
     const size = this.pending.length;
-    const limit = size >= FLOOD_AT ? FLOOD_CHARS : size >= BUSY_AT ? BUSY_CHARS : NORMAL_CHARS;
+    const regularLimit =
+      size >= FLOOD_AT ? FLOOD_CHARS : size >= BUSY_AT ? BUSY_CHARS : NORMAL_CHARS;
+    // A terminal event should not dump a large burst at once. Drain it over a
+    // handful of frames, accelerating large bursts so completion stays snappy.
+    const limit = draining
+      ? Math.max(regularLimit, Math.ceil(size / 8))
+      : regularLimit;
     const text = this.pending.slice(0, limit);
     this.pending = this.pending.slice(limit);
     this.onFlush(text);
-    this.arm();
+  }
+
+  /**
+   * Reveal pending text in small updates before reporting completion. Unlike
+   * flush(), this preserves the typewriter cadence instead of jumping to the
+   * final reply when a provider sends the whole answer in one event.
+   */
+  async drain(): Promise<void> {
+    if (this.frame !== null) {
+      this.cancel(this.frame);
+      this.frame = null;
+    }
+    while (this.pending) {
+      await new Promise<void>((resolve) => {
+        this.frame = this.schedule(() => {
+          this.frame = null;
+          this.emitNext(true);
+          resolve();
+        });
+      });
+    }
   }
 }

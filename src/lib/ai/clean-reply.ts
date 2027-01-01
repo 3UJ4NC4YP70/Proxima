@@ -113,14 +113,14 @@ export function stripFiller(input: string): string {
  *   - keep the first chunk(s) until a sentence ends or a line break appears,
  *   - clean that beginning once, then let everything else pass untouched.
  *
- * Worst case we hold 320 characters, which is one short sentence — not enough
- * to feel like lag.
+ * The bounded hold is deliberately short so a long opening sentence cannot
+ * leave the thinking viewport sitting still before the first visible chunk.
  */
 export class LeadingCleanGate {
   private buffer = "";
   private released = false;
 
-  constructor(private readonly maxHold = 320) {}
+  constructor(private readonly maxHold = 96) {}
 
   /** Returns text that is safe to show now (may be empty). */
   push(chunk: string): string {

@@ -7,14 +7,44 @@ import { ThinkingStream, thinkingStreamText } from "./ThinkingStream";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("<ThinkingStream />", () => {
-  it("shows the brain heading and pulsing dot while waiting", () => {
+  it("shows the brain heading, pulsing dot, and animated placeholder while waiting", () => {
     const { container } = render(<ThinkingStream />);
     expect(
       screen.getByText("Thinking...", { exact: true }),
     ).toBeInTheDocument();
     expect(container.querySelector(".thinking-viewport__icon")).not.toBeNull();
     expect(container.querySelector(".thinking-viewport__dot")).not.toBeNull();
-    expect(container.querySelector(".thinking-viewport__scroll")).toBeNull();
+    expect(container.querySelector(".thinking-viewport__scroll")).not.toBeNull();
+    expect(container.querySelector(".thinking-viewport__placeholder")).not.toBeNull();
+  });
+
+  it.each(["thinking", "coding", "analyze"] as const)(
+    "shows a mode-aware viewport in %s mode",
+    (mode) => {
+      render(<ThinkingStream mode={mode} />);
+      const label =
+        mode === "coding"
+          ? "Writing code..."
+          : mode === "analyze"
+            ? "Analyzing..."
+            : "Thinking...";
+      expect(screen.getByText(label, { exact: true })).toBeInTheDocument();
+    },
+  );
+
+  it("does not show the thinking viewport in Fast mode", () => {
+    const { container } = render(<ThinkingStream mode="fast" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("compacts into a responding label when the answer starts", () => {
+    const { container } = render(
+      <ThinkingStream summary="Considering the options" hasAnswer />,
+    );
+    expect(container.querySelector(".thinking-viewport")).toHaveClass(
+      "thinking-viewport--compact",
+    );
+    expect(screen.getByText("Responding...", { exact: true })).toBeInTheDocument();
   });
 
   it("puts public summary text inside the fading viewport", () => {

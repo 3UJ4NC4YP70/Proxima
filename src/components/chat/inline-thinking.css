@@ -79,6 +79,59 @@
   transform: translateZ(0);
 }
 
+.thinking-viewport__placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.35rem 0;
+}
+
+.thinking-viewport__placeholder span {
+  display: block;
+  width: 92%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  opacity: 0.35;
+  transform-origin: left center;
+  animation: thinking-viewport-placeholder-pulse 1.8s ease-in-out infinite;
+}
+
+.thinking-viewport__placeholder span:nth-child(2) {
+  width: 78%;
+  animation-delay: 0.15s;
+}
+
+.thinking-viewport__placeholder span:nth-child(3) {
+  width: 56%;
+  animation-delay: 0.3s;
+}
+
+@keyframes thinking-viewport-placeholder-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scaleX(0.96);
+  }
+  50% {
+    opacity: 0.58;
+    transform: scaleX(1);
+  }
+}
+
+.thinking-viewport--compact {
+  margin-bottom: 0.25rem;
+}
+
+.thinking-viewport--compact .thinking-viewport__scroll,
+.thinking-viewport--compact .thinking-viewport__dot {
+  display: none;
+}
+
+.thinking-viewport--compact .thinking-viewport__header {
+  opacity: 0.65;
+}
+
 .thinking-viewport__dot {
   display: block;
   width: 12px;
@@ -120,9 +173,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thinking-viewport__dot {
+  .thinking-viewport__dot,
+  .thinking-viewport__placeholder span {
     animation: none;
-    opacity: 0.75;
+    opacity: 0.5;
     transform: none;
   }
 
@@ -131,8 +185,9 @@
   }
 }
 
-html[data-fx="static"] .thinking-viewport__dot {
+html[data-fx="static"] .thinking-viewport__dot,
+html[data-fx="static"] .thinking-viewport__placeholder span {
   animation: none;
-  opacity: 0.75;
+  opacity: 0.5;
   transform: none;
 }

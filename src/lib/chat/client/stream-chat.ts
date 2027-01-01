@@ -277,8 +277,14 @@ async function streamChatOnce(
           handlers.onReasoning?.(event.data.text);
           break;
         case "done":
-          batcher.flush();
           finished = true;
+          // Let the batcher reveal a final burst smoothly before marking the
+          // message complete; a single flush would look like a sudden reply.
+          await batcher.drain();
+          if (signal?.aborted) {
+            handlers.onAbort?.();
+            return;
+          }
           handlers.onDone(event.data);
           return;
         case "error":

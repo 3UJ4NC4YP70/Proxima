@@ -139,6 +139,8 @@ html.dark {
   --animate-fade-up: fade-up 0.6s var(--ease-premium) both;
   --animate-scale-in: scale-in 0.5s var(--ease-premium) both;
   --animate-msg-in: msg-in 0.55s var(--ease-premium) both;
+  --animate-hero-soft: hero-soft 1.05s var(--ease-premium) both;
+  --animate-hero-btn: hero-btn 1.05s var(--ease-premium) both;
 
   @keyframes blur-in {
     from {
@@ -160,6 +162,18 @@ html.dark {
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes hero-soft {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes hero-btn {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.94);
     }
   }
   @keyframes msg-in {
@@ -446,6 +460,67 @@ html.dark .proxima-logo-glow {
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   backdrop-filter: blur(12px) saturate(165%);
   -webkit-backdrop-filter: blur(12px) saturate(165%);
+}
+
+/*
+ * Solid primary CTA, modelled on a physical key: a 1px top highlight and a
+ * 2px bottom edge give it depth without any glow or gradient. Hover only
+ * deepens the shadow (the button itself stays put); pressing sinks it 1px
+ * and flattens the bottom edge. Reduced-motion users get neither movement.
+ */
+@utility cta-primary {
+  background-color: var(--inverse-bg);
+  color: var(--inverse-fg);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -2px 0 rgb(0 0 0 / 0.22),
+    0 1px 2px rgb(15 23 42 / 0.16);
+  transition:
+    transform 200ms var(--ease-premium),
+    box-shadow 200ms var(--ease-premium),
+    background-color 200ms var(--ease-premium);
+  &:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -2px 0 rgb(0 0 0 / 0.22),
+      0 2px 4px rgb(15 23 42 / 0.12),
+      0 12px 24px -12px rgb(15 23 42 / 0.35);
+  }
+  &:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -1px 0 rgb(0 0 0 / 0.22),
+      0 1px 1px rgb(15 23 42 / 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-primary {
+    transition-property: background-color, box-shadow;
+  }
+  .cta-primary:hover,
+  .cta-primary:active {
+    transform: none;
+  }
+  /* The arrow chip's hover nudge (Tailwind v4 `translate` property). */
+  .cta-primary [data-cta-arrow] {
+    transition: none;
+    transform: none;
+    translate: 0 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+  }
+}
+
+/* Editorial italic accent for headline words. System serif only — Proxima
+   ships no webfont beyond its two families, and Georgia/Iowan italic carries
+   the same editorial note without a download. */
+@utility font-accent-serif {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
 }
 
 @utility text-glow {
@@ -977,18 +1052,53 @@ html.lenis body {
   }
 }
 
-/* Hero headline: each word goes blur → sharp (pure CSS, so it paints instantly = fast LCP). */
-.reveal-word {
-  display: inline-block;
-  animation: word-in 1.2s var(--ease-premium) backwards;
-  animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+/*
+ * Hero headline: each line rises masked from below its clip, and the serif
+ * accent words sharpen in right after (pure CSS, so it paints instantly =
+ * fast LCP). The mask's padding gives serif descenders and italic overhang
+ * room; the negative margin pulls the optical line box back together.
+ */
+.hero-line-mask {
+  display: block;
+  overflow: hidden;
+  padding: 0.08em 0.14em 0.18em;
+  margin: -0.04em -0.14em;
 }
-@keyframes word-in {
+.hero-line-rise {
+  display: block;
+  animation: line-rise 1.05s var(--ease-premium) both;
+}
+@keyframes line-rise {
   from {
-    opacity: 0.01;
-    filter: blur(var(--reveal-blur));
-    transform: translateY(0.22em);
+    opacity: 0;
+    transform: translateY(55%);
   }
+}
+.hero-em {
+  animation: em-in 1.2s var(--ease-premium) both;
+}
+@keyframes em-in {
+  from {
+    opacity: 0.35;
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-line-rise,
+  .hero-em {
+    animation: none;
+  }
+}
+
+/*
+ * Manifesto: words fill from 16% ink to full as --p (written by the scroll
+ * listener in scroll-manifesto.tsx) crosses each word's threshold. Without
+ * --p (no JS, or reduced motion) the fallback is 1 — fully visible.
+ */
+.manifesto-word {
+  opacity: calc(
+    0.16 + 0.84 * clamp(calc((var(--p, 1) - (var(--i, 0) / var(--n, 1)) * 0.85) / 0.15), 0, 1)
+  );
 }
 
 /* Scroll reveals. Hidden ONLY when JavaScript runs (<html class="js">), so the
@@ -1289,6 +1399,15 @@ footer nav a[data-current] {
   opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
+}
+
+/* Landing-page grain: fixed over the whole scrolling page, above the header.
+   Declared after .noise-layer (same specificity), so `fixed` wins over its
+   absolute positioning. */
+.home-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
 }
 
 /* The "thinking" shimmer. Transform-only. */

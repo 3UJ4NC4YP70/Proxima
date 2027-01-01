@@ -14,7 +14,7 @@ export const FAQS = [
   },
   {
     q: "Do I need an account?",
-    a: "Not to try it — the live demo above works without signing in (it isn’t saved). To keep your chats, attach files and use voice input, sign in with Google. It takes one tap.",
+    a: "Yes, to chat — and signing in takes one tap with Google, no new password to remember. Your chats are then saved to your account on every device, and you can attach files and use voice input.",
   },
   {
     q: "Are my chats private?",
@@ -59,6 +59,9 @@ export function Faq() {
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
         <div data-reveal className="max-w-md">
           <p className="font-mono text-[11px] font-bold tracking-[0.25em] text-subtle uppercase">
+            <span aria-hidden className="mr-3 text-subtle/50">
+              [ 03 ]
+            </span>
             FAQ
           </p>
           <h2

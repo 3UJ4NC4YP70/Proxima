@@ -52,6 +52,7 @@ export function Skills() {
     <section id="skills" aria-labelledby="skills-title" className="cv-auto px-5 py-24 sm:px-8 sm:py-32">
       <SectionHeading
         id="skills-title"
+        index="01"
         eyebrow="Capabilities"
         title="Six things, done well."
         text="The six jobs Proxima does every day — done properly, with nothing padded in."

@@ -3,34 +3,32 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { ArrowDown, ArrowRight } from "@phosphor-icons/react/ssr";
-import { ButtonLink } from "@/components/ui/button";
+import { LockKey, Microphone, Paperclip } from "@phosphor-icons/react/ssr";
 import { site } from "@/lib/site";
 import { HeroParticles } from "./hero-particles";
-import { Magnetic } from "./magnetic";
 import { Parallax } from "./scroll-fx";
+import { StartChattingButton } from "./start-chatting-button";
 
-const LINES = ["Think brighter.", "Build faster."];
-/** Word number each line starts at (so words reveal one after another across lines). */
-const LINE_STARTS = LINES.map((_, i) => LINES.slice(0, i).join(" ").split(" ").filter(Boolean).length);
+/** Factual strip pinned to the hero's bottom edge — three quiet facts, no hype. */
+const STRIP = [
+  { icon: Paperclip, text: "Attach files — answers about your code" },
+  { icon: Microphone, text: "Voice questions, spoken replies" },
+  { icon: LockKey, text: "Private — saved only to your account" },
+];
 
-/** Splits the headline into words that each go blur → sharp, one after another. */
-function RevealWords({ text, start }: { text: string; start: number }) {
-  return text.split(" ").map((word, i) => (
-    <span key={i}>
-      <span className="reveal-word" style={{ "--i": start + i } as React.CSSProperties}>
-        {word}
-      </span>
-      {i < text.split(" ").length - 1 ? " " : null}
-    </span>
-  ));
-}
-
+/**
+ * Hero, composed after MotionSites' "Agent Wave" reference: copy anchored in
+ * the middle over a calm particle field, a hairline stats strip pinned to the
+ * bottom edge, and one choreographed entrance (eyebrow → masked headline
+ * lines → serif accents sharpening in → sub → CTA → strip). The serif italic
+ * words and the muted (not brighter) accent colour are the reference's move,
+ * adapted to Proxima's type system.
+ */
 export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 pt-28 pb-24 text-center sm:px-8"
+      className="relative isolate flex min-h-dvh flex-col overflow-hidden px-5 pt-28 text-center sm:px-8"
     >
       <HeroParticles />
 
@@ -51,62 +49,71 @@ export function Hero() {
         </div>
       </Parallax>
 
-      <p className="animate-fade-up font-mono text-[11px] text-subtle">
-        {site.version} · built by {site.developer}
-      </p>
+      <div className="flex flex-1 flex-col items-center justify-center">
+        <p
+          className="flex animate-hero-soft items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.3em] text-subtle uppercase"
+          style={{ animationDelay: "220ms" }}
+        >
+          <span aria-hidden className="size-1.5 rounded-full bg-subtle" />
+          {site.version} · built by {site.developer}
+        </p>
 
-      <h1
-        id="hero-title"
-        className="mt-7 text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
-      >
-        {LINES.map((line, i) => (
-          <span key={line} className={i === 1 ? "block text-glow-strong" : "block"}>
-            <RevealWords text={line} start={LINE_STARTS[i]!} />
-            {i < LINES.length - 1 ? " " : null}
+        <h1
+          id="hero-title"
+          className="mt-7 text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
+        >
+          <span className="hero-line-mask">
+            <span className="hero-line-rise" style={{ animationDelay: "420ms" }}>
+              Think{" "}
+              <em
+                className="hero-em font-accent-serif text-[1.06em] text-muted"
+                style={{ animationDelay: "720ms" }}
+              >
+                brighter.
+              </em>
+            </span>
           </span>
-        ))}
-      </h1>
+          <span className="hero-line-mask">
+            <span className="hero-line-rise" style={{ animationDelay: "620ms" }}>
+              Build{" "}
+              <em
+                className="hero-em font-accent-serif text-[1.06em] text-muted"
+                style={{ animationDelay: "920ms" }}
+              >
+                faster.
+              </em>
+            </span>
+          </span>
+        </h1>
 
-      <p
-        className="mt-7 max-w-xl animate-fade-up text-base leading-relaxed text-pretty text-muted sm:text-lg"
-        style={{ animationDelay: "450ms" }}
-      >
-        One quiet place for code, files and hard questions — with replies that stream in as
-        they&apos;re written.
-      </p>
+        <p
+          className="mt-7 max-w-xl animate-hero-soft text-base leading-relaxed text-pretty text-muted sm:text-lg"
+          style={{ animationDelay: "820ms" }}
+        >
+          One quiet place for code, files and hard questions — with replies that stream in as
+          they&apos;re written.
+        </p>
 
-      <div
-        className="mt-10 flex w-full max-w-sm animate-fade-up flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row"
-        style={{ animationDelay: "600ms" }}
-      >
-        <Magnetic>
-          <ButtonLink href="/app" size="lg" className="w-full shadow-sm">
-            Start chatting <ArrowRight weight="bold" aria-hidden />
-          </ButtonLink>
-        </Magnetic>
-        <Magnetic>
-          <ButtonLink
-            href="#demo"
-            variant="ghost"
-            size="lg"
-            className="w-full border border-line-strong bg-surface-solid text-fg shadow-xs hover:bg-surface-hover"
-          >
-            Try the live demo
-          </ButtonLink>
-        </Magnetic>
+        <div
+          className="mt-10 flex w-full max-w-sm animate-hero-btn sm:w-auto sm:max-w-none"
+          style={{ animationDelay: "960ms" }}
+        >
+          <StartChattingButton className="w-full sm:w-auto sm:min-w-56" />
+        </div>
       </div>
 
-      <a
-        href="#skills"
-        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-xl p-2 text-subtle transition-colors duration-300 hover:text-fg [@media(min-width:640px)_and_(min-height:880px)]:flex"
-        aria-label="Scroll to skills"
-      >
-        <span className="font-mono text-[10px] font-bold tracking-[0.3em] uppercase">Scroll</span>
-        <span className="relative h-10 w-px overflow-hidden bg-line">
-          <span className="scroll-hint absolute inset-0 bg-fg" />
-        </span>
-        <ArrowDown weight="bold" className="sr-only" aria-hidden />
-      </a>
+      <ul className="relative z-10 mx-auto grid w-full max-w-6xl gap-2.5 border-t border-line py-6 sm:grid-cols-3 sm:gap-6 sm:py-7">
+        {STRIP.map(({ icon: Icon, text }, i) => (
+          <li
+            key={text}
+            className="flex animate-hero-soft items-center justify-center gap-2.5 text-[13px] font-medium text-muted sm:justify-start sm:text-left"
+            style={{ animationDelay: `${1120 + i * 160}ms` }}
+          >
+            <Icon weight="bold" className="size-[18px] shrink-0 text-subtle" aria-hidden />
+            {text}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

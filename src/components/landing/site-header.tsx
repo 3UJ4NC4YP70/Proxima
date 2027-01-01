@@ -10,14 +10,17 @@ import { ButtonLink } from "@/components/ui/button";
 export const NAV = [
   { href: "#skills", label: "Capabilities" },
   { href: "#how", label: "How it works" },
-  { href: "#demo", label: "Live demo" },
   { href: "#faq", label: "FAQ" },
 ] as const;
 
 /** Floating glass bar — the only backdrop-blur surface on the landing page. */
 export function SiteHeader() {
   return (
-    <header data-header className="group fixed inset-x-0 top-0 z-50 pt-safe">
+    <header
+      data-header
+      className="group fixed inset-x-0 top-0 z-50 animate-hero-soft pt-safe"
+      style={{ animationDelay: "80ms" }}
+    >
       <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-2xl glass py-1.5 pr-1.5 pl-3 transition-[box-shadow] duration-500 ease-premium group-data-scrolled:shadow-glow min-[1200px]:mx-auto min-[1200px]:max-w-6xl sm:mx-6">
         <Logo className="shrink-0" />
         <nav aria-label="Sections" className="hidden lg:block">

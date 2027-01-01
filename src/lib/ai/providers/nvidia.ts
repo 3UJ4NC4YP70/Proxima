@@ -214,6 +214,7 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     type ModelParams = {
       directVision: boolean;
       useThinking: boolean;
+      reasoningCapable: boolean;
       style: ReasoningStyle;
       budget: number;
     };
@@ -222,10 +223,15 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
       // The chat-template thinking flag belongs to Nemotron/Omni. A non-Nemotron
       // vision model (Llama 3.2 Vision, Pixtral, …) may reject an unknown field.
       const thinkingCapable = /(nemotron|omni)/i.test(candidate);
+      // OpenRouter expresses reasoning through its own `reasoning` field and
+      // deliberately ships with NVIDIA's chat-template switch disabled. Do
+      // not let that implementation detail turn Thinking/Analyze into Fast.
+      const reasoningCapable = tuning.thinking && (!directVision || thinkingCapable);
+      const thinkingAllowed = tuning.thinking && (isOpenRouter || settings.enableThinking);
       return {
         directVision,
-        useThinking:
-          settings.enableThinking && tuning.thinking && (!directVision || thinkingCapable),
+        useThinking: thinkingAllowed && reasoningCapable,
+        reasoningCapable,
         style: reasoningStyle(candidate),
         // Never let reasoning consume the whole output budget: that ends the
         // stream with `finish_reason: "length"` and no visible answer.
@@ -325,10 +331,17 @@ export function createNvidiaProvider(options: NvidiaOptions = {}): AiProvider {
     // so a repeated prefix can be removed before it reaches the user.
     for (;;) {
       const buffering = continuations > 0;
-      // The caller can switch hidden reasoning off for a specific call (the
-      // agent loop) so a deterministic JSON tool action never loses its whole
-      // output budget to reasoning and ends up with no content at all.
-      const useThinking = request.thinking ?? params.useThinking;
+      // The caller can explicitly request or suppress hidden reasoning for a
+      // specific call (the agent loop suppresses it for deterministic JSON).
+      // Capability checks still apply when reasoning is requested.
+      // An explicit mode/agent choice wins over the provider-wide default,
+      // but never bypasses the selected model's capability checks.
+      const useThinking =
+        request.thinking === false
+          ? false
+          : request.thinking === true
+            ? params.reasoningCapable
+            : params.useThinking;
       const attemptThinking = useThinking && continuations === 0;
       const body = buildBody(attemptMessages, attemptThinking);
 

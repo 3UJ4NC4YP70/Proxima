@@ -230,7 +230,7 @@ describe("<MessageItem />", () => {
     expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the new thinking animation quiet during a long wait", async () => {
+  it("keeps the thinking animation quiet while showing elapsed time during a long wait", async () => {
     vi.useFakeTimers();
     try {
       const { container } = render(
@@ -239,7 +239,7 @@ describe("<MessageItem />", () => {
       await act(async () => {
         vi.advanceTimersByTime(11_500);
       });
-      expect(container.textContent).not.toMatch(/\d+s/);
+      expect(container.textContent).toContain("11s elapsed");
       expect(screen.getByText("Thinking...", { exact: true })).toBeInTheDocument();
       expect(container.querySelector(".thinking-viewport")).not.toBeNull();
       expect(screen.queryByText(/still working/i)).not.toBeInTheDocument();

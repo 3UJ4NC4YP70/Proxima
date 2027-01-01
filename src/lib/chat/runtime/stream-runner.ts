@@ -40,6 +40,7 @@ import { CODE_BUILD_MAX_TOKENS, resolveModeConfig, type ChatMode } from "@/lib/a
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
 import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { generateReply } from "@/lib/ai/reply";
+import { ThinkingStepProgress } from "@/lib/ai/thinking-steps";
 import {
   AiProviderError,
   type AiErrorCode,
@@ -299,6 +300,19 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     ...(resumedAssistant?.content ? { resumeText: resumedAssistant.content } : {}),
   });
   sse.send("status", { state: "thinking" });
+
+  // Thinking and Analyze expose only these server-owned milestones. The
+  // provider's private reasoning text is used solely as an activity signal.
+  const thinkingProgress = new ThinkingStepProgress(
+    answerMode === "thinking" || answerMode === "analyze"
+      ? (step) =>
+          sse.send("status", {
+            state: "thinking",
+            message: `Step ${step.step} of ${step.total}: ${step.label}`,
+          })
+      : undefined,
+  );
+  thinkingProgress.start();
 
   const started = Date.now();
   let raw = resumedAssistant?.content ?? "";
@@ -839,6 +853,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         let roundProse = "";
 
         const emitVisible = (visible: string) => {
+          thinkingProgress.noteAnswer();
           roundProse += visible;
           raw += visible;
           if (roundGate) {
@@ -860,6 +875,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           history: loopHistory,
           showReasoning: round === 0 ? showReasoning : false,
           mode: answerMode,
+          // The selected mode is authoritative; the provider still checks
+          // whether the chosen model supports the requested reasoning.
+          thinking: resolveModeConfig(answerMode).thinking,
           effort: input.effort,
           // Code artifacts must not truncate at a conversational mode's
           // cap (Fast allows 768 tokens); the provider clamps to its ceiling.
@@ -875,11 +893,13 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           }
           if (delta.type === "reasoning-summary") {
             noteModelActivity();
+            thinkingProgress.noteReasoning();
             if (delta.text) sse.send("reasoning-summary", { text: delta.text });
             continue;
           }
           if (delta.type === "reasoning") {
             noteModelActivity();
+            thinkingProgress.noteReasoning();
             // A reasoning trace is only ever forwarded in the reasoning
             // modes (fast/coding never reason — and even if the engine
             // emitted something, a fast answer must stay a fast answer).
@@ -907,6 +927,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         if (roundGate) {
           const heldNow = roundGate.flush();
           if (heldNow) {
+            thinkingProgress.noteAnswer();
             sentText += heldNow;
             sse.send("token", { text: heldNow });
           }
@@ -989,6 +1010,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     // Release the first-sentence buffer (empty for fast / file-by-file coding tasks).
     const held = gate?.flush();
     if (held) {
+      thinkingProgress.noteAnswer();
       sentText += held;
       sse.send("token", { text: held });
     }

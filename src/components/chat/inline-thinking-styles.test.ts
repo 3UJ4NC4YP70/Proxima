@@ -21,7 +21,8 @@ describe("thinking viewport styles", () => {
     expect(css).toContain("color: var(--muted)");
     expect(css).toContain("color: var(--fg)");
     expect(css).toContain("font-family: var(--font-mono)");
-    expect(css).toContain("height: 18rem");
+    expect(css).toContain("max-height: 18rem");
+    expect(css).toContain("min-height: 2.75rem");
     expect(css).toContain("background: transparent");
     expect(css).toContain("border-left: 1px solid var(--line-strong)");
     expect(css).toContain("background: linear-gradient(90deg, var(--surface-hover)");
@@ -33,9 +34,16 @@ describe("thinking viewport styles", () => {
 
   it("has mobile sizing and GPU-friendly dot motion", () => {
     expect(css).toContain("@media (max-width: 640px)");
-    expect(css).toContain("height: 14rem");
+    expect(css).toContain("max-height: 14rem");
     expect(css).toContain("will-change: transform, opacity");
     expect(css).toContain("transform: scale");
+  });
+
+  it("keeps the dot in the header and collapses only the details", () => {
+    expect(css).toContain(".thinking-viewport__dot");
+    expect(css).toContain("flex: none");
+    expect(css).not.toContain(".thinking-viewport--compact .thinking-viewport__dot");
+    expect(css).toContain(".thinking-viewport--compact .thinking-viewport__scroll");
   });
 
   it("respects reduced-motion and static-effect settings", () => {

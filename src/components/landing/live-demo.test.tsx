@@ -23,7 +23,10 @@ const okReply = (text: string) =>
 const bodies = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.map((c) => JSON.parse((c[1] as RequestInit).body as string));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.removeItem("proxima:chat-mode");
+});
 
 describe("<LiveDemo />", () => {
   it("streams a guest reply and sends no conversation id", async () => {
@@ -99,6 +102,50 @@ describe("<LiveDemo />", () => {
 
     expect(await screen.findByText("Second time lucky")).toBeInTheDocument();
     expect(screen.getAllByText("hello")).toHaveLength(1);
+  });
+
+  it("sends Fast explicitly and never shows the thinking viewport", async () => {
+    window.localStorage.setItem("proxima:chat-mode", "fast");
+    let respond!: (response: Response) => void;
+    const fetchMock = vi.fn(
+      () => new Promise<Response>((resolve) => { respond = resolve; }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { container } = render(<LiveDemo />);
+
+    await userEvent.type(screen.getByLabelText("Message Proxima (demo)"), "hello{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(bodies(fetchMock)[0].mode).toBe("fast");
+    expect(container.querySelector(".thinking-viewport")).toBeNull();
+
+    await act(async () => respond(okReply("Fast answer")));
+    expect(await screen.findByText("Fast answer")).toBeInTheDocument();
+  });
+
+  it("keeps the selected Thinking mode in the demo", async () => {
+    window.localStorage.setItem("proxima:chat-mode", "thinking");
+    let respond!: (response: Response) => void;
+    const fetchMock = vi.fn(
+      () => new Promise<Response>((resolve) => { respond = resolve; }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { container } = render(<LiveDemo />);
+
+    await userEvent.type(screen.getByLabelText("Message Proxima (demo)"), "hello{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(bodies(fetchMock)[0].mode).toBe("thinking");
+    expect(container.querySelector(".thinking-viewport")).not.toBeNull();
+
+    await act(async () =>
+      respond(
+        sse(
+          ["status", { state: "thinking", message: "Step 2 of 3: Working through the approach" }],
+          ["token", { text: "Thoughtful answer" }],
+          ["done", { messageId: null, latencyMs: 10, source: "mock" }],
+        ),
+      ),
+    );
+    expect(await screen.findByText("Thoughtful answer")).toBeInTheDocument();
   });
 
   it("blocks messages over 500 characters", () => {

@@ -201,6 +201,25 @@ describe("NVIDIA provider", () => {
     expect(body()!.chat_template_kwargs).toEqual({ enable_thinking: false });
   });
 
+  it("lets an explicit reasoning mode override the global default", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })], {
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      enableThinking: false,
+    });
+    await collect(provider.stream!({ ...request, mode: "thinking", thinking: true, effort: "high" }));
+    expect(body()!.reasoning_effort).toBe("high");
+    expect(body()!.chat_template_kwargs).toEqual({ enable_thinking: true });
+  });
+
+  it("does not bypass model capability when reasoning is explicitly requested", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })], {
+      model: "meta/llama-3.2-90b-vision-instruct",
+    });
+    await collect(provider.stream!({ ...request, mode: "thinking", thinking: true }));
+    expect(body()!.reasoning_effort).toBeUndefined();
+    expect(body()!.chat_template_kwargs).toBeUndefined();
+  });
+
   it("honours a per-request thinking effort as the reasoning budget", async () => {
     const budgets: number[] = [];
     for (const effort of ["low", "medium", "high"] as const) {
@@ -216,6 +235,20 @@ describe("NVIDIA provider", () => {
     expect(budgets[1]).toBeLessThan(budgets[2]!);
     // High effort must still leave room for the answer.
     expect(budgets[2]).toBeLessThan(16_384);
+  });
+
+  it("keeps Thinking on the full reasoning model with a real reasoning budget", async () => {
+    const { provider, body } = setup([chunk({ content: "ok" })], {
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      fastModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
+      maxTokens: 16_384,
+    });
+    await collect(provider.stream!({ ...request, mode: "thinking", effort: "high" }));
+    const sent = body()!;
+    expect(sent.model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(sent.reasoning_effort).toBe("high");
+    expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true });
+    expect(sent.max_tokens).toBe(16_384);
   });
 
   it("fast mode turns private thinking off and shortens the answer", async () => {

@@ -22,7 +22,7 @@ export function SiteFooter() {
           Sign in with Google, and your chats are saved from the first message.
         </p>
         <div className="mt-9 flex justify-center">
-          <StartChattingButton className="min-w-56" />
+          <StartChattingButton />
         </div>
       </div>
 

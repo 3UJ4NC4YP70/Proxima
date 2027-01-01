@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/theme/theme-provider";
 
 type Dot = { x: number; y: number; vx: number; vy: number; r: number; a: number; phase: number; tw: number };
+type GalaxyStar = { arm: number; r: number; scatter: number; size: number; a: number; phase: number; tw: number };
 
 /**
  * The hero's ambient layer, built to be felt rather than watched:
@@ -16,6 +17,10 @@ type Dot = { x: number; y: number; vx: number; vy: number; r: number; a: number;
  *    blob) that follows the pointer with a lag, lerped every frame.
  *  - A sparse dot field that drifts slowly, twinkles, brightens near the
  *    pointer and steps gently aside from it — interactive, not random float.
+ *  - A faint spiral galaxy in the upper right: three arms of stars turning
+ *    almost imperceptibly slowly (one revolution every ten minutes) around
+ *    a dim core, parallaxing a touch toward the pointer. Monochrome ink,
+ *    like everything else; the planet mark is the colour story.
  *
  * Guarded like the rest of the landing page: desktop pointers only, starts
  * on idle, pauses off-screen or hidden, drawn once under reduced motion,
@@ -58,6 +63,9 @@ export function HeroAmbient() {
     let width = 0;
     let height = 0;
     let dots: Dot[] = [];
+    let galaxy: GalaxyStar[] = [];
+    let glowGrad: CanvasGradient | null = null;
+    let glowKey = "";
     let raf = 0;
     let lastTick = 0;
     let running = true;
@@ -82,6 +90,21 @@ export function HeroAmbient() {
       }));
     };
 
+    const seedGalaxy = () => {
+      galaxy = Array.from({ length: 240 }, () => {
+        const r = Math.pow(Math.random(), 1.6);
+        return {
+          arm: Math.floor(Math.random() * 3),
+          r,
+          scatter: (Math.random() + Math.random() - 1) * (0.12 + r * 0.5),
+          size: Math.random() * 1.3 + 0.3,
+          a: (1 - r) * 0.55 + 0.08,
+          phase: Math.random() * Math.PI * 2,
+          tw: 0.3 + Math.random() * 0.7,
+        };
+      });
+    };
+
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
@@ -90,9 +113,37 @@ export function HeroAmbient() {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (dots.length === 0) seed();
+      if (galaxy.length === 0) seedGalaxy();
       if (lightPos.x === 0 && lightPos.y === 0) {
         lightPos.x = width / 2;
         lightPos.y = height * 0.38;
+      }
+    };
+
+    const drawGalaxy = (now: number) => {
+      const cx = width * 0.72 + (lightPos.x - width * 0.72) * 0.03;
+      const cy = height * 0.34 + (lightPos.y - height * 0.34) * 0.03;
+      const maxR = Math.min(width, height) * 0.52;
+      const key = `${rgb}|${width}x${height}`;
+      if (key !== glowKey || !glowGrad) {
+        glowKey = key;
+        glowGrad = ctx.createRadialGradient(width * 0.72, height * 0.34, 0, width * 0.72, height * 0.34, maxR * 0.55);
+        glowGrad.addColorStop(0, `rgba(${rgb},0.1)`);
+        glowGrad.addColorStop(1, `rgba(${rgb},0)`);
+      }
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(width * 0.72, height * 0.34, maxR * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      const rot = now * 0.0000105; // one revolution ≈ ten minutes
+      for (const st of galaxy) {
+        const ang = st.arm * ((Math.PI * 2) / 3) + st.r * 4.2 + st.scatter + rot;
+        const rad = st.r * maxR;
+        const alpha = st.a * (reduced ? 1 : 0.75 + 0.25 * Math.sin(now * 0.001 * st.tw + st.phase));
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.62, st.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb},${Math.min(1, alpha)})`;
+        ctx.fill();
       }
     };
 
@@ -103,6 +154,7 @@ export function HeroAmbient() {
         rgb = isDark ? "255,255,255" : "15,23,42";
       }
       ctx.clearRect(0, 0, width, height);
+      drawGalaxy(now);
       for (const d of dots) {
         let alpha = d.a * (reduced ? 1 : 0.72 + 0.28 * Math.sin(now * 0.001 * d.tw + d.phase));
         if (pointer.seen && !reduced) {

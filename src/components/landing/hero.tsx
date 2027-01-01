@@ -86,7 +86,7 @@ export function Hero() {
           className="mt-10 flex w-full max-w-sm animate-hero-btn sm:w-auto sm:max-w-none"
           style={{ animationDelay: "860ms" }}
         >
-          <StartChattingButton className="w-full sm:w-auto sm:min-w-56" />
+          <StartChattingButton className="w-full sm:w-auto" />
         </div>
       </div>
 

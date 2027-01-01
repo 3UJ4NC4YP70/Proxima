@@ -78,8 +78,13 @@ function CognitionPanelImpl({
     scroller.scrollTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
   }, []);
 
+  // Text-change scrolls are called from StreamingSummary's effect, after the
+  // DOM is already committed. Running them through requestAnimationFrame adds
+  // a one-frame lag, so the latest text stays hidden behind the fade mask.
+  // Scroll synchronously here; the scheduler still handles snapshot-driven
+  // scrolls (contentKey changes) which arrive outside a render cycle.
   const scheduleFollow = useCallback(() => {
-    schedulerRef.current?.schedule(followLatest);
+    followLatest();
   }, [followLatest]);
 
   useEffect(() => {

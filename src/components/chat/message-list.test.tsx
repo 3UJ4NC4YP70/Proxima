@@ -129,4 +129,40 @@ describe("<MessageList /> scroll anchoring", () => {
     }
     expect(commitHeightReads - before).toBe(0);
   });
+  it("scrolls to the latest message when the visual viewport resizes (keyboard) while pinned", async () => {
+    const height = 1000;
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => height,
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 500,
+    });
+    const listeners: (() => void)[] = [];
+    vi.stubGlobal("visualViewport", {
+      addEventListener: (_type: string, cb: () => void) => listeners.push(cb),
+      removeEventListener: () => {},
+    });
+    try {
+      const { container } = render(
+        <MessageList
+          conversation={conv([msg("m1", "First"), msg("m2", "Second")])}
+          onRetry={() => {}}
+          onLoadOlder={() => {}}
+          canRetry
+          pinSignal={0}
+        />,
+      );
+      const scroller = container.querySelector('[aria-label="Conversation"]') as HTMLElement;
+      Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 0 });
+
+      // Keyboard opens: the visual viewport resizes, nothing else changes.
+      act(() => listeners.forEach((cb) => cb()));
+      await vi.waitFor(() => expect(scroller.scrollTop).toBe(height));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });

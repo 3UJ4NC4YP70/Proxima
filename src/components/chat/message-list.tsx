@@ -104,6 +104,20 @@ export function MessageList({
     if (atBottom.current) scheduleScrollToBottom();
   }, [totalSize, lastLength, messages.length, scheduleScrollToBottom]);
 
+  // A mobile keyboard shrinks the visual viewport without resizing the
+  // layout, so no content change fires the follow effect above and the
+  // latest messages hide behind the keyboard. While pinned to the
+  // bottom, follow the visual viewport instead.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      if (atBottom.current) scheduleScrollToBottom();
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, [scheduleScrollToBottom]);
+
   // Sending a message always brings you to the bottom.
   useLayoutEffect(() => {
     if (pinSignal === 0) return;

@@ -9,16 +9,18 @@
  * The AI can send dozens of pieces per second, often in bursts. Re-rendering
  * for every piece wastes battery and drops frames; passing a whole burst
  * through at once makes the reply jump. This queue reveals at most a few
- * characters every ~30ms, and speeds up when a large burst arrives, so the
+ * characters every ~33ms, and speeds up when a large burst arrives, so the
  * words flow steadily without ever falling far behind the model.
  */
 /**
- * Silky 60fps adaptive cadence (~16ms tick) so streamed prose and code glide
- * smoothly without landslide bursts or stuttering jumps.
+ * Steady ~30fps cadence (33ms tick). Committing at 60fps meant re-rendering
+ * the list, re-parsing the live markdown block and re-measuring heights
+ * sixty times a second — the main source of streaming jank on phones.
+ * Thirty commits a second still reads as a smooth typewriter.
  */
-const TICK_MS = 16;
-/** Normal reveal rate: ~14 chars / 16ms (~875 chars/sec, silky typewriter feel). */
-const NORMAL_CHARS = 14;
+const TICK_MS = 33;
+/** Normal reveal rate: ~28 chars / 33ms (~850 chars/sec, same flow, half the work). */
+const NORMAL_CHARS = 28;
 /** Larger chunks glide smoothly over multiple frames instead of dumping all at once. */
 const BUSY_CHARS = 32;
 const FLOOD_CHARS = 72;

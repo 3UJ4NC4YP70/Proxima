@@ -35,7 +35,7 @@ export function Faq() {
         <div data-reveal className="max-w-md">
           <h2
             id="faq-title"
-            className="text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="font-display text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
             Common questions
           </h2>

@@ -135,7 +135,7 @@ function UserMessage({ message }: { message: UiMessage }) {
             ))}
           </ul>
         )}
-        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-3.5 py-2 text-[13.5px] leading-relaxed font-black tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow sm:px-4 sm:py-2.5 sm:text-[14.5px]">
+        <div className="message-text rounded-3xl rounded-br-lg bg-inverse px-3.5 py-2 text-[15px] leading-relaxed font-bold tracking-tight break-words whitespace-pre-wrap text-on-inverse shadow-glow sm:px-4 sm:py-2.5 sm:text-base">
           <span className="sr-only">You said: </span>
           {message.content}
         </div>

@@ -78,7 +78,7 @@ export function SectionHeading({
     <Reveal className={cn("mx-auto max-w-2xl text-center", className)}>
       <h2
         id={id}
-        className="mt-4 text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+        className="mt-4 font-display text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
       >
         {title}
       </h2>

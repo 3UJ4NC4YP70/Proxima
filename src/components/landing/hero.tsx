@@ -45,12 +45,12 @@ export function Hero() {
       <div className="flex flex-1 flex-col items-center justify-center pb-20 sm:pb-24">
         <h1
           id="hero-title"
-          className="text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.95] font-black tracking-tighter"
+          className="font-display text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.98] font-black tracking-[-0.02em]"
         >
           <span className="hero-line-mask">
             <span className="hero-line-rise" style={{ animationDelay: "180ms" }}>
               Paste your{" "}
-              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "480ms" }}>
+              <em className="hero-em font-display text-[1.06em] font-medium text-muted italic" style={{ animationDelay: "480ms" }}>
                 code.
               </em>
             </span>
@@ -58,7 +58,7 @@ export function Hero() {
           <span className="hero-line-mask">
             <span className="hero-line-rise" style={{ animationDelay: "380ms" }}>
               Ask your{" "}
-              <em className="hero-em font-accent-serif text-[1.06em] text-muted" style={{ animationDelay: "680ms" }}>
+              <em className="hero-em font-display text-[1.06em] font-medium text-muted italic" style={{ animationDelay: "680ms" }}>
                 question.
               </em>
             </span>

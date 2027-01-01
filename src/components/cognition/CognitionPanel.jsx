@@ -48,6 +48,11 @@ function CognitionPanelImpl({
   const resolvedActivities = snapshot?.activities ?? activities ?? [];
   const resolvedSummary = snapshot?.summary ?? summary;
   const resolvedElapsed = snapshot?.elapsedMs ?? elapsedMs;
+  // The panel stays visible whenever there is thinking content to show —
+  // summary text or activity entries. Hiding on "responding" alone made the
+  // accumulated summary vanish the moment the first answer token arrived.
+  const hasThinkingContent =
+    Boolean(resolvedSummary.trim()) || resolvedActivities.length > 0;
   const contentKey = [
     snapshot?.revision ?? 0,
     text ?? "",
@@ -57,10 +62,9 @@ function CognitionPanelImpl({
   const hidden =
     mode === "fast" ||
     (!streaming && !complete) ||
-    status === "responding" ||
     status === "cancelled" ||
     status === "error" ||
-    (hasAnswer && !complete);
+    (hasAnswer && !complete && !hasThinkingContent);
 
   const followLatest = useCallback(() => {
     const scroller = scrollerRef.current;

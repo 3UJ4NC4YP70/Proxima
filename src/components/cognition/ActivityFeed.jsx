@@ -125,6 +125,7 @@ export const ActivityFeed = memo(
     {
       activities = [],
       summary = "",
+      reasoning = "",
       text,
       streaming = true,
       hasAnswer = false,
@@ -134,9 +135,11 @@ export const ActivityFeed = memo(
     ref,
   ) {
     const hasText = typeof text === "string" && text.length > 0;
+    // Reasoning is a fallback: it only renders when there is no summary text.
+    const displayText = hasText ? text : summary.trim() ? summary : reasoning;
     const hasSummary = typeof summary === "string" && summary.trim().length > 0;
     const hasActivities = Array.isArray(activities) && activities.length > 0;
-    const empty = !hasText && !hasSummary && !hasActivities;
+    const empty = !hasText && !hasSummary && !reasoning.trim() && !hasActivities;
     return (
       <div
         ref={ref}
@@ -150,7 +153,7 @@ export const ActivityFeed = memo(
       >
         <div className="cognition-feed__content">
           <StreamingSummary
-            summary={hasText ? text : summary}
+            summary={displayText}
             streaming={streaming}
             onTextChange={onTextChange}
           />

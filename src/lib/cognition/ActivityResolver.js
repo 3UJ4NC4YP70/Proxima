@@ -68,6 +68,12 @@ export function normalizeCognitionEvent(event) {
     const text = normalizeCognitionSummaryChunk(data.text);
     return text ? { type: "summary", text } : null;
   }
+  // Reasoning fallback: when the provider emits no public summary, the raw
+  // reasoning stream is forwarded so the viewport is never empty.
+  if (name === "thinking-reasoning") {
+    const text = normalizeCognitionSummaryChunk(data.text);
+    return text ? { type: "reasoning", text } : null;
+  }
   if (name === "reasoning" || name === "reasoning-summary") return { type: "ignored" };
   if (name === "token") return { type: "respond" };
   if (name === "done") {

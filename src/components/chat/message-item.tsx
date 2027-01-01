@@ -321,6 +321,7 @@ function AssistantMessage({
                     mode={message.mode}
                     hasAnswer={hasAnswer}
                     streaming={streaming || message.thinking?.status === "complete"}
+                    reasoning={message.thinking?.reasoning}
                   />
                 </m.div>
               )}

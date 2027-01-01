@@ -961,9 +961,12 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
             continue;
           }
           if (delta.type === "reasoning") {
-            // Private provider deltas are activity signals only. They never
-            // cross the browser boundary or become persisted message state.
+            // Forward reasoning text to the viewport as a fallback. When the
+            // provider emits no public summary, the raw reasoning stream is
+            // the only thinking text available — showing it keeps the viewport
+            // from staying empty. The client prefers summary over reasoning.
             noteModelActivity();
+            if (delta.text) sse.send("thinking-reasoning", { text: delta.text });
             continue;
           }
           receivedAny = true;

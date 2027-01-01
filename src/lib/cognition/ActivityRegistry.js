@@ -52,6 +52,16 @@ export class ActivityRegistry {
     return true;
   }
 
+  /** Publish a reasoning fallback chunk. Returns false when the text is empty. */
+  publishReasoning(input, { sessionId = null } = {}) {
+    const text = normalizeCognitionSummaryChunk(
+      typeof input === "string" ? input : input?.text,
+    );
+    if (!text) return false;
+    this.#bus.emit("reasoning", { sessionId, text });
+    return true;
+  }
+
   /** Subscribe to both activity and summary events. */
   subscribe(listener) {
     const unsubscribeActivity = this.#bus.on("activity", listener);

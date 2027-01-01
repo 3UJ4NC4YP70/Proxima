@@ -1,4 +1,4 @@
-/* Public thinking stream: a borderless, theme-aware viewport, not a card. */
+/* Public thinking stream: a quiet, faded viewport with a hairline edge. */
 .thinking-viewport {
   width: 100%;
   margin: 0.35rem 0 0.5rem;
@@ -27,14 +27,18 @@
 
 .thinking-viewport__scroll {
   height: 18rem;
-  margin-top: 0.55rem;
-  padding: 0.25rem 0 0.25rem 1rem;
+  margin-top: 0.65rem;
+  margin-left: 0.5rem;
+  padding: 0.35rem 0 0.35rem 1.75rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
   contain: layout style;
   scroll-behavior: auto;
   scrollbar-width: none;
+  border-left: 1px solid var(--line-strong);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, var(--surface-hover), transparent 72%);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
@@ -64,6 +68,7 @@
 .thinking-viewport__text {
   margin: 0;
   color: var(--muted);
+  opacity: 0.76;
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 400;
@@ -76,12 +81,12 @@
 
 .thinking-viewport__dot {
   display: block;
-  width: 9px;
-  height: 9px;
-  margin: 0.7rem 0 0 0.15rem;
+  width: 12px;
+  height: 12px;
+  margin: 0.75rem 0 0 0.25rem;
   border-radius: 50%;
   background-color: var(--fg);
-  opacity: 0.65;
+  opacity: 0.8;
   animation: thinking-viewport-dot-pulse 1.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
@@ -105,7 +110,7 @@
 
   .thinking-viewport__scroll {
     height: 14rem;
-    padding-left: 0.75rem;
+    padding-left: 1.25rem;
   }
 
   .thinking-viewport__text {

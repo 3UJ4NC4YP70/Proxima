@@ -17,13 +17,15 @@ describe("thinking viewport styles", () => {
     expect(css).toContain("transparent 100%");
   });
 
-  it("uses theme tokens and a fixed borderless viewport without a decorative surface", () => {
+  it("uses a faint bordered viewport with theme-aware fading", () => {
     expect(css).toContain("color: var(--muted)");
     expect(css).toContain("color: var(--fg)");
     expect(css).toContain("font-family: var(--font-mono)");
     expect(css).toContain("height: 18rem");
     expect(css).toContain("background: transparent");
-    expect(css).not.toContain("border-left");
+    expect(css).toContain("border-left: 1px solid var(--line-strong)");
+    expect(css).toContain("background: linear-gradient(90deg, var(--surface-hover)");
+    expect(css).toContain("opacity: 0.76");
     expect(css).not.toContain("box-shadow");
     expect(css).not.toContain("dream-");
     expect(css).not.toContain("accent");

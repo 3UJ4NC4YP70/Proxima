@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import type { ChatMode } from "@/lib/ai/modes";
 import { ThinkingViewport } from "./ThinkingViewport";
 
 const EXPLICIT_ACTIVITY_PATTERNS = [
@@ -48,6 +49,10 @@ export type ThinkingStreamProps = {
   activity?: string;
   /** An explicit public text stream for other chat surfaces. */
   text?: string;
+  /** Answer style; Fast intentionally has no thinking viewport. */
+  mode?: ChatMode;
+  /** True once visible answer text starts arriving. */
+  hasAnswer?: boolean;
   streaming?: boolean;
 };
 
@@ -56,9 +61,18 @@ export const ThinkingStream = memo(function ThinkingStream({
   summary,
   activity,
   text,
+  mode,
+  hasAnswer = false,
   streaming = true,
 }: ThinkingStreamProps) {
-  if (!streaming) return null;
+  if (!streaming || mode === "fast") return null;
   const content = text ?? thinkingStreamText(summary, activity);
-  return <ThinkingViewport text={content} streaming={streaming} />;
+  return (
+    <ThinkingViewport
+      text={content}
+      mode={mode}
+      hasAnswer={hasAnswer}
+      streaming={streaming}
+    />
+  );
 });

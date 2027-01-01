@@ -2,12 +2,17 @@
 
 import { Brain } from "@phosphor-icons/react";
 import { memo, useCallback, useEffect, useRef } from "react";
+import { MODE_CONFIG, type ChatMode } from "@/lib/ai/modes";
 
 const FOLLOW_TOLERANCE_PX = 6;
 
 export type ThinkingViewportProps = {
   /** Explicit public summary or progress text supplied by the backend. */
   text?: string;
+  /** Answer style used for the waiting label; Fast never shows this viewport. */
+  mode?: ChatMode;
+  /** Collapse the details when the visible answer starts arriving. */
+  hasAnswer?: boolean;
   streaming?: boolean;
 };
 
@@ -17,6 +22,8 @@ export type ThinkingViewportProps = {
  */
 export const ThinkingViewport = memo(function ThinkingViewport({
   text = "",
+  mode,
+  hasAnswer = false,
   streaming = true,
 }: ThinkingViewportProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -64,12 +71,12 @@ export const ThinkingViewport = memo(function ThinkingViewport({
   }, [followLatest]);
 
   useEffect(() => {
-    if (!streaming || !text) {
+    if (!streaming || !text || hasAnswer) {
       cancelScheduledFrame();
       return;
     }
     scheduleFollow();
-  }, [cancelScheduledFrame, scheduleFollow, streaming, text]);
+  }, [cancelScheduledFrame, hasAnswer, scheduleFollow, streaming, text]);
 
   useEffect(() => () => cancelScheduledFrame(), [cancelScheduledFrame]);
 
@@ -84,12 +91,17 @@ export const ThinkingViewport = memo(function ThinkingViewport({
     if (followRef.current) scheduleFollow();
   }, [scheduleFollow]);
 
-  if (!streaming) return null;
+  if (!streaming || mode === "fast") return null;
   const hasText = Boolean(text.trim());
+  const label = hasAnswer
+    ? "Responding..."
+    : mode
+      ? `${MODE_CONFIG[mode].waiting}...`
+      : "Thinking...";
 
   return (
     <section
-      className="thinking-viewport"
+      className={`thinking-viewport${hasAnswer ? " thinking-viewport--compact" : ""}`}
       role="status"
       aria-live="polite"
       aria-atomic="false"
@@ -98,21 +110,28 @@ export const ThinkingViewport = memo(function ThinkingViewport({
     >
       <div className="thinking-viewport__header">
         <Brain className="thinking-viewport__icon" weight="bold" aria-hidden />
-        <span className="thinking-viewport__label">Thinking...</span>
+        <span className="thinking-viewport__label">{label}</span>
       </div>
-      {hasText ? (
-        <div
-          ref={scrollerRef}
-          className="thinking-viewport__scroll"
-          data-lenis-prevent
-          role="region"
-          aria-label="Thinking details"
-          tabIndex={0}
-          onScroll={handleScroll}
-        >
+      <div
+        ref={scrollerRef}
+        className="thinking-viewport__scroll"
+        data-lenis-prevent
+        role="region"
+        aria-label="Thinking details"
+        aria-hidden={hasAnswer || undefined}
+        tabIndex={hasAnswer ? -1 : 0}
+        onScroll={handleScroll}
+      >
+        {hasText ? (
           <p className="thinking-viewport__text">{text}</p>
-        </div>
-      ) : null}
+        ) : (
+          <div className="thinking-viewport__placeholder" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+      </div>
       <span className="thinking-viewport__dot" aria-hidden="true" />
     </section>
   );

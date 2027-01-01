@@ -44,6 +44,19 @@ describe("FrameBatcher", () => {
     expect(flushed.some((piece) => piece.length > 16)).toBe(true);
   });
 
+  it("drains a terminal burst over multiple updates instead of jumping", async () => {
+    const flushed: string[] = [];
+    const batcher = new FrameBatcher((text) => flushed.push(text));
+    const text = "x".repeat(200);
+    batcher.push(text);
+
+    await batcher.drain();
+
+    expect(flushed.join("")).toBe(text);
+    expect(flushed.length).toBeGreaterThan(1);
+    expect(flushed[0].length).toBeLessThan(text.length);
+  });
+
   it("flush() sends pending text immediately (before done/error)", () => {
     const { batcher, flushed } = setup();
     batcher.push("last bit");

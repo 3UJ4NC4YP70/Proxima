@@ -135,8 +135,40 @@ describe("<MessageItem />", () => {
         canRetry
       />,
     );
-    expect(container.querySelector(".thinking-viewport__scroll")).toBeNull();
+    expect(container.querySelector(".thinking-viewport__scroll")).not.toBeNull();
+    expect(container.querySelector(".thinking-viewport__placeholder")).not.toBeNull();
+    expect(container.querySelector(".thinking-viewport__scroll")?.textContent).not.toContain(
+      "Planning task steps…",
+    );
     expect(screen.queryByText("Planning task steps…")).not.toBeInTheDocument();
+  });
+
+  it.each(["thinking", "coding", "analyze"] as const)(
+    "keeps the thinking viewport in %s mode while the reply streams",
+    (mode) => {
+      const { container } = render(
+        <MessageItem
+          message={msg({ status: "streaming", complete: false, mode, content: "Answer" })}
+          onRetry={() => {}}
+          canRetry
+        />,
+      );
+      expect(container.querySelector(".thinking-viewport--compact")).not.toBeNull();
+      expect(screen.getByText("Responding...", { exact: true })).toBeInTheDocument();
+    },
+  );
+
+  it("does not show thinking UI in Fast mode", () => {
+    const { container } = render(
+      <MessageItem
+        message={msg({ status: "streaming", complete: false, mode: "fast" })}
+        onRetry={() => {}}
+        canRetry
+      />,
+    );
+    expect(container.querySelector(".thinking-viewport")).toBeNull();
+    expect(screen.queryByText("Thinking...", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("Responding...", { exact: true })).not.toBeInTheDocument();
   });
 
   it("keeps public thinking text separate from opt-in private reasoning", () => {

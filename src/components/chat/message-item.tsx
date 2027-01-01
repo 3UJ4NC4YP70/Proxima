@@ -168,13 +168,21 @@ function AssistantMessage({
 }) {
   const streaming = message.status === "streaming";
   const waiting = streaming && !message.content;
+  const hasAnswer = Boolean(message.content);
   const thinkingActivity = explicitThinkingActivity(message.statusMessage);
+  // Agent progress is useful, but the public thinking viewport belongs to every
+  // non-Fast answer mode too. It compacts when the reply starts instead of
+  // disappearing abruptly on the first token.
   const showThinkingStream =
-    streaming &&
-    !message.imagePending &&
-    (waiting || Boolean(message.reasoningSummary?.trim()) || Boolean(thinkingActivity));
+    streaming && !message.imagePending && message.mode !== "fast";
   const { copied, copy } = useCopy();
   const [zipping, setZipping] = useState(false);
+
+  // Warm the lazy Markdown chunk while the model is still thinking. The first
+  // visible token should not wait for a network chunk before it can render.
+  useEffect(() => {
+    if (streaming) void import("./markdown");
+  }, [streaming]);
   // Reply actions (read aloud / copy / regenerate / simplify / checklist)
   // stay hidden until the message itself is clicked or tapped.
   const [actionsVisible, setActionsVisible] = useState(false);
@@ -298,15 +306,35 @@ function AssistantMessage({
           <ImageGeneratingSkeleton width={pendingImage.width} height={pendingImage.height} />
         ) : (
           <>
-            {showThinkingStream && (
-              <ThinkingStream
-                summary={message.reasoningSummary}
-                activity={thinkingActivity}
-                streaming={streaming}
-              />
-            )}
+            <AnimatePresence initial={false}>
+              {showThinkingStream && (
+                <m.div
+                  key="thinking-stream"
+                  layout
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.22, ease: EASE }}
+                >
+                  <ThinkingStream
+                    summary={message.reasoningSummary}
+                    activity={thinkingActivity}
+                    mode={message.mode}
+                    hasAnswer={hasAnswer}
+                    streaming={streaming}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
             {!waiting && message.content && (
-              <Markdown content={message.content} streaming={streaming} />
+              <m.div
+                key="reply-content"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: EASE }}
+              >
+                <Markdown content={message.content} streaming={streaming} />
+              </m.div>
             )}
           </>
         )}

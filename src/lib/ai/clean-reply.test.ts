@@ -80,4 +80,10 @@ describe("LeadingCleanGate", () => {
     const gate = new LeadingCleanGate(10);
     expect(gate.push("x".repeat(12))).toBe("x".repeat(12));
   });
+
+  it("bounds the default opening hold so long prose cannot freeze the viewport", () => {
+    const gate = new LeadingCleanGate();
+    const text = "x".repeat(120);
+    expect(gate.push(text)).toBe(text);
+  });
 });

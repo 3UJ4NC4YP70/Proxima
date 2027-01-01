@@ -55,6 +55,29 @@ describe("streamChat", () => {
     expect(h.onError).not.toHaveBeenCalled();
   });
 
+  it("drains a final burst before reporting done", async () => {
+    const text = "x".repeat(200);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sse(
+          ["token", { text }],
+          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
+        ),
+      ),
+    );
+    const h = handlers();
+    const chunks: string[] = [];
+    h.onText.mockImplementation((chunk) => chunks.push(chunk));
+
+    await streamChat({ message: "Hi" }, h);
+
+    expect(chunks.join("")).toBe(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(h.onDone).toHaveBeenCalledOnce();
+    expect(h.onError).not.toHaveBeenCalled();
+  });
+
   it("reports meta → text → done", async () => {
     vi.stubGlobal(
       "fetch",
@@ -257,6 +280,26 @@ describe("streamChat", () => {
     const h = handlers();
     await streamChat({ message: "Hi" }, h);
     expect(h.onError).toHaveBeenCalledWith(expect.objectContaining({ code: "offline" }));
+  });
+
+  it("does not complete a reply if Stop happens during the final drain", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sse(
+          ["token", { text: "x".repeat(200) }],
+          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
+        ),
+      ),
+    );
+    const h = handlers();
+    h.onText.mockImplementation(() => controller.abort());
+
+    await streamChat({ message: "Hi" }, { ...h, signal: controller.signal });
+
+    expect(h.onAbort).toHaveBeenCalledOnce();
+    expect(h.onDone).not.toHaveBeenCalled();
   });
 
   it("calls onAbort when the user presses Stop", async () => {

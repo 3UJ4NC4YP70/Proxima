@@ -36,7 +36,9 @@ export function imageApiError(error: unknown): unknown {
               "). Check that CLOUDFLARE_API_TOKEN belongs to CLOUDFLARE_ACCOUNT_ID and has Workers AI permission."
             : error.status === 429
               ? "Cloudflare Workers AI is rate limited or out of quota (HTTP 429). Wait a moment, or check the Cloudflare account quota, then try again."
-              : "The image engine had a problem. Please try again.",
+              : error.status
+                ? `The image engine had a problem (HTTP ${error.status}). Please try again.`
+                : "The image engine had a problem. Please try again.",
       );
     }
     case "unsupported_source":

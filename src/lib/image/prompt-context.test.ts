@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { describe, expect, it } from "vitest";
-import { chatImageSubject, expandChatImagePrompt } from "./prompt-context";
+import { chatImageSubject, cleanEditInstruction, expandChatImagePrompt } from "./prompt-context";
 
 const nuclearChat = [
   { role: "user" as const, content: "what is nuclear" },
@@ -44,5 +44,18 @@ describe("expandChatImagePrompt", () => {
 
   it("extracts the subject of a what-is question", () => {
     expect(chatImageSubject(nuclearChat)).toBe("nuclear");
+  });
+});
+
+describe("cleanEditInstruction", () => {
+  it("strips chatbot phrasing so the engine gets an instruction", () => {
+    expect(cleanEditInstruction("Can you convert that image into gibli?")).toBe("Convert that image into gibli");
+    expect(cleanEditInstruction("Please make the sky stormy!")).toBe("Make the sky stormy");
+    expect(cleanEditInstruction("Could you please remove the background?")).toBe("Remove the background");
+  });
+
+  it("leaves plain instructions intact apart from capitalization", () => {
+    expect(cleanEditInstruction("make it darker")).toBe("Make it darker");
+    expect(cleanEditInstruction("Turn that picture into Ghibli art.")).toBe("Turn that picture into Ghibli art");
   });
 });

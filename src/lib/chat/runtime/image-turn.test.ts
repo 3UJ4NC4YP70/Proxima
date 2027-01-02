@@ -126,6 +126,53 @@ describe("runImageTurn", () => {
     expect(sent).toEqual([["token", { text: expect.stringContaining("attach it again") }]]);
   });
 
+  it("sends the engine a cleaned instruction, not chatbot phrasing", async () => {
+    let sentPrompt = "";
+    const edit = vi.fn(async (req: { prompt: string }) => {
+      sentPrompt = req.prompt;
+      return { bytes: new Uint8Array([2]), mime: "image/png", width: 800, height: 600 };
+    });
+    const { deps: d } = deps({
+      task: { kind: "edit", instruction: "Can you convert that image into gibli?", strength: 0.75, source },
+      provider: { id: "fake", label: "Fake", supportsEdit: true, edit } as unknown as ImageProvider,
+    });
+    await runImageTurn(d);
+    expect(sentPrompt).toContain("Convert that image into gibli");
+    expect(sentPrompt).not.toContain("Can you");
+    expect(sentPrompt).not.toContain("?");
+  });
+
+  it("retries once on transient 5xx, then succeeds", async () => {
+    let n = 0;
+    const generate = vi.fn(async () => {
+      n += 1;
+      if (n === 1) throw new ImageProviderError("Cloudflare responded with HTTP 503", "upstream", 503);
+      return { bytes: new Uint8Array([1]), mime: "image/png", width: 1024, height: 1024 };
+    });
+    const { deps: d } = deps({
+      provider: { id: "fake", label: "Fake", supportsEdit: true, generate } as ImageProvider,
+    });
+    const outcome = await runImageTurn(d);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(outcome.errorSent).toBe(false);
+  });
+
+  it("does not retry deterministic 400s and names the HTTP status", async () => {
+    const generate = vi.fn(async () => {
+      throw new ImageProviderError("Cloudflare responded with HTTP 400", "upstream", 400);
+    });
+    const { deps: d, sent } = deps({
+      provider: { id: "fake", label: "Fake", supportsEdit: true, generate } as ImageProvider,
+    });
+    const outcome = await runImageTurn(d);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(outcome).toEqual({ errorSent: true });
+    expect(sent.find(([e]) => e === "error")?.[1]).toMatchObject({
+      code: "image_upstream",
+      message: expect.stringContaining("HTTP 400"),
+    });
+  });
+
   it("refuses duplicate concurrent generation in the same chat", async () => {
     let release!: (v: { bytes: Uint8Array; mime: string; width: number; height: number }) => void;
     const pending = new Promise<{ bytes: Uint8Array; mime: string; width: number; height: number }>((resolve) => {

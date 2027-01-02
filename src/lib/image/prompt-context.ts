@@ -70,3 +70,21 @@ export function expandChatImagePrompt(
   const sentence = /[.!?]$/.test(subject) ? subject : `${subject}.`;
   return `Example picture illustrating ${sentence} ${cleanPrompt}`;
 }
+
+/**
+ * Polite/question framing is for the chatbot, not the image model:
+ * "Can you convert that image into gibli?" → "Convert that image into gibli".
+ * Applied to edit prompts in both the routed chat flow and the manual
+ * composer flow (generation subjects are left untouched).
+ */
+export function cleanEditInstruction(text: string): string {
+  let clean = text.replace(/\s+/g, " ").trim();
+  for (let i = 0; i < 3; i++) {
+    const stripped = clean.replace(/^(?:please|can you|could you|would you|hey|okay|ok|so|and)\b[\s,]*/i, "").trim();
+    if (stripped === clean) break;
+    clean = stripped;
+  }
+  clean = clean.replace(/[.?!]+\s*$/, "").trim();
+  if (!clean) return text.replace(/\s+/g, " ").trim().replace(/[.?!]+\s*$/, "");
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}

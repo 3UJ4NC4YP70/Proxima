@@ -155,14 +155,66 @@ describe("<MessageList /> scroll anchoring", () => {
         />,
       );
       const scroller = container.querySelector('[aria-label="Conversation"]') as HTMLElement;
+      // Let the first mount positioning land before simulating the keyboard.
+      await vi.waitFor(() => expect(scroller.scrollTop).toBe(height));
       Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 0 });
 
       // Keyboard opens: the visual viewport resizes, nothing else changes.
       act(() => listeners.forEach((cb) => cb()));
-      await vi.waitFor(() => expect(scroller.scrollTop).toBe(height));
+      // Bottom is scrollHeight − clientHeight (500), reached by gliding.
+      await vi.waitFor(() => expect(scroller.scrollTop).toBe(height - 500));
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("glides smoothly to the bottom while streaming instead of jumping instantly", async () => {
+    let height = 1000;
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => height,
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 500,
+    });
+    const { container, rerender } = render(
+      <MessageList
+        conversation={conv([msg("m1", "First"), msg("m2", "Second")])}
+        onRetry={() => {}}
+        onLoadOlder={() => {}}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    const scroller = container.querySelector('[aria-label="Conversation"]') as HTMLElement;
+    // First positioning snaps straight to the raw bottom.
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(height));
+    Object.defineProperty(scroller, "scrollTop", {
+      configurable: true,
+      writable: true,
+      value: height - 500,
+    });
+
+    // A new line of streamed text grows the content; the follow must glide.
+    height = 1600;
+    rerender(
+      <MessageList
+        conversation={conv([msg("m1", "First"), msg("m2", "Second, with a whole new line arriving")])}
+        onRetry={() => {}}
+        onLoadOlder={() => {}}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(500); // not jumped yet
+
+    // A few frames in, the glide is under way but has not teleported.
+    await new Promise((resolve) => setTimeout(resolve, 90));
+    expect(scroller.scrollTop).toBeGreaterThan(500);
+    expect(scroller.scrollTop).toBeLessThan(height - 500);
+
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(height - 500));
   });
 
 });

@@ -59,6 +59,8 @@ export function MessageList({
   const scrollRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const scrollRafRef = useRef<number | null>(null);
+  const scrollAnimRef = useRef<number | null>(null);
+  const positionedRef = useRef(false);
   const [showJump, setShowJump] = useState(false);
 
   // TanStack Virtual manages its own memoization (expected warning with React Compiler rules).
@@ -77,26 +79,84 @@ export function MessageList({
   const last = messages.at(-1);
   const lastLength = last?.content.length ?? 0;
 
-  const scrollToBottom = useCallback(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+  const stopScrollAnim = useCallback(() => {
+    if (scrollAnimRef.current !== null) {
+      window.cancelAnimationFrame(scrollAnimRef.current);
+      scrollAnimRef.current = null;
+    }
   }, []);
+
+  /** Instant positioning — first mount only; after that, motion glides. */
+  const snapToBottom = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stopScrollAnim();
+    el.scrollTop = el.scrollHeight;
+    positionedRef.current = true;
+  }, [stopScrollAnim]);
+
+  /**
+   * Ease toward the live bottom each frame instead of jumping to it.
+   * Streaming grows the target a line at a time; the lerp trails it
+   * smoothly, so arriving text glides instead of sticking/jumping per
+   * token. Stops itself when the reader scrolls away (atBottom flips).
+   */
+  const animateScrollToBottom = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      snapToBottom();
+      return;
+    }
+    if (scrollAnimRef.current !== null) return; // already gliding; target re-reads live
+    const step = () => {
+      scrollAnimRef.current = null;
+      const node = scrollRef.current;
+      if (!node || !atBottom.current) return;
+      const target = Math.max(0, node.scrollHeight - node.clientHeight);
+      const delta = target - node.scrollTop;
+      if (Math.abs(delta) <= 1) {
+        node.scrollTop = target;
+        return;
+      }
+      node.scrollTop += delta * 0.25;
+      scrollAnimRef.current = window.requestAnimationFrame(step);
+    };
+    scrollAnimRef.current = window.requestAnimationFrame(step);
+  }, [snapToBottom]);
 
   const scheduleScrollToBottom = useCallback(() => {
     if (scrollRafRef.current !== null) return;
     scrollRafRef.current = window.requestAnimationFrame(() => {
       scrollRafRef.current = null;
-      if (atBottom.current) scrollToBottom();
+      if (!atBottom.current) return;
+      if (!positionedRef.current) snapToBottom();
+      else animateScrollToBottom();
     });
-  }, [scrollToBottom]);
+  }, [animateScrollToBottom, snapToBottom]);
 
   useEffect(() => {
     return () => {
       if (scrollRafRef.current !== null) {
         window.cancelAnimationFrame(scrollRafRef.current);
       }
+      stopScrollAnim();
     };
-  }, []);
+  }, [stopScrollAnim]);
+
+  // Any manual scroll gesture takes the wheel immediately: cancel the glide
+  // (onScroll then flips atBottom if the reader actually left the bottom).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const cancel = () => stopScrollAnim();
+    el.addEventListener("wheel", cancel, { passive: true });
+    el.addEventListener("touchstart", cancel, { passive: true });
+    return () => {
+      el.removeEventListener("wheel", cancel);
+      el.removeEventListener("touchstart", cancel);
+    };
+  }, [stopScrollAnim]);
 
   // Follow the conversation while pinned to the bottom (coalesced to one write
   // per animation frame so streaming over live video never thrashes layout).
@@ -122,8 +182,9 @@ export function MessageList({
   useLayoutEffect(() => {
     if (pinSignal === 0) return;
     atBottom.current = true;
-    scrollToBottom();
-  }, [pinSignal, scrollToBottom]);
+    if (!positionedRef.current) snapToBottom();
+    else animateScrollToBottom();
+  }, [pinSignal, snapToBottom, animateScrollToBottom]);
 
   // Older messages were added at the top: keep what you're reading in place.
   // Only the prepend commit needs the synchronous layout read/adjustment;
@@ -147,10 +208,14 @@ export function MessageList({
   const onScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const pinned = distance < BOTTOM_THRESHOLD;
-    atBottom.current = pinned;
-    setShowJump((shown) => (shown === !pinned ? shown : !pinned));
+    // While the smooth-follow glide runs, scroll events are its own writes:
+    // don't let them unpin or resurrect the "Latest" button mid-flight.
+    if (scrollAnimRef.current === null) {
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const pinned = distance < BOTTOM_THRESHOLD;
+      atBottom.current = pinned;
+      setShowJump((shown) => (shown === !pinned ? shown : !pinned));
+    }
     if (el.scrollTop < LOAD_OLDER_AT && conversation.hasMore && !conversation.loadingOlder) onLoadOlder();
   }, [conversation.hasMore, conversation.loadingOlder, onLoadOlder]);
 
@@ -228,8 +293,9 @@ export function MessageList({
             type="button"
             onClick={() => {
               atBottom.current = true;
-              scrollToBottom();
+              positionedRef.current = true;
               setShowJump(false);
+              animateScrollToBottom();
             }}
             aria-label="Jump to latest message"
             initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}

@@ -172,6 +172,8 @@ export function ThemePicker({
                       <img
                         src={thumb}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
                         style={{ objectPosition: palette.media?.position ?? "50% 40%" }}
                       />

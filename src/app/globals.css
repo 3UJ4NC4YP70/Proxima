@@ -1631,6 +1631,9 @@ html[data-scene] .app-shell {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  /* Paint/layout containment: backdrop repaints (video frames, scene drift)
+     never trigger layout or paint work outside this layer. */
+  contain: layout paint style;
   /* The cross-fade between themes (one-shot, 400ms). */
   animation: theme-fade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

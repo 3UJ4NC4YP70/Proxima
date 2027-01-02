@@ -73,7 +73,7 @@ describe("built-in themes", () => {
     expect(themesForMode("dark").length + themesForMode("light").length).toBe(THEME_PALETTES.length);
   });
 
-  it("includes all ten aesthetic media themes with scene='media'", () => {
+  it("includes all thirteen aesthetic media themes with scene='media'", () => {
     const ids = MEDIA_THEMES.map((theme) => theme.id);
     expect(ids).toEqual([
       "torn-veil",
@@ -81,7 +81,10 @@ describe("built-in themes", () => {
       "astral-eclipse",
       "emerald-mirage",
       "sapphire-stage",
-      "cobalt-encore",
+      "halo-sunbeam",
+      "cloudfall",
+      "ink-monarch",
+      "moon-window",
       "rose-gaze",
       "night-drive",
       "azure-daydream",
@@ -107,11 +110,14 @@ describe("built-in themes", () => {
       "astral-eclipse",
       "emerald-mirage",
       "sapphire-stage",
+      "cloudfall",
+      "ink-monarch",
       "rose-gaze",
     ]);
     expect(mediaThemesForDevice("mobile").map((t) => t.id)).toEqual([
       "torn-veil",
-      "cobalt-encore",
+      "halo-sunbeam",
+      "moon-window",
       "night-drive",
       "azure-daydream",
       "blossom-sunbeam",

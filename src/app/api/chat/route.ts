@@ -23,6 +23,7 @@ import {
 import { conversationImageContext, historyTurnNote, pickImageSource } from "@/lib/chat/runtime/image-context";
 import { detectImageIntent } from "@/lib/chat/runtime/image-intent";
 import type { ImageTurnTask } from "@/lib/chat/runtime/image-turn";
+import { detectWebIntent, type WebIntent } from "@/lib/chat/runtime/web-intent";
 import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
 import { persistUserMessage, resolveCheckpointRepository } from "@/lib/chat/runtime/persistence";
 import { runChatStream } from "@/lib/chat/runtime/stream-runner";
@@ -324,6 +325,23 @@ export const POST = withApi(async (request: Request) => {
     }
   }
 
+  // ── Web research turns ──
+  // Clear lookup requests execute deterministically (search / fetch /
+  // Wikipedia / public GitHub) and the fetched sources are injected into
+  // the prompt for a grounded answer. Agent/coding/command flows keep
+  // their own execution paths; picture turns take precedence.
+  const webTask: WebIntent | null =
+    !imageTask &&
+    !explicitAgentIntent &&
+    !commandPromptIntent &&
+    answerMode !== "coding" &&
+    !resumedAssistant &&
+    !input.codingContinue &&
+    !input.agentContinue &&
+    !parseSlashCommand(input.message)
+      ? detectWebIntent(input.message)
+      : null;
+
   // ── Memory (Settings → Memory; off unless the person turned it on) ──
   // Reading is a single indexed query; learning is deterministic (no AI call),
   // so neither one can delay the first token of the reply.
@@ -400,6 +418,7 @@ export const POST = withApi(async (request: Request) => {
           capabilitySection: assembled.capabilitySection,
           imageTask,
           imageRecentTurns: imgCtx.recentTurns,
+          webTask,
           memories,
           useMemory,
           request,

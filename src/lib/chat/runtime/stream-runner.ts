@@ -43,6 +43,8 @@ import { signedImageUrl } from "@/lib/image/public-url";
 import type { RecentChatMessage } from "@/lib/image/prompt-context";
 import { chatImageAttachment, saveImage } from "@/lib/image/store";
 import { runImageTurn, type ImageTurnTask } from "./image-turn";
+import { executeWebIntent, formatWebContext, webFailureText } from "./web-fetch";
+import type { WebIntent } from "./web-intent";
 import { generateReply } from "@/lib/ai/reply";
 import {
   AiProviderError,
@@ -137,6 +139,7 @@ export type ChatStreamContext = {
   capabilitySection: string;
   imageTask: ImageTurnTask | null;
   imageRecentTurns: RecentChatMessage[];
+  webTask: WebIntent | null;
   memories: MemoryRow[];
   useMemory: boolean;
   request: Request;
@@ -161,7 +164,7 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     memorySection,
     skillSection,
     provider,
-    prompt,
+    prompt: basePrompt,
     sessionId,
     signal,
     clientGone,
@@ -178,12 +181,16 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     capabilitySection,
     imageTask,
     imageRecentTurns,
+    webTask,
     memories,
     useMemory,
     request,
     requestId,
     startedAt,
   } = ctx;
+  // Mutable: the web-research branch augments the prompt with fetched
+  // sources before the normal streaming branch reads it.
+  let prompt = basePrompt;
 
   // Keep the legacy status protocol, and add a paired safe activity event for
   // recognized real execution milestones. The activity id lets older and new
@@ -528,6 +535,28 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
       throw new AiProviderError(DURABLE_SHELL_NOT_CONFIGURED, "sandbox_not_configured");
     }
 
+    // Web research turn: fetch first, then let the normal streaming
+    // branch answer grounded in the fetched sources (prompt augmented
+    // in place above). A failed lookup answers honestly right here.
+    let webAnswered = false;
+    if (webTask) {
+      receivedAny = true;
+      sse.send("status", {
+        state: "thinking",
+        message: webTask.kind === "fetch" ? "Opening that page…" : "Searching the web…",
+      });
+      try {
+        const sources = await executeWebIntent(webTask, { signal });
+        prompt = `${prompt}\n\n${formatWebContext(sources)}`;
+      } catch (error) {
+        const text = webFailureText(webTask, error);
+        sse.send("token", { text });
+        raw = text;
+        sentText = text;
+        webAnswered = true;
+      }
+    }
+
     if (imageTask) {
       // Deterministic picture turn: the image engine already ran (or is
       // about to); caption + attachment flow into the shared finalize
@@ -549,6 +578,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
       raw = outcome.text;
       sentText = outcome.text;
       assistantAttachments = outcome.attachments;
+    } else if (webAnswered) {
+      // The web-failure reply was already streamed as a token above;
+      // the shared finalize below persists it and sends done.
     } else if (directSlashCommand) {
       receivedAny = true;
       sse.send("status", {

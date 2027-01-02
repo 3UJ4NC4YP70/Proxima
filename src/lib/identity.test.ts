@@ -86,6 +86,7 @@ describe("describeAge & identitySystemSection", () => {
     expect(section).toContain("Aayusha Shrestha");
     expect(section).toContain("image creation and editing are YOUR built-in capabilities");
     expect(section).toContain("NEVER say you can't generate or edit images");
+    expect(section).toContain("YOU can search the web and read public pages");
   });
 });
 

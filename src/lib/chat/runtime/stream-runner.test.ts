@@ -89,6 +89,7 @@ function baseCtx(overrides: Partial<ChatStreamContext> = {}): ChatStreamContext 
     capabilitySection: "",
     imageTask: null,
     imageRecentTurns: [],
+    webTask: null,
     memories: [],
     useMemory: false,
     request: new Request("http://localhost/api/chat", { method: "POST" }),
@@ -138,6 +139,68 @@ describe("runChatStream — plain streaming path", () => {
     const createData = dbMock.createMessage.mock.calls[0][0].data;
     expect(createData.role).toBe("assistant");
     expect(createData.conversationId).toBe("c1");
+  });
+
+  it("grounds the answer in fetched web sources when a web task is resolved", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u = String(url);
+        if (u.includes("opensearch")) {
+          return Response.json([
+            "tesla",
+            ["Nikola Tesla"],
+            ["Inventor and electrical engineer"],
+            ["https://en.wikipedia.org/wiki/Nikola_Tesla"],
+          ]);
+        }
+        if (u.includes("extracts")) {
+          return Response.json({
+            query: { pages: { "1": { extract: "Nikola Tesla was an inventor." } } },
+          });
+        }
+        if (u.includes("lite.duckduckgo.com")) {
+          return new Response("<html><body></body></html>", { headers: { "content-type": "text/html" } });
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+    try {
+      const seen: AiRequest[] = [];
+      const provider: AiProvider = {
+        id: "fake",
+        label: "fake",
+        async *stream(req) {
+          seen.push(req);
+          yield { type: "text" as const, text: "From Wikipedia." };
+        },
+      };
+      const { events, sse } = fakeSse();
+      await runChatStream(baseCtx({ provider, webTask: { kind: "search", query: "nikola tesla" } }), sse);
+      expect(seen[0]?.message).toContain("Nikola Tesla was an inventor.");
+      expect(seen[0]?.message).toContain("en.wikipedia.org/wiki/Nikola_Tesla");
+      expect(events.some(([name]) => name === "done")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("answers honestly and never calls the model when the web lookup fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 500 })));
+    try {
+      const provider = textProvider(["should not stream"]);
+      const { events, sse } = fakeSse();
+      await runChatStream(baseCtx({ provider, webTask: { kind: "search", query: "anything" } }), sse);
+      const tokenText = events
+        .filter(([name]) => name === "token")
+        .map(([, data]) => (data as { text: string }).text)
+        .join("");
+      expect(tokenText).toContain("web lookup failed");
+      expect(tokenText).not.toContain("should not stream");
+      expect(events.some(([name]) => name === "done")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("forwards public summaries without enabling private reasoning", async () => {

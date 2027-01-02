@@ -15,13 +15,13 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden border-t border-line px-5 pt-20 pb-safe sm:px-8">
       {/* Final call to action */}
       <div data-reveal className="mx-auto max-w-3xl text-center">
-        <h2 className="font-display text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.98] font-black tracking-[-0.02em] text-balance">
+        <h2 className="font-display text-[clamp(2rem,6vw,4rem)] leading-[0.98] font-black tracking-[-0.02em] text-balance">
           Ask your first question.
         </h2>
-        <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">
+        <p className="mx-auto mt-5 max-w-md text-base text-muted">
           Sign in with Google, and your chats are saved from the first message.
         </p>
-        <div className="mt-9 flex justify-center">
+        <div className="mt-8 flex justify-center">
           <StartChattingButton />
         </div>
       </div>

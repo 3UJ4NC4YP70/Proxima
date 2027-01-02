@@ -26,7 +26,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-dvh flex-col overflow-hidden px-5 pt-28 text-center sm:px-8"
+      className="relative isolate flex min-h-dvh flex-col overflow-hidden px-5 pt-24 text-center sm:px-8"
     >
       <HeroAmbient />
 
@@ -42,10 +42,10 @@ export function Hero() {
         </div>
       </Parallax>
 
-      <div className="flex flex-1 flex-col items-center justify-center pb-20 sm:pb-24">
+      <div className="flex flex-1 flex-col items-center justify-center pb-12 sm:pb-14">
         <h1
           id="hero-title"
-          className="font-display text-[clamp(2.9rem,13vw,8.5rem)] leading-[0.98] font-black tracking-[-0.02em]"
+          className="font-display text-[clamp(2.2rem,9.5vw,6rem)] leading-[1.02] font-black tracking-[-0.02em]"
         >
           <span className="hero-line-mask">
             <span className="hero-line-rise" style={{ animationDelay: "180ms" }}>
@@ -66,14 +66,14 @@ export function Hero() {
         </h1>
 
         <p
-          className="mt-7 max-w-xl animate-hero-soft text-base leading-relaxed text-pretty text-muted sm:text-lg"
+          className="mt-6 max-w-xl animate-hero-soft text-base leading-relaxed text-pretty text-muted"
           style={{ animationDelay: "560ms" }}
         >
           Ask about code, attach a file, or type a hard question. Proxima answers in plain language,
           and the reply shows up as it&apos;s written.
         </p>
 
-        <div className="mt-10 flex animate-hero-btn" style={{ animationDelay: "720ms" }}>
+        <div className="mt-8 flex animate-hero-btn" style={{ animationDelay: "720ms" }}>
           <StartChattingButton />
         </div>
       </div>

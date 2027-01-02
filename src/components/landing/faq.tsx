@@ -35,11 +35,11 @@ export function Faq() {
         <div data-reveal className="max-w-md">
           <h2
             id="faq-title"
-            className="font-display text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.04] font-black tracking-tight text-balance"
+            className="font-display text-[clamp(1.75rem,4.5vw,2.9rem)] leading-[1.04] font-black tracking-tight text-balance"
           >
             Common questions
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-pretty text-muted sm:text-lg">
+          <p className="mt-4 text-base leading-relaxed text-pretty text-muted">
             Short answers to the things people ask most.
           </p>
         </div>

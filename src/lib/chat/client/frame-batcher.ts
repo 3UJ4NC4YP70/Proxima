@@ -50,7 +50,8 @@ function takeChunk(pending: string, maxLines: number, force = false): string {
 
   // 2) Partial line: flow promptly in small word-snapped slices.
   if (!force && pending.length < MIN_RELEASE) return "";
-  const limit = Math.min(pending.length, maxLines > 1 ? LINE_MAX : SLICE_MAX);
+  const limit = Math.min(pending.length, force ? SLICE_MAX : maxLines > 1 ? LINE_MAX : SLICE_MAX);
+  if (pending.length <= limit) return pending; // fits: release whole, no snap needed
   const space = pending.lastIndexOf(" ", limit - 1);
   const snapped = space >= limit * 0.5 ? space + 1 : limit;
   return pending.slice(0, snapped);

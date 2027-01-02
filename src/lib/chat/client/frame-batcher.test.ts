@@ -60,14 +60,15 @@ describe("FrameBatcher", () => {
   it("flows a long paragraph promptly in small slices, not whole sentences", () => {
     const { batcher, flushed, runFrame } = setup();
     const text =
-      "The first sentence lands here right now. The second sentence follows right behind it. The third one keeps going.";
+      "The first sentence lands here right now. The second sentence follows right behind it. The third one keeps going. A fourth sentence rounds the paragraph out.";
     batcher.push(text);
 
     runFrame();
     // Appears on the first tick (no sentence-sized hold), as one small slice.
     expect(flushed).toHaveLength(1);
     expect(flushed[0].length).toBeLessThanOrEqual(120);
-    expect(flushed[0].endsWith(" ")).toBe(true); // snapped at a word boundary
+    // Either the whole short paragraph fits one slice, or the slice snapped at a word boundary.
+    expect(flushed[0] === text || flushed[0].endsWith(" ")).toBe(true);
 
     batcher.flush();
     expect(flushed.join("")).toBe(text);

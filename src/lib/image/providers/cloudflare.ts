@@ -46,8 +46,15 @@ type CloudflarePayload = {
   result?: unknown;
 };
 
-/** The model accepts 256–1920 pixels per side, including small edited sources. */
-const dimension = (value: number) => Math.max(256, Math.min(1920, Math.round(value)));
+/**
+ * The model accepts 256–1920 pixels per side, snapped to multiples of 16:
+ * FLUX rejects unaligned sizes (HTTP 400), and real phone photos almost
+ * never land on a multiple of 16 after proportional shrinking (591×1280),
+ * while studio sizes (1024, 1280, 720…) always do — which is why plain
+ * generation worked but photo edits failed.
+ */
+const snap16 = (value: number) => Math.max(16, Math.round(value / 16) * 16);
+const dimension = (value: number) => Math.max(256, Math.min(1920, snap16(value)));
 
 function invalidImage(): ImageProviderError {
   return new ImageProviderError("Cloudflare returned an invalid image", "bad_response");
@@ -212,12 +219,21 @@ export function createCloudflareImageProvider(
 
       let reference: Uint8Array;
       try {
-        // Workers AI requires every reference to be smaller than 512×512.
-        // Normalize orientation and encode as PNG so all accepted uploads work.
+        // Workers AI requires every reference to be smaller than 512×512,
+        // and FLUX wants its sides on a multiple of 16 — snap the reference
+        // too. Normalize orientation and encode as PNG.
+        const bytes = Buffer.from(request.image.bytes);
+        const meta = await sharp(bytes).metadata();
+        const rawW = meta.width ?? 480;
+        const rawH = meta.height ?? 480;
+        const transposed = (meta.orientation ?? 1) >= 5;
+        const srcW = transposed ? rawH : rawW;
+        const srcH = transposed ? rawW : rawH;
+        const scale = Math.min(1, 480 / srcW, 480 / srcH);
         reference = new Uint8Array(
-          await sharp(Buffer.from(request.image.bytes))
+          await sharp(bytes)
             .rotate()
-            .resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true })
+            .resize({ width: snap16(srcW * scale), height: snap16(srcH * scale), fit: "fill" })
             .png()
             .toBuffer(),
         );

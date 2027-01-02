@@ -14,7 +14,7 @@ import { getImageProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { imageApiError } from "@/lib/image/errors";
 import { encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { buildImagePrompt, IMAGE_LIMITS } from "@/lib/image/limits";
-import { expandChatImagePrompt } from "@/lib/image/prompt-context";
+import { cleanEditInstruction, expandChatImagePrompt } from "@/lib/image/prompt-context";
 import { signedImageUrl } from "@/lib/image/public-url";
 import { chatImageAttachment, loadChatImages, saveImage } from "@/lib/image/store";
 import type { GeneratedImage } from "@/lib/image/types";
@@ -112,7 +112,10 @@ export const POST = withApi(async (request: Request) => {
     : [];
 
   const startedAt = Date.now();
-  const prompt = buildImagePrompt(expandChatImagePrompt(input.prompt, recent), input.style);
+  const prompt = buildImagePrompt(
+    edit ? cleanEditInstruction(input.prompt) : expandChatImagePrompt(input.prompt, recent),
+    input.style,
+  );
   let picture: GeneratedImage;
   let offline = false;
 

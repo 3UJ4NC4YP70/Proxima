@@ -131,6 +131,57 @@ describe("Cloudflare Workers AI image engine", () => {
     expect(form.get("height")).toBe("1920");
   });
 
+  it("snaps output dimensions to multiples of 16 (phone-photo sizes FLUX rejects unaligned)", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(Response.json({ result: { image: PNG_BASE64 } }));
+    const provider = createCloudflareImageProvider({
+      accountId: "account-id",
+      apiKey: "token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await provider.generate({ prompt: "x", width: 591, height: 1279, signal: signal() });
+    const form = (fetchImpl.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+    expect(form.get("width")).toBe("592");
+    expect(form.get("height")).toBe("1280");
+  });
+
+  it("snaps edit reference dimensions to multiples of 16 as well", async () => {
+    const source = await sharp({
+      create: { width: 591, height: 1279, channels: 3, background: "#00ff00" },
+    })
+      .png()
+      .toBuffer();
+    const fetchImpl = vi.fn().mockResolvedValue(Response.json({ image: PNG_BASE64 }));
+    const provider = createCloudflareImageProvider({
+      accountId: "account-id",
+      apiKey: "token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await provider.edit!({
+      prompt: "convert into ghibli",
+      width: 591,
+      height: 1279,
+      image: {
+        bytes: new Uint8Array(source),
+        mime: "image/png",
+        dataUrl: `data:image/png;base64,${source.toString("base64")}`,
+      },
+      strength: 0.75,
+      signal: signal(),
+    });
+
+    const form = (fetchImpl.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+    expect(form.get("width")).toBe("592");
+    expect(form.get("height")).toBe("1280");
+    const reference = form.get("input_image_0") as Blob;
+    const metadata = await sharp(Buffer.from(await reference.arrayBuffer())).metadata();
+    expect(metadata.width! % 16).toBe(0);
+    expect(metadata.height! % 16).toBe(0);
+    expect(metadata.width!).toBeLessThan(512);
+    expect(metadata.height!).toBeLessThan(512);
+  });
+
   it("maps upstream failures without exposing the token or response body", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("private upstream detail", { status: 401 }));
     const provider = createCloudflareImageProvider({

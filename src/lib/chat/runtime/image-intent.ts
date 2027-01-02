@@ -21,6 +21,8 @@ export type ImageReference = {
   ordinal?: number;
   /** The referenced picture is one Proxima generated earlier. */
   preferGenerated?: boolean;
+  /** The referenced picture is one the USER uploaded ("using the uploaded image"). */
+  preferUploaded?: boolean;
 };
 
 export type DetectedImageIntent =
@@ -90,6 +92,7 @@ function referenceOf(text: string): ImageReference {
   if (/\b(you (made|created|generated)|generated (image|picture|one)|previous (image|picture|photo))\b/.test(text)) {
     ref.preferGenerated = true;
   }
+  if (/\b(uploaded|attached)\b/.test(text)) ref.preferUploaded = true;
   return ref;
 }
 
@@ -144,6 +147,16 @@ export function detectImageIntent(message: string, ctx: ImageIntentContext): Det
     !codeNouns
   ) {
     return edit(0.55);
+  }
+  // Edit: create-from-upload phrasing ("generate an image using the recently
+  // uploaded image", "use the uploaded photo and turn it into…"). The user is
+  // pointing at their upload — that is NEVER a text-to-image generation.
+  if (
+    /\b(using|based on|from|with)\s+(the\s+)?(recently\s+)?(uploaded|attached|recent)\s+(image|picture|photo|pic)\b/.test(text) ||
+    /\buse\s+(the|that|this)\s+(recently\s+)?(uploaded|attached|recent|previous)?\s*(image|picture|photo|pic)\b/.test(text) ||
+    /\b(generate|create|make|draw|edit|turn|convert|change|produce|design)\b[^.!?\n]{0,40}\b(uploaded|attached)\s+(image|picture|photo|pic)\b/.test(text)
+  ) {
+    return edit(0.7);
   }
   // Edit: remove an object from the referenced picture.
   if (

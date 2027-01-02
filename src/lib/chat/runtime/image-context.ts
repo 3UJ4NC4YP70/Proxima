@@ -20,7 +20,9 @@ import type { ImageReference } from "./image-intent";
  *
  * Precedence:
  *   1. Pictures attached to THIS message ("turn this into …").
- *   2. The image Proxima returned last, when continuing from it
+ *   2. The user's own upload, when the request explicitly says "uploaded"
+ *      ("generate using the recently uploaded image").
+ *   3. The image Proxima returned last, when continuing from it
  *      ("make it darker", "edit the image you made").
  *   3. The most recent picture the user attached earlier ("that picture").
  *   4. Any earlier image-bearing turn, newest first.
@@ -37,6 +39,32 @@ export function imageIdsOf(turn: PriorTurnLike): string[] {
     if (item?.kind === "image" && typeof item.imageId === "string" && item.imageId) ids.push(item.imageId);
   }
   return ids;
+}
+
+/** Full image attachment metas on one persisted turn. */
+export function imageAttachmentMetas(turn: PriorTurnLike): AttachmentMeta[] {
+  if (!Array.isArray(turn.attachments)) return [];
+  return (turn.attachments as Partial<AttachmentMeta>[]).filter(
+    (a): a is AttachmentMeta => a?.kind === "image" && typeof a.imageId === "string",
+  );
+}
+
+/**
+ * Factual context note appended to a history turn for the model: who made
+ * which picture and (when stored) with what prompt. Without this the model
+ * sees only "I created an image for you." and may later disown a capability
+ * it demonstrably just used ("sorry, I can't generate images").
+ */
+export function historyTurnNote(turn: PriorTurnLike): string {
+  const images = imageAttachmentMetas(turn);
+  if (!images.length) return "";
+  if (turn.role === "assistant") {
+    const content = typeof turn.content === "string" ? turn.content : "";
+    const verb = /\bedited\b/i.test(content) ? "edited" : /\b(created|generated)\b/i.test(content) ? "created" : "attached";
+    const prompt = images.find((i) => i.prompt)?.prompt?.replace(/\s+/g, " ").trim().slice(0, 180);
+    return `[You ${verb} a picture in that reply${prompt ? ` (prompt: "${prompt}")` : ""}; it is shown to the user above. Refer to it as your own work.]`;
+  }
+  return "[The user attached a picture to that message.]";
 }
 
 export type ConversationImageContext = {
@@ -96,7 +124,13 @@ export function pickImageSource(
 
   const ctx = conversationImageContext(priorMessages);
 
-  // 2) Continue editing the picture Proxima just returned.
+  // 2) The user explicitly pointed at their own upload.
+  if (reference.preferUploaded && contextPictures.length) {
+    const pic = contextPictures[pickIndex(reference.ordinal, contextPictures.length)];
+    return { sourceId: pic.id, loaded: pic };
+  }
+
+  // 3) Continue editing the picture Proxima just returned.
   const lastAssistantTurn = priorMessages.find((t) => t.role === "assistant" && imageIdsOf(t).length > 0);
   if (lastAssistantTurn && (reference.preferGenerated || ctx.lastTurnWasImage)) {
     const ids = imageIdsOf(lastAssistantTurn);

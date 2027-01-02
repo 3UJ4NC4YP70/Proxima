@@ -6,6 +6,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { StartChattingButton } from "./start-chatting-button";
+import { site } from "@/lib/site";
 import { WARP_SESSION_KEY } from "./warp-reveal";
 
 const pushMock = vi.hoisted(() => vi.fn());
@@ -33,5 +34,15 @@ describe("<StartChattingButton />", () => {
       timeout: 4000,
     });
     expect(window.sessionStorage.getItem(WARP_SESSION_KEY)).toBe("1");
+  });
+
+  it("shows the creator's Facebook and Instagram glass links under the CTA", () => {
+    render(<StartChattingButton />);
+    const facebook = screen.getByRole("link", { name: /facebook/i });
+    expect(facebook).toHaveAttribute("href", site.links.facebook);
+    expect(facebook).toHaveAttribute("target", "_blank");
+    const instagram = screen.getByRole("link", { name: /instagram/i });
+    expect(instagram).toHaveAttribute("href", site.links.instagram);
+    expect(instagram).toHaveAttribute("target", "_blank");
   });
 });

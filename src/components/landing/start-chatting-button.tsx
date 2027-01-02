@@ -4,7 +4,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { Planet } from "@phosphor-icons/react/ssr";
+import { FacebookLogo, InstagramLogo, Planet } from "@phosphor-icons/react/ssr";
 import { m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,6 +35,12 @@ import { WARP_SESSION_KEY, toRgbTriplet } from "./warp-reveal";
  */
 const TRAVEL_MS = 1000;
 const LOGIN_URL = "/login?callbackUrl=%2Fapp";
+
+/** The creator's own profiles — the premium pill pair under the CTA. */
+const CREATOR_LINKS = [
+  { label: "Facebook", href: site.links.facebook, Icon: FacebookLogo },
+  { label: "Instagram", href: site.links.instagram, Icon: InstagramLogo },
+] as const;
 
 const BUTTON_VARIANTS = {
   rest: { scale: 1, filter: "blur(0px)" },
@@ -189,9 +195,9 @@ export function StartChattingButton({ className }: { className?: string }) {
   };
 
   return (
-    <>
+    <span className="inline-flex w-[min(22rem,calc(100vw-2.5rem))] flex-col items-stretch">
       <m.span
-        className="inline-flex"
+        className="inline-flex w-full"
         variants={BUTTON_VARIANTS}
         initial="rest"
         animate={phase === "traveling" ? "travel" : "rest"}
@@ -207,7 +213,7 @@ export function StartChattingButton({ className }: { className?: string }) {
           ref={linkRef}
           href={LOGIN_URL}
           className={cn(
-            "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold tracking-[-0.01em] select-none",
+            "cta-primary tap inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-4 text-[15px] font-bold tracking-[-0.01em] select-none",
             className,
           )}
           onClick={(event) => {
@@ -240,7 +246,30 @@ export function StartChattingButton({ className }: { className?: string }) {
         </Link>
       </m.span>
 
+      <m.span className="mt-3 flex gap-2.5" animate={{ opacity: phase === "traveling" ? 0 : 1 }} transition={{ duration: 0.25 }}>
+        {CREATOR_LINKS.map(({ label, href, Icon }, index) => (
+          <m.a
+            key={label}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 + index * 0.1, duration: 0.45, ease: EASE }}
+            whileHover={{ scale: 1.04, transition: { duration: 0.2, delay: 0 } }}
+            whileTap={{ scale: 0.96, transition: { duration: 0.15, delay: 0 } }}
+            className="tap inline-flex flex-1 items-center justify-center gap-2.5 rounded-full border border-line bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] px-4 text-xs font-bold text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_12px_28px_-12px_rgb(0_0_0/0.3)] backdrop-blur-md transition-[border-color,box-shadow] duration-300 hover:border-line-strong"
+          >
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-fg text-bg">
+              <Icon weight="fill" className="size-3.5" />
+            </span>
+            {label}
+            <span className="sr-only">(opens in a new tab)</span>
+          </m.a>
+        ))}
+      </m.span>
+
       {mounted && phase === "traveling" && !reduced && createPortal(<WarpOverlay origin={origin} />, document.body)}
-    </>
+    </span>
   );
 }

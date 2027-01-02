@@ -26,6 +26,7 @@ export const site = {
   url: resolveSiteUrl(),
   links: {
     facebook: globalConfig.identity.links.facebook,
+    instagram: globalConfig.identity.links.instagram,
   },
 } as const;
 

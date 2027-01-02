@@ -5,7 +5,7 @@
 */
 import { AI_CODING_TIMEOUT_MS, AI_TIMEOUT_MS, AiProviderError, getAiProvider } from "@/lib/ai";
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
-import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
+import { assembleChatBase } from "@/lib/ai/prompt";
 import type { AiHistoryMessage } from "@/lib/ai/types";
 import { resolveGithubRepositorySelection } from "@/lib/connectors/github";
 import type { GithubRepository } from "@/lib/connectors/types";
@@ -20,16 +20,18 @@ import {
   selectContextImageIds,
   summarizeDroppedUserTurns,
 } from "@/lib/chat/runtime/context-builder";
+import { conversationImageContext, pickImageSource } from "@/lib/chat/runtime/image-context";
+import { detectImageIntent } from "@/lib/chat/runtime/image-intent";
+import type { ImageTurnTask } from "@/lib/chat/runtime/image-turn";
 import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
 import { persistUserMessage, resolveCheckpointRepository } from "@/lib/chat/runtime/persistence";
 import { runChatStream } from "@/lib/chat/runtime/stream-runner";
 import { logEvent } from "@/lib/observability/log";
-import { chatImageAttachment, loadChatImages } from "@/lib/image/store";
+import { chatImageAttachment, loadChatImages, type ChatImage } from "@/lib/image/store";
 import {
   parseSlashCommand,
 } from "@/lib/sandbox/chat-command-bridge";
-import { IMAGE_LIMITS } from "@/lib/image/limits";
-import { identitySystemSection } from "@/lib/identity";
+import { findImageSize, IMAGE_LIMITS } from "@/lib/image/limits";
 import { memoryEnabled, memoryPrompt, relevantMemories } from "@/lib/memory/store";
 import { enforceRateLimit, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { customSkillPromptSection, resolveSelectedSkills, skillPromptSection } from "@/lib/skills/runtime";
@@ -249,23 +251,90 @@ export const POST = withApi(async (request: Request) => {
       : "\n\n[Some or all pictures from the most recent earlier image-bearing message are no longer available. Do not guess details that require a missing image; ask for it again if needed.]"
     : "";
 
+  // ── Natural-language picture turns ──
+  // Clear create/edit requests route deterministically to the image engine
+  // instead of being talked about by the text model. Detection is
+  // conservative (coding, questions and descriptions fall through to the
+  // normal pipeline), and edits resolve their source picture from this
+  // conversation's own attachments — never invented.
+  const imgCtx = conversationImageContext(priorMessages);
+  const detectedImageIntent =
+    !explicitAgentIntent &&
+    !commandPromptIntent &&
+    answerMode !== "coding" &&
+    !resumedAssistant &&
+    !input.codingContinue &&
+    !input.agentContinue
+      ? detectImageIntent(input.message, imgCtx)
+      : null;
+  let imageTask: ImageTurnTask | null = null;
+  if (detectedImageIntent) {
+    if (!userId) {
+      imageTask = { kind: "sign-in-required" };
+    } else if (temporary) {
+      imageTask = { kind: "temporary-disabled" };
+    } else if (detectedImageIntent.kind === "generate") {
+      const size = findImageSize(detectedImageIntent.sizeId);
+      imageTask = {
+        kind: "generate",
+        subject: detectedImageIntent.subject,
+        styleId: detectedImageIntent.styleId,
+        width: size.width,
+        height: size.height,
+      };
+    } else {
+      const picked = pickImageSource(detectedImageIntent.reference, {
+        newPictures: pictures,
+        contextPictures,
+        priorMessages,
+      });
+      let source: ChatImage | undefined = picked?.loaded;
+      if (picked && !source) {
+        const loaded = await loadChatImages(userId, [picked.sourceId]);
+        source = loaded[0];
+      }
+      imageTask = source
+        ? {
+            kind: "edit",
+            instruction: detectedImageIntent.instruction,
+            styleId: detectedImageIntent.styleId,
+            strength: detectedImageIntent.strength,
+            source,
+          }
+        : { kind: "missing-source", instruction: detectedImageIntent.instruction };
+    }
+    if (imageTask.kind === "generate" || imageTask.kind === "edit") {
+      await enforceRateLimit(
+        `image:user:${userId}`,
+        RATE_LIMITS.image,
+        "You're creating pictures quickly — please wait a moment (limit: 6 per minute).",
+      );
+    }
+  }
+
   // ── Memory (Settings → Memory; off unless the person turned it on) ──
   // Reading is a single indexed query; learning is deterministic (no AI call),
   // so neither one can delay the first token of the reply.
   const useMemory = Boolean(userId) && !temporary && (await memoryEnabled(userId!));
   const memories = useMemory ? await relevantMemories(userId!, input.message) : [];
   const memorySection = memories.length ? memoryPrompt(memories) : "";
-  const identitySection = identitySystemSection();
   // The mode's rules are appended last, so they win over the general prompt.
   const skillSection = [skillPromptSection(skills), customSkillPromptSection(customSkills)]
     .filter(Boolean)
     .join("\n\n");
-  const system = modeSystemPrompt(
-    [SYSTEM_PROMPT, identitySection, droppedContextNote, memorySection, skillSection]
-      .filter(Boolean)
-      .join("\n\n"),
-    answerMode,
-  );
+  // Identity is scoped by context: conversational modes get Proxima's
+  // identity facts; coding-like contexts (coding mode, agent tasks,
+  // repository work, resumed checkpoints) get a neutral prelude plus the
+  // project-naming-isolation policy and NO identity facts.
+  const codingLike =
+    answerMode === "coding" ||
+    explicitAgentIntent ||
+    repositoryMode ||
+    Boolean(resumeAgentCheckpoint) ||
+    Boolean(resumeCodingProgress);
+  const assembled = assembleChatBase({ codingLike, droppedContextNote, memorySection, skillSection });
+  const identitySection = assembled.identitySection;
+  const system = modeSystemPrompt(assembled.base, answerMode);
 
   // ── Stream the reply ──
   const provider = getAiProvider(answerMode, { codeBuild: codeBuildIntent });
@@ -315,6 +384,10 @@ export const POST = withApi(async (request: Request) => {
           repositoryMode,
           selectedGithubRepository,
           providerPictures,
+          baseSystem: assembled.baseSystem,
+          capabilitySection: assembled.capabilitySection,
+          imageTask,
+          imageRecentTurns: imgCtx.recentTurns,
           memories,
           useMemory,
           request,

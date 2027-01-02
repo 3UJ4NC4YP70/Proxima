@@ -37,7 +37,12 @@ import {
 } from "@/lib/ai/coding-task";
 import { CODE_BUILD_MAX_TOKENS, resolveModeConfig, type ChatMode } from "@/lib/ai/modes";
 import { modeSystemPrompt } from "@/lib/ai/mode-prompts";
-import { SYSTEM_PROMPT } from "@/lib/ai/prompt";
+import type { AttachmentMeta } from "@/lib/chat/types";
+import { getImageProvider } from "@/lib/image";
+import { signedImageUrl } from "@/lib/image/public-url";
+import type { RecentChatMessage } from "@/lib/image/prompt-context";
+import { chatImageAttachment, saveImage } from "@/lib/image/store";
+import { runImageTurn, type ImageTurnTask } from "./image-turn";
 import { generateReply } from "@/lib/ai/reply";
 import {
   AiProviderError,
@@ -128,6 +133,10 @@ export type ChatStreamContext = {
   repositoryMode: boolean;
   selectedGithubRepository: GithubRepository | null;
   providerPictures: AiImage[];
+  baseSystem: string;
+  capabilitySection: string;
+  imageTask: ImageTurnTask | null;
+  imageRecentTurns: RecentChatMessage[];
   memories: MemoryRow[];
   useMemory: boolean;
   request: Request;
@@ -165,6 +174,10 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     repositoryMode,
     selectedGithubRepository,
     providerPictures,
+    baseSystem,
+    capabilitySection,
+    imageTask,
+    imageRecentTurns,
     memories,
     useMemory,
     request,
@@ -392,13 +405,19 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     content: string,
     latencyMs: number | null,
     generationProgress: Prisma.InputJsonValue | typeof Prisma.DbNull,
+    attachments?: AttachmentMeta[] | null,
   ) => {
     if (!conversationId || (!content && generationProgress === Prisma.DbNull)) return null;
     if (assistantMessageId) {
       await db.$transaction([
         db.message.update({
           where: { id: assistantMessageId },
-          data: { content, latencyMs, generationProgress },
+          data: {
+            content,
+            latencyMs,
+            generationProgress,
+            ...(attachments ? { attachments: attachments as Prisma.InputJsonValue } : {}),
+          },
         }),
         db.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
       ]);
@@ -406,7 +425,14 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     }
     const [saved] = await db.$transaction([
       db.message.create({
-        data: { conversationId, role: "assistant", content, latencyMs, generationProgress },
+        data: {
+          conversationId,
+          role: "assistant",
+          content,
+          latencyMs,
+          generationProgress,
+          ...(attachments ? { attachments: attachments as Prisma.InputJsonValue } : {}),
+        },
         select: { id: true },
       }),
       db.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
@@ -416,9 +442,13 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
   };
   const saveIncomplete = (content: string, progress: unknown) =>
     persistAssistant(content, null, progress as Prisma.InputJsonValue);
-  const saveComplete = (content: string, latencyMs: number | null) =>
-    persistAssistant(content, latencyMs, Prisma.DbNull);
+  const saveComplete = (
+    content: string,
+    latencyMs: number | null,
+    attachments?: AttachmentMeta[] | null,
+  ) => persistAssistant(content, latencyMs, Prisma.DbNull, attachments);
 
+  let assistantAttachments: AttachmentMeta[] | null = null;
   let codingProgress = resumeCodingProgress;
   let agentCheckpoint = resumeAgentCheckpoint;
   const directSlashCommand = !resumedAssistant ? parseSlashCommand(input.message) : null;
@@ -498,7 +528,28 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
       throw new AiProviderError(DURABLE_SHELL_NOT_CONFIGURED, "sandbox_not_configured");
     }
 
-    if (directSlashCommand) {
+    if (imageTask) {
+      // Deterministic picture turn: the image engine already ran (or is
+      // about to); caption + attachment flow into the shared finalize
+      // below so persistence, done and error handling stay identical.
+      receivedAny = true;
+      const outcome = await runImageTurn({
+        task: imageTask,
+        userId: userId ?? "",
+        conversationId,
+        send: (event, data) => sse.send(event, data),
+        provider: getImageProvider(),
+        saveImage,
+        attach: chatImageAttachment,
+        signal,
+        sourceUrl: imageTask.kind === "edit" ? signedImageUrl(imageTask.source.id, request) : undefined,
+        recent: imageRecentTurns,
+      });
+      if (outcome.errorSent) return;
+      raw = outcome.text;
+      sentText = outcome.text;
+      assistantAttachments = outcome.attachments;
+    } else if (directSlashCommand) {
       receivedAny = true;
       sse.send("status", {
         state: "thinking",
@@ -550,7 +601,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
         mode: "coding" as const,
         images: providerPictures,
         system: modeSystemPrompt(
-          [SYSTEM_PROMPT, identitySection, memorySection, skillSection].filter(Boolean).join("\n\n"),
+          [baseSystem, identitySection, capabilitySection, memorySection, skillSection]
+            .filter(Boolean)
+            .join("\n\n"),
           "coding",
         ),
       };
@@ -1095,7 +1148,7 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
     }
 
     const latencyMs = Date.now() - started;
-    const messageId = await saveComplete(text || sentText, latencyMs);
+    const messageId = await saveComplete(text || sentText, latencyMs, assistantAttachments);
     sse.send("done", {
       messageId,
       latencyMs,

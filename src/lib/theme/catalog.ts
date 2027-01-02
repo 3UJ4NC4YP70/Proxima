@@ -349,10 +349,12 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
     { scene: "nature", display: "site" },
   ),
   // ── Aesthetic Media Themes (Live video & photo backdrops) ───────────────
-  // Split cleanly by natural aspect ratio so every device gets perfectly
-  // framed artwork with zero awkward stretching or edge cropping:
+  // Most media themes are split by natural aspect ratio so every device gets
+  // perfectly framed artwork:
   //   • Portrait (height > width)  → device: "mobile"  (phones)
   //   • Landscape (width > height) → device: "desktop" (PC / desktop)
+  // Halo Sunbeam, Cloudfall, Ink Monarch, and Moon Window omit `device` and
+  // ship both a video and a phone WebP loop, so they appear on both.
   theme(
     "torn-veil",
     "Torn Veil",
@@ -494,7 +496,6 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
     {
       media: {
         kind: "video",
-        device: "mobile",
         src: "/media/themes/halo-sunbeam.mp4",
         mobileSrc: "/media/themes/halo-sunbeam-mobile.webp",
         audioSrc: "/media/themes/halo-sunbeam.m4a",
@@ -520,11 +521,11 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
     {
       media: {
         kind: "video",
-        device: "desktop",
         src: "/media/themes/cloudfall.mp4",
+        mobileSrc: "/media/themes/cloudfall-mobile.webp",
         audioSrc: "/media/themes/cloudfall.m4a",
         poster: "/media/themes/cloudfall.jpg",
-        position: "50% 45%",
+        position: "57% 45%",
         opacity: 0.34,
       },
       display: "rounded",
@@ -545,11 +546,11 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
     {
       media: {
         kind: "video",
-        device: "desktop",
         src: "/media/themes/ink-monarch.mp4",
+        mobileSrc: "/media/themes/ink-monarch-mobile.webp",
         audioSrc: "/media/themes/ink-monarch.m4a",
         poster: "/media/themes/ink-monarch.jpg",
-        position: "50% 50%",
+        position: "85% 50%",
         opacity: 0.46,
       },
       display: "geometric",
@@ -570,7 +571,6 @@ export const THEME_PALETTES: readonly ThemePalette[] = [
     {
       media: {
         kind: "video",
-        device: "mobile",
         src: "/media/themes/moon-window.mp4",
         mobileSrc: "/media/themes/moon-window-mobile.webp",
         audioSrc: "/media/themes/moon-window.m4a",

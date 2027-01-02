@@ -94,40 +94,49 @@ describe("built-in themes", () => {
       expect(theme.scene).toBe("media");
       expect(theme.media?.src).toMatch(/^\/media\/themes\//);
       expect(theme.media?.poster).toMatch(/^\/media\/themes\/.*\.jpg$/);
-      expect(["mobile", "desktop"]).toContain(theme.media?.device);
+      expect([undefined, "mobile", "desktop"]).toContain(theme.media?.device);
       if (theme.media?.kind === "video") {
         expect(theme.media.audioSrc).toMatch(/^\/media\/themes\/.*\.m4a$/);
-        if (theme.media.device === "mobile") {
+        if (!theme.media.device || theme.media.device === "mobile") {
           expect(theme.media.mobileSrc).toMatch(/^\/media\/themes\/.*-mobile\.webp$/);
         }
       }
     }
   });
 
-  it("splits landscape themes for PC/desktop and portrait themes for mobile", () => {
+  it("splits device-specific themes while showing dual-device themes everywhere", () => {
     expect(mediaThemesForDevice("desktop").map((t) => t.id)).toEqual([
       "crimson-velvet",
       "astral-eclipse",
       "emerald-mirage",
       "sapphire-stage",
+      "halo-sunbeam",
       "cloudfall",
       "ink-monarch",
+      "moon-window",
       "rose-gaze",
     ]);
     expect(mediaThemesForDevice("mobile").map((t) => t.id)).toEqual([
       "torn-veil",
       "halo-sunbeam",
+      "cloudfall",
+      "ink-monarch",
       "moon-window",
       "night-drive",
       "azure-daydream",
       "blossom-sunbeam",
     ]);
 
-    // Cross-device safety: a desktop-only theme falls back cleanly on mobile, and vice versa.
+    // Cross-device safety: device-specific themes fall back cleanly on the
+    // other form factor, while the four dual-device themes resolve on both.
     expect(resolveTheme("crimson-velvet", "dark", [], "desktop").id).toBe("crimson-velvet");
     expect(resolveTheme("crimson-velvet", "dark", [], "mobile").id).toBe(DEFAULT_THEME_FOR_MODE.dark);
     expect(resolveTheme("torn-veil", "dark", [], "mobile").id).toBe("torn-veil");
     expect(resolveTheme("torn-veil", "dark", [], "desktop").id).toBe(DEFAULT_THEME_FOR_MODE.dark);
+    expect(resolveTheme("halo-sunbeam", "dark", [], "desktop").id).toBe("halo-sunbeam");
+    expect(resolveTheme("moon-window", "dark", [], "desktop").id).toBe("moon-window");
+    expect(resolveTheme("cloudfall", "light", [], "mobile").id).toBe("cloudfall");
+    expect(resolveTheme("ink-monarch", "dark", [], "mobile").id).toBe("ink-monarch");
   });
 });
 

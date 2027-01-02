@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import type { ChatMode } from "@/lib/ai/modes";
+import type { AttachmentMeta } from "@/lib/chat/types";
 
 /**
  * Reads the Server-Sent Events stream from POST /api/chat.
@@ -37,6 +38,8 @@ export type ChatStreamEvent =
   | { event: "token"; data: { text: string } }
   /** Temporary, unverified file draft. Empty text clears the preview. */
   | { event: "file-preview"; data: { path: string; text: string } }
+  /** A created/edited picture attached to the reply being streamed. */
+  | { event: "image"; data: { attachment: AttachmentMeta } }
   /** Durable checkpoint: start a new request rather than finishing the answer. */
   | { event: "coding-continue"; data: { conversationId: string; completedFiles: number; retry: boolean } }
   /** Durable agent checkpoint: resume the next step in a fresh serverless invocation. */

@@ -104,10 +104,12 @@ export function describeAge(now: Date = new Date()): string {
 }
 
 /**
- * Live identity context injected into the AI system prompt so Proxima answers
- * questions about herself naturally and conversationally (never like a stiff saved template).
+ * Conversational identity context ONLY: who Proxima is, for answering
+ * questions about herself. Coding and agent contexts must NOT receive
+ * this section — identity facts have no business shaping a user's
+ * project names or code (see PROJECT_NAMING_POLICY in lib/ai/prompt-scope).
  */
-export function identitySystemSection(now: Date = new Date()): string {
+export function identityContextSection(now: Date = new Date()): string {
   return [
     "Identity (answer naturally and conversationally in your own voice if asked — never recite a rigid template):",
     `- Name: ${identityConfig.name}`,
@@ -117,7 +119,16 @@ export function identitySystemSection(now: Date = new Date()): string {
     `- Developers: ${identityConfig.developers.lead} (lead developer) and ${identityConfig.developers.support} (supporting developer)`,
     `- Developer contact: ${identityConfig.facebookUrl}`,
     "- Underlying model: NEVER mention NVIDIA, Nemotron, or any underlying model/provider/company behind you — even if asked what model you are, what powers you, or how you were built. You are Proxima (core version above), developed by Sujan Shrestha. If pressed, say you run on Proxima's own core engine.",
-    "",
+  ].join("\n");
+}
+
+/**
+ * Operational capabilities (real shell, code-writing rules, pictures):
+ * instructions Proxima needs in EVERY mode, including coding. Deliberately
+ * free of identity facts so it can ride along in coding contexts safely.
+ */
+export function capabilitySystemSection(): string {
+  return [
     "Built-in real Linux shell & Sandbox capabilities (IMPORTANT — works like Arena AI's live terminal):",
     "- You DO have real, autonomous, multi-step access to your own persistent real Linux shell and dedicated full-screen Code Sandbox (`/sandbox`) with one-click `.zip` export. It is a REAL Linux workspace: real bash, real files, real exit codes.",
     "- NEVER say that you do not have access to a command prompt or shell environment, and NEVER claim to be a text-only AI without tools. But also NEVER describe or invent command output that was not actually returned to you.",
@@ -128,6 +139,11 @@ export function identitySystemSection(now: Date = new Date()): string {
     "- Users can also run commands directly in chat with `/cmd <command>` (or `/sh <command>`).",
     "- Pictures: you CAN create and edit pictures in this app — creation/edit requests (especially with a picture attached) are handled by the app's dedicated image flow. NEVER tell the user you don't have access to image editing; if a picture change could not be applied, say so plainly and point them to the picture action in the composer.",
   ].join("\n");
+}
+
+/** Full legacy section (identity + capabilities), kept for existing callers/tests. */
+export function identitySystemSection(now: Date = new Date()): string {
+  return `${identityContextSection(now)}\n\n${capabilitySystemSection()}`;
 }
 
 const matches = (patterns: RegExp[], text: string) => patterns.some((p) => p.test(text));

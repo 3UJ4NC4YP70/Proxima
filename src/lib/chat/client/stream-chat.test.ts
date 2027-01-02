@@ -169,6 +169,41 @@ describe("streamChat", () => {
     expect(events).toEqual(["text:first", "preview:draft", "preview:", "text:second"]);
   });
 
+  it("delivers a generated picture as an image event before the caption", async () => {
+    const attachment = {
+      kind: "image",
+      name: "image-abc123.png",
+      size: 0,
+      language: "",
+      url: "/api/images/abc123",
+      imageId: "abc123",
+      width: 1024,
+      height: 1024,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sse(
+          ["status", { state: "thinking", message: "Creating your picture…" }],
+          ["image", { attachment }],
+          ["token", { text: "I created an image for you." }],
+          ["done", { messageId: "m1", latencyMs: 120, source: "mock" }],
+        ),
+      ),
+    );
+    const h = handlers();
+    const images: string[] = [];
+    const texts: string[] = [];
+    h.onText.mockImplementation((chunk) => texts.push(chunk));
+    await streamChat(
+      { message: "draw a lighthouse" },
+      { ...h, onImage: (data) => images.push(data.attachment.imageId ?? data.attachment.url ?? "") },
+    );
+    expect(images).toEqual(["abc123"]);
+    expect(texts.join("")).toBe("I created an image for you.");
+    expect(h.onDone).toHaveBeenCalledOnce();
+  });
+
   it("automatically continues checkpointed files in fresh requests without duplicating saved text", async () => {
     const responses = [
       sse(

@@ -275,6 +275,8 @@ export function useChat({
             },
             onFilePreview: (draft) =>
               dispatch({ type: "filePreview", key: currentKey, id: assistantId, ...draft }),
+            onImage: (data) =>
+              dispatch({ type: "image", key: currentKey, id: assistantId, attachment: data.attachment }),
             onAgentApproval: (approval) => {
               dispatch({
                 type: "approvalRequired",

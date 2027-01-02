@@ -7,10 +7,11 @@ import { ApiError } from "@/lib/api/http";
 import type { AttachmentMeta } from "@/lib/chat/types";
 import { imageApiError } from "@/lib/image/errors";
 import { buildImagePrompt } from "@/lib/image/limits";
-import { expandChatImagePrompt, type RecentChatMessage } from "@/lib/image/prompt-context";
+import { logEvent } from "@/lib/observability/log";
+import { cleanEditInstruction, expandChatImagePrompt, type RecentChatMessage } from "@/lib/image/prompt-context";
 import { imageTimeoutMs } from "@/lib/image/settings";
 import type { ChatImage } from "@/lib/image/store";
-import type { GeneratedImage, ImageProvider, ImageSource } from "@/lib/image/types";
+import { ImageProviderError, type GeneratedImage, type ImageProvider, type ImageSource } from "@/lib/image/types";
 
 /**
  * Executes one resolved picture turn inside the chat stream.
@@ -80,6 +81,22 @@ const TEMPORARY_TEXT =
   "Turn off Temporary chat to create or edit pictures, so the result is saved in your conversation.";
 const BUSY_TEXT = "I'm already creating a picture in this chat — please let it finish first.";
 
+/**
+ * One retry for transient engine failures (timeouts, HTTP 5xx). Deterministic
+ * rejections (400/401/404/429…) fail immediately with their specific message.
+ */
+async function withTransientRetry<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    const transient =
+      error instanceof ImageProviderError &&
+      (error.code === "timeout" || (error.code === "upstream" && (error.status ?? 0) >= 500));
+    if (!transient) throw error;
+    return call();
+  }
+}
+
 /** One picture job per chat at a time (keyed by user + conversation). */
 const inFlight = new Set<string>();
 
@@ -114,16 +131,15 @@ export async function runImageTurn(deps: ImageTurnDeps): Promise<ImageTurnOutcom
       state: "thinking",
       message: editTask ? "Editing your picture…" : "Creating your picture…",
     });
-    const signal = AbortSignal.any([
-      deps.signal,
-      AbortSignal.timeout(deps.timeoutMs ?? imageTimeoutMs()),
-    ]);
+    const engineSignal = () =>
+      AbortSignal.any([deps.signal, AbortSignal.timeout(deps.timeoutMs ?? imageTimeoutMs())]);
 
     let picture: GeneratedImage;
     let prompt: string;
     if (editTask) {
-      prompt = buildImagePrompt(editTask.instruction, editTask.styleId);
-      if (!deps.provider.edit) {
+      prompt = buildImagePrompt(cleanEditInstruction(editTask.instruction), editTask.styleId);
+      const editFn = deps.provider.edit;
+      if (!editFn) {
         send("error", {
           code: "image_unsupported",
           message: "This image engine can't edit pictures.",
@@ -132,30 +148,34 @@ export async function runImageTurn(deps: ImageTurnDeps): Promise<ImageTurnOutcom
         return { errorSent: true };
       }
       const source = editTask.source;
-      picture = await deps.provider.edit({
-        prompt,
-        width: source.width,
-        height: source.height,
-        image: {
-          bytes: new Uint8Array(source.bytes),
-          mime: source.mime,
-          dataUrl: source.dataUrl,
-        },
-        strength: editTask.strength,
-        sourceUrl: deps.sourceUrl,
-        signal,
-      });
+      picture = await withTransientRetry(() =>
+        editFn({
+          prompt,
+          width: source.width,
+          height: source.height,
+          image: {
+            bytes: new Uint8Array(source.bytes),
+            mime: source.mime,
+            dataUrl: source.dataUrl,
+          },
+          strength: editTask.strength,
+          sourceUrl: deps.sourceUrl,
+          signal: engineSignal(),
+        }),
+      );
     } else if (generateTask) {
       prompt = buildImagePrompt(
         expandChatImagePrompt(generateTask.subject, deps.recent ?? []),
         generateTask.styleId,
       );
-      picture = await deps.provider.generate({
-        prompt,
-        width: generateTask.width,
-        height: generateTask.height,
-        signal,
-      });
+      picture = await withTransientRetry(() =>
+        deps.provider.generate({
+          prompt,
+          width: generateTask.width,
+          height: generateTask.height,
+          signal: engineSignal(),
+        }),
+      );
     } else {
       // Unreachable: the text-only kinds returned above.
       return { errorSent: true };
@@ -180,6 +200,12 @@ export async function runImageTurn(deps: ImageTurnDeps): Promise<ImageTurnOutcom
   } catch (error) {
     // Client went away mid-generation: nothing to report to a closed stream.
     if (deps.signal.aborted) return { errorSent: true };
+    // Diagnosable without secrets: failure class + HTTP status only.
+    logEvent("warn", "image.provider_error", {
+      code: error instanceof ImageProviderError ? error.code : "unknown",
+      status: error instanceof ImageProviderError ? (error.status ?? "") : "",
+      provider: deps.provider.id,
+    });
     const mapped = imageApiError(error);
     if (mapped instanceof ApiError) {
       send("error", {

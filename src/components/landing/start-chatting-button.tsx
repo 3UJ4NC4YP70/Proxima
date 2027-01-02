@@ -36,7 +36,7 @@ import { WARP_SESSION_KEY, toRgbTriplet } from "./warp-reveal";
 const TRAVEL_MS = 1000;
 const LOGIN_URL = "/login?callbackUrl=%2Fapp";
 
-/** The creator's own profiles — the two halves merged under the CTA. */
+/** The creator's own profiles — the premium pill pair under the CTA. */
 const CREATOR_LINKS = [
   { label: "Facebook", href: site.links.facebook, Icon: FacebookLogo },
   { label: "Instagram", href: site.links.instagram, Icon: InstagramLogo },
@@ -54,11 +54,6 @@ const MARK_VARIANTS = {
   hover: { rotate: -18, scale: 1.12 },
   tap: { rotate: -18, scale: 0.95 },
   travel: { rotate: 360, scale: 1.3 },
-};
-
-const BLOCK_VARIANTS = {
-  rest: { scale: 1 },
-  travel: { scale: 1.04, filter: "blur(1.5px)" },
 };
 
 /**
@@ -200,15 +195,7 @@ export function StartChattingButton({ className }: { className?: string }) {
   };
 
   return (
-    <m.span
-      className="inline-flex w-[min(22rem,calc(100vw-2.5rem))] flex-col drop-shadow-[0_24px_50px_rgb(0_0_0/0.45)]"
-      variants={BLOCK_VARIANTS}
-      initial="rest"
-      animate={phase === "traveling" ? "travel" : "rest"}
-      transition={
-        phase === "traveling" ? { duration: TRAVEL_MS / 1000, ease: EASE } : SPRING.soft
-      }
-    >
+    <span className="inline-flex w-[min(22rem,calc(100vw-2.5rem))] flex-col items-stretch">
       <m.span
         className="inline-flex w-full"
         variants={BUTTON_VARIANTS}
@@ -226,7 +213,7 @@ export function StartChattingButton({ className }: { className?: string }) {
           ref={linkRef}
           href={LOGIN_URL}
           className={cn(
-            "galaxy-btn tap inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-t-[1.75rem] border-x border-t border-white/20 px-4 py-3.5 text-sm font-bold tracking-[-0.01em] text-white select-none",
+            "cta-primary tap inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-4 text-[15px] font-bold tracking-[-0.01em] select-none",
             className,
           )}
           onClick={(event) => {
@@ -259,7 +246,7 @@ export function StartChattingButton({ className }: { className?: string }) {
         </Link>
       </m.span>
 
-      <span className="-mt-px flex overflow-hidden rounded-b-[1.75rem] border border-white/20">
+      <m.span className="mt-3 flex gap-2.5" animate={{ opacity: phase === "traveling" ? 0 : 1 }} transition={{ duration: 0.25 }}>
         {CREATOR_LINKS.map(({ label, href, Icon }, index) => (
           <m.a
             key={label}
@@ -271,19 +258,18 @@ export function StartChattingButton({ className }: { className?: string }) {
             transition={{ delay: 0.3 + index * 0.1, duration: 0.45, ease: EASE }}
             whileHover={{ scale: 1.04, transition: { duration: 0.2, delay: 0 } }}
             whileTap={{ scale: 0.96, transition: { duration: 0.15, delay: 0 } }}
-            className={cn(
-              "galaxy-btn tap inline-flex flex-1 items-center justify-center gap-2 px-3 text-xs font-bold text-white",
-              index === 0 && "border-r border-white/10",
-            )}
+            className="tap inline-flex flex-1 items-center justify-center gap-2.5 rounded-full border border-line bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] px-4 text-xs font-bold text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_12px_28px_-12px_rgb(0_0_0/0.3)] backdrop-blur-md transition-[border-color,box-shadow] duration-300 hover:border-line-strong"
           >
-            <Icon weight="fill" className="size-[18px]" aria-hidden />
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-fg text-bg">
+              <Icon weight="fill" className="size-3.5" />
+            </span>
             {label}
             <span className="sr-only">(opens in a new tab)</span>
           </m.a>
         ))}
-      </span>
+      </m.span>
 
       {mounted && phase === "traveling" && !reduced && createPortal(<WarpOverlay origin={origin} />, document.body)}
-    </m.span>
+    </span>
   );
 }

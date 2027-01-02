@@ -58,7 +58,6 @@ export function MessageList({
   const { messages } = conversation;
   const scrollRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const scrollRafRef = useRef<number | null>(null);
   const scrollAnimRef = useRef<number | null>(null);
   const positionedRef = useRef(false);
   const [showJump, setShowJump] = useState(false);
@@ -119,30 +118,23 @@ export function MessageList({
         node.scrollTop = target;
         return;
       }
-      node.scrollTop += delta * 0.25;
+      node.scrollTop += delta * 0.45;
       scrollAnimRef.current = window.requestAnimationFrame(step);
     };
     scrollAnimRef.current = window.requestAnimationFrame(step);
   }, [snapToBottom]);
 
+  // Direct, no extra frame of lag: animateScrollToBottom de-dupes itself
+  // while a glide is already running.
   const scheduleScrollToBottom = useCallback(() => {
-    if (scrollRafRef.current !== null) return;
-    scrollRafRef.current = window.requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      if (!atBottom.current) return;
-      if (!positionedRef.current) snapToBottom();
-      else animateScrollToBottom();
-    });
+    if (!positionedRef.current) {
+      snapToBottom();
+      return;
+    }
+    if (atBottom.current) animateScrollToBottom();
   }, [animateScrollToBottom, snapToBottom]);
 
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) {
-        window.cancelAnimationFrame(scrollRafRef.current);
-      }
-      stopScrollAnim();
-    };
-  }, [stopScrollAnim]);
+  useEffect(() => stopScrollAnim, [stopScrollAnim]);
 
   // Any manual scroll gesture takes the wheel immediately: cancel the glide
   // (onScroll then flips atBottom if the reader actually left the bottom).

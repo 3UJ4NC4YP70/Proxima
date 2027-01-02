@@ -210,7 +210,7 @@ describe("<MessageList /> scroll anchoring", () => {
     expect(scroller.scrollTop).toBe(500); // not jumped yet
 
     // A few frames in, the glide is under way but has not teleported.
-    await new Promise((resolve) => setTimeout(resolve, 90));
+    await new Promise((resolve) => setTimeout(resolve, 70));
     expect(scroller.scrollTop).toBeGreaterThan(500);
     expect(scroller.scrollTop).toBeLessThan(height - 500);
 

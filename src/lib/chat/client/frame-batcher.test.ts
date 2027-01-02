@@ -19,22 +19,35 @@ function setup() {
 }
 
 describe("FrameBatcher", () => {
-  it("delivers many pieces as ONE update per tick, by complete lines", () => {
+  it("delivers many pieces as ONE update per tick, one complete line at a time", () => {
     const { batcher, flushed, frames, runFrame } = setup();
     for (const piece of ["Hel", "lo\n", "wor", "ld\n"]) batcher.push(piece);
     expect(frames).toHaveLength(1); // only one tick scheduled
     expect(flushed).toEqual([]);
     runFrame();
-    expect(flushed).toEqual(["Hello\nworld\n"]);
-    // A partial line is held back instead of dripping out word by word.
+    expect(flushed).toEqual(["Hello\n"]); // exactly one line, not both
+    runFrame();
+    expect(flushed).toEqual(["Hello\n", "world\n"]);
+    // A tiny partial drip is held briefly instead of committing per word.
     batcher.push("!");
     runFrame();
-    expect(flushed).toEqual(["Hello\nworld\n"]);
+    expect(flushed).toEqual(["Hello\n", "world\n"]);
     batcher.flush();
-    expect(flushed).toEqual(["Hello\nworld\n", "!"]);
+    expect(flushed).toEqual(["Hello\n", "world\n", "!"]);
   });
 
-  it("holds a partial line until it completes, then releases it whole", () => {
+  it("releases exactly one line per tick", () => {
+    const { batcher, flushed, runFrame } = setup();
+    batcher.push("One\nTwo\nThree\n");
+    runFrame();
+    expect(flushed).toEqual(["One\n"]);
+    runFrame();
+    expect(flushed).toEqual(["One\n", "Two\n"]);
+    runFrame();
+    expect(flushed).toEqual(["One\n", "Two\n", "Three\n"]);
+  });
+
+  it("holds a partial line only until a readable amount buffers, then flows", () => {
     const { batcher, flushed, runFrame } = setup();
     batcher.push("Hello wor");
     runFrame();
@@ -44,24 +57,25 @@ describe("FrameBatcher", () => {
     expect(flushed).toEqual(["Hello world, this line is done\n"]);
   });
 
-  it("reveals paragraph prose sentence by sentence", () => {
-    const { batcher, flushed, frames, runFrame } = setup();
+  it("flows a long paragraph promptly in small slices, not whole sentences", () => {
+    const { batcher, flushed, runFrame } = setup();
     const text =
-      "The first sentence lands here right now. The second sentence follows right behind it. The third one keeps going.";
+      "The first sentence lands here right now. The second sentence follows right behind it. The third one keeps going. A fourth sentence rounds the paragraph out.";
     batcher.push(text);
 
     runFrame();
-    expect(flushed).toEqual(["The first sentence lands here right now. "]);
+    // Appears on the first tick (no sentence-sized hold), as one small slice.
+    expect(flushed).toHaveLength(1);
+    expect(flushed[0].length).toBeLessThanOrEqual(120);
+    // Either the whole short paragraph fits one slice, or the slice snapped at a word boundary.
+    expect(flushed[0] === text || flushed[0].endsWith(" ")).toBe(true);
 
-    for (let i = 0; i < 40 && frames.length; i += 1) runFrame();
-    // The short final sentence is held until the stream ends, like production.
     batcher.flush();
     expect(flushed.join("")).toBe(text);
     expect(flushed.length).toBeGreaterThan(1);
-    expect(flushed[0].length).toBeLessThanOrEqual(120);
   });
 
-  it("keeps accumulating very short sentences instead of dripping fragments", () => {
+  it("holds only tiny drips briefly, then releases", () => {
     const { batcher, flushed, runFrame } = setup();
     batcher.push("Short. ");
     runFrame();
@@ -83,7 +97,7 @@ describe("FrameBatcher", () => {
   it("drains a terminal burst over multiple updates instead of jumping", async () => {
     const flushed: string[] = [];
     const batcher = new FrameBatcher((text) => flushed.push(text));
-    const text = "x".repeat(200);
+    const text = "x".repeat(600);
     batcher.push(text);
 
     await batcher.drain();

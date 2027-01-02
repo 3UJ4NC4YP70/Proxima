@@ -65,6 +65,9 @@ export type FileProblem = { name: string; reason: string };
 
 const formatKb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
+const formatLimit = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${bytes / (1024 * 1024)} MB` : formatKb(bytes);
+
 /** True if the text looks binary (images, PDFs, zips…). */
 export function looksBinary(text: string): boolean {
   if (text.includes("\u0000")) return true;
@@ -87,7 +90,7 @@ export async function readAttachments(
       continue;
     }
     if (file.size > LIMITS.attachmentBytesMax) {
-      problems.push({ name: file.name, reason: `is ${formatKb(file.size)} (max 100 KB)` });
+      problems.push({ name: file.name, reason: `is ${formatKb(file.size)} (max ${formatLimit(LIMITS.attachmentBytesMax)})` });
       continue;
     }
     if (file.size === 0) {

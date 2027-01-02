@@ -18,7 +18,7 @@ export const LIMITS = {
    */
   historyMessageMax: 6000,
   attachmentsMax: 3,
-  attachmentBytesMax: 100 * 1024, // 100 KB per file
+  attachmentBytesMax: 1024 * 1024, // 1 MB per file
   attachmentNameMax: 200,
   titleMax: 120,
   displayNameMax: 40,

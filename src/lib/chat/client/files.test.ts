@@ -15,10 +15,10 @@ describe("readAttachments", () => {
     expect(accepted[0]).toMatchObject({ name: "app.py", size: 11, content: "print('hi')" });
   });
 
-  it("rejects files over 100 KB, empty files and binary files with clear reasons", async () => {
+  it("rejects files over 1 MB, empty files and binary files with clear reasons", async () => {
     const { accepted, problems } = await readAttachments(
       [
-        file("big.txt", "a".repeat(100 * 1024 + 1)),
+        file("big.txt", "a".repeat(1024 * 1024 + 1)),
         file("empty.md", ""),
         file("photo.png", new Uint8Array([137, 80, 78, 71, 0, 0, 0, 13])),
       ],
@@ -26,7 +26,7 @@ describe("readAttachments", () => {
     );
     expect(accepted).toEqual([]);
     expect(problems.map((p) => p.name)).toEqual(["big.txt", "empty.md", "photo.png"]);
-    expect(problems[0].reason).toMatch(/max 100 KB/);
+    expect(problems[0].reason).toMatch(/max 1 MB/);
     expect(problems[2].reason).toMatch(/isn't a text file/);
   });
 

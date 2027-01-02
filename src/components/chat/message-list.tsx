@@ -22,10 +22,12 @@ const LOAD_OLDER_AT = 400; // px from the top that loads older messages
  * Virtualized: only messages on (or near) the screen are in the page, so a
  * chat with 2,000 messages scrolls as smoothly as one with 5.
  *
- * Auto-scroll: follows new text ONLY while you're at the bottom. Scroll up
- * to read and it stays put; a "Jump to latest" button appears. Scrolling is
- * instant and at most once per frame (the original started a smooth-scroll
- * animation for every streamed chunk, which stuttered).
+ * Auto-scroll: follows new text ONLY while you're at the bottom, with a
+ * continuous eased glide that re-reads the live bottom every frame, so
+ * paced streaming text glides instead of jumping. Scroll up to read and
+ * it stays put; a "Jump to latest" button appears. While the reply is
+ * still only thinking (no text yet), height wobbles from the status
+ * indicator don't move the viewport at all.
  */
 export function MessageList({
   conversation,
@@ -77,6 +79,11 @@ export function MessageList({
   const totalSize = virtualizer.getTotalSize();
   const last = messages.at(-1);
   const lastLength = last?.content.length ?? 0;
+  // Thinking phase: the assistant bubble exists but has no text yet. Its
+  // height corrections (virtualizer estimate→measure, status changes)
+  // would otherwise nudge the viewport while you wait; following resumes
+  // with the first streamed text.
+  const thinkingOnly = !!last && last.role === "assistant" && last.status === "streaming" && !last.content;
 
   const stopScrollAnim = useCallback(() => {
     if (scrollAnimRef.current !== null) {
@@ -118,7 +125,7 @@ export function MessageList({
         node.scrollTop = target;
         return;
       }
-      node.scrollTop += delta * 0.45;
+      node.scrollTop += delta * 0.35;
       scrollAnimRef.current = window.requestAnimationFrame(step);
     };
     scrollAnimRef.current = window.requestAnimationFrame(step);
@@ -153,8 +160,9 @@ export function MessageList({
   // Follow the conversation while pinned to the bottom (coalesced to one write
   // per animation frame so streaming over live video never thrashes layout).
   useEffect(() => {
+    if (thinkingOnly) return;
     if (atBottom.current) scheduleScrollToBottom();
-  }, [totalSize, lastLength, messages.length, scheduleScrollToBottom]);
+  }, [totalSize, lastLength, messages.length, thinkingOnly, scheduleScrollToBottom]);
 
   // A mobile keyboard shrinks the visual viewport without resizing the
   // layout, so no content change fires the follow effect above and the

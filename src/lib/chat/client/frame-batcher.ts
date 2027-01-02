@@ -4,61 +4,66 @@
   ||  Sujan Shrestha.         ||
 */
 /**
- * Collects streamed text and reveals it one line at a time, promptly.
+ * Collects streamed text and replays it at a slow, steady pace.
  *
- * The model can send dozens of pieces per second. Committing every
- * piece re-renders the list dozens of times a second (jank); holding
- * text back for whole sentences adds visible lag before anything
- * appears. So this queue releases at most one completed line per
- * tick (~33ms), and for partial lines it releases small
- * space-snapped slices as soon as a readable amount (28 chars) has
- * buffered — text starts flowing almost immediately, then advances
- * a steady line at a time, which the message list follows with a
- * tight glide. Overlong lines flow in ≤120-char slices; when the
- * model gets far ahead (or while draining at stream end), up to
- * three lines per tick keep the reveal from falling behind.
+ * Dumping whatever the model sent (or holding it back for whole
+ * sentences) both feel wrong: bursts land as jumps, held sentences
+ * arrive late. So this queue is a paced reader instead. It banks a
+ * small character budget every tick (~600 chars/sec) and spends it
+ * on whole lines first — a line lands intact once the budget covers
+ * it (a slight overshoot is allowed so typical lines keep a calm
+ * ~100ms cadence), while partial or overlong lines flow in small
+ * word-snapped slices. When the model gets far ahead the pace
+ * quickens; at stream end, drain() replays the remainder at that
+ * quicker pace instead of dumping it. One onFlush per tick means
+ * the list re-renders at most ~30 times a second, and the steady
+ * drip gives the scroll-follow something smooth to track.
  */
 const TICK_MS = 33;
-/** Release buffered partial text once this many characters are waiting. */
-const MIN_RELEASE = 28;
-/** A first line longer than this flows in slices instead of landing whole. */
-const LINE_MAX = 220;
-/** Character slice size for partial lines on the normal path. */
-const SLICE_MAX = 120;
-/** Past this much pending text, release up to three lines per tick. */
-const BEHIND_AT = 900;
+/** Characters of reveal budget banked per tick (≈600 chars/sec). */
+const RATE_TICK = 20;
+/** Maximum banked budget on the normal path (prevents idle bursts). */
+const RATE_CAP = 48;
+/** Past this much pending text the reader quickens to catch up. */
+const CATCHUP_AT = 1200;
+const CATCH_RATE = 56;
+const CATCH_CAP = 120;
+/** Drain pace at stream end: brisk, but still stepped, never dumped. */
+const DRAIN_RATE = 72;
+const DRAIN_CAP = 160;
+/** A line may overshoot the budget by this much and still land whole. */
+const LINE_SLACK = 24;
+/** Partial/overlong lines flow in slices no larger than this. */
+const SLICE_MAX = 72;
+/** …and never smaller than this, so text keeps visibly moving. */
+const MIN_SLICE = 14;
+
+type Piece = { chunk: string; partial: boolean };
 
 /**
- * The next piece to reveal: one complete line (up to `maxLines` when
- * behind/draining), else a small word-snapped slice of the partial
- * line — or "" while only a tiny drip (< MIN_RELEASE) is buffered.
+ * The next piece to reveal. A complete line that the budget (plus
+ * slack) covers lands whole; a complete line the budget will cover
+ * soon is held for its turn; anything else (partial line, or a line
+ * longer than this pace can ever bank) flows as a word-snapped slice.
  */
-function takeChunk(pending: string, maxLines: number, force = false): string {
-  // 1) Complete line(s).
-  let end = -1;
-  let lines = 0;
-  let from = 0;
-  while (lines < maxLines) {
-    const nl = pending.indexOf("\n", from);
-    if (nl === -1) break;
-    if (lines === 0 && nl + 1 > LINE_MAX) break; // overlong first line: slice below
-    end = nl + 1;
-    lines += 1;
-    from = end;
+function takePaced(pending: string, budget: number, cap: number): Piece | null {
+  const nl = pending.indexOf("\n");
+  if (nl !== -1) {
+    const lineLen = nl + 1;
+    if (lineLen <= budget + LINE_SLACK) return { chunk: pending.slice(0, lineLen), partial: false };
+    if (lineLen <= cap + LINE_SLACK) return null; // hold: its turn is coming
+    // Longer than this pace banks: fall through and slice it.
   }
-  if (end > 0) return pending.slice(0, end);
-
-  // 2) Partial line: flow promptly in small word-snapped slices.
-  if (!force && pending.length < MIN_RELEASE) return "";
-  const limit = Math.min(pending.length, force ? SLICE_MAX : maxLines > 1 ? LINE_MAX : SLICE_MAX);
-  if (pending.length <= limit) return pending; // fits: release whole, no snap needed
-  const space = pending.lastIndexOf(" ", limit - 1);
-  const snapped = space >= limit * 0.5 ? space + 1 : limit;
-  return pending.slice(0, snapped);
+  const target = Math.min(SLICE_MAX, Math.max(MIN_SLICE, budget));
+  if (pending.length <= target) return { chunk: pending, partial: true };
+  const space = pending.lastIndexOf(" ", target - 1);
+  const end = space >= target * 0.5 ? space + 1 : target;
+  return { chunk: pending.slice(0, end), partial: true };
 }
 
 export class FrameBatcher {
   private pending = "";
+  private budget = 0;
   private frame: number | null = null;
 
   constructor(
@@ -84,6 +89,7 @@ export class FrameBatcher {
       this.cancel(this.frame);
       this.frame = null;
     }
+    this.budget = 0;
     if (!this.pending) return;
     const text = this.pending;
     this.pending = "";
@@ -94,6 +100,7 @@ export class FrameBatcher {
     if (this.frame !== null) this.cancel(this.frame);
     this.frame = null;
     this.pending = "";
+    this.budget = 0;
   }
 
   private arm() {
@@ -103,24 +110,36 @@ export class FrameBatcher {
 
   private tick() {
     this.frame = null;
-    // A held tiny drip re-arms on the next push() instead of spinning.
-    if (this.emitNext()) this.arm();
+    this.step(false);
+    // Keep pacing while text remains — including ticks spent holding
+    // a line until the budget covers it.
+    if (this.pending) this.arm();
   }
 
-  private emitNext(draining = false): boolean {
-    if (!this.pending) return false;
-    const maxLines = draining || this.pending.length > BEHIND_AT ? 3 : 1;
-    const chunk = takeChunk(this.pending, maxLines, draining);
-    if (!chunk) return false;
-    this.pending = this.pending.slice(chunk.length);
-    this.onFlush(chunk);
+  /** Banks this tick's budget and spends it on the next piece(s). */
+  private step(draining: boolean): boolean {
+    const behind = this.pending.length > CATCHUP_AT;
+    const rate = draining ? DRAIN_RATE : behind ? CATCH_RATE : RATE_TICK;
+    const cap = draining ? DRAIN_CAP : behind ? CATCH_CAP : RATE_CAP;
+    this.budget = Math.min(this.budget + rate, cap);
+
+    let out = "";
+    while (this.pending.length > out.length) {
+      const piece = takePaced(this.pending.slice(out.length), this.budget, cap);
+      if (!piece) break;
+      out += piece.chunk;
+      this.budget -= piece.chunk.length;
+      if (piece.partial) break; // one slice per tick for flowing lines
+    }
+    if (!out) return false;
+    this.pending = this.pending.slice(out.length);
+    this.onFlush(out);
     return true;
   }
 
   /**
-   * Reveal pending text (a line at a time, accelerating for large
-   * bursts) before reporting completion, instead of dumping the
-   * final burst in one jump.
+   * Replay pending text at the quicker drain pace before reporting
+   * completion, instead of dumping the final burst in one jump.
    */
   async drain(): Promise<void> {
     if (this.frame !== null) {
@@ -131,7 +150,7 @@ export class FrameBatcher {
       await new Promise<void>((resolve) => {
         this.frame = this.schedule(() => {
           this.frame = null;
-          this.emitNext(true);
+          this.step(true);
           resolve();
         });
       });

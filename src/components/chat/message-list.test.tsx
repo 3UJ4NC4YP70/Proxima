@@ -217,4 +217,55 @@ describe("<MessageList /> scroll anchoring", () => {
     await vi.waitFor(() => expect(scroller.scrollTop).toBe(height - 500));
   });
 
+  it("keeps the viewport still during the thinking-only phase, then follows first text", async () => {
+    let height = 1000;
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => height,
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 500,
+    });
+    const thinking: UiMessage = { ...msg("m2", ""), status: "streaming", complete: false };
+    const { container, rerender } = render(
+      <MessageList
+        conversation={conv([msg("m1", "First")])}
+        onRetry={() => {}}
+        onLoadOlder={() => {}}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    const scroller = container.querySelector('[aria-label="Conversation"]') as HTMLElement;
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(height));
+
+    // The thinking bubble appears and the content grows — no follow yet.
+    height = 1200;
+    rerender(
+      <MessageList
+        conversation={conv([msg("m1", "First"), thinking])}
+        onRetry={() => {}}
+        onLoadOlder={() => {}}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(scroller.scrollTop).toBe(1000); // viewport did not chase the thinking bubble
+
+    // First streamed text lands: following resumes and glides to the bottom.
+    height = 1400;
+    rerender(
+      <MessageList
+        conversation={conv([msg("m1", "First"), { ...thinking, content: "Answering now" }])}
+        onRetry={() => {}}
+        onLoadOlder={() => {}}
+        canRetry
+        pinSignal={0}
+      />,
+    );
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(height - 500));
+  });
+
 });

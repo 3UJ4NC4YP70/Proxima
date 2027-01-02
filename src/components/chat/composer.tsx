@@ -10,6 +10,7 @@ import {
   EyeSlash,
   FileCode,
   FileText,
+  FileZip,
   ImageSquare,
   Microphone,
   Paperclip,
@@ -39,6 +40,12 @@ import {
 } from "@/lib/chat/client/composer-memes";
 import { useComposerVibes } from "@/lib/chat/client/use-composer-vibes";
 import { cn } from "@/lib/cn";
+import {
+  projectZipFileProblem,
+  uploadProjectZip,
+  type AgentProjectDraft,
+} from "@/lib/chat/client/project-zip";
+import { PROJECT_ZIP_LIMITS } from "@/lib/project-zip/limits";
 import { IMAGE_LIMITS } from "@/lib/image/limits";
 import { LIMITS } from "@/lib/limits";
 import { site } from "@/lib/site";
@@ -87,6 +94,7 @@ export const Composer = memo(function Composer({
     text: string,
     attachments: { name: string; content: string }[],
     images: SendableImage[],
+    projectZip?: { name: string; fileCount: number } | null,
   ) => Promise<boolean>;
   onStop: () => void;
   streaming: boolean;
@@ -129,6 +137,7 @@ export const Composer = memo(function Composer({
   const [temporary, setTemporary] = useTemporaryChat();
   const [vibes] = useComposerVibes();
   const [files, setFiles] = useState<ReadFile[]>([]);
+  const [projectZip, setProjectZip] = useState<AgentProjectDraft | null>(null);
   const [dragging, setDragging] = useState(false);
   const [focused, setFocused] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -137,6 +146,7 @@ export const Composer = memo(function Composer({
   const [pokeSignal, setPokeSignal] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const zipInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const memeTimerRef = useRef<number | null>(null);
   const memeIdRef = useRef(0);
@@ -223,7 +233,8 @@ export const Composer = memo(function Composer({
 
   const length = text.length;
   const tooLong = length > LIMITS.messageMax;
-  const uploading = images.some((image) => image.status === "uploading");
+  const uploading =
+    images.some((image) => image.status === "uploading") || projectZip?.status === "uploading";
   const readyImages = images.filter((image) => image.status === "ready" && image.imageId);
   // A picture on its own is a complete question ("what is this?").
   const canSend = !streaming && !uploading && (text.trim().length > 0 || readyImages.length > 0) && !tooLong;
@@ -231,18 +242,22 @@ export const Composer = memo(function Composer({
   const sendPayload = useCallback(
     async (message: string, attachments: { name: string; content: string }[], sendable: SendableImage[]) => {
       // Clear right away so it feels instant; restore if sending couldn't start.
+      const zipDraft =
+        projectZip?.status === "ready" ? { name: projectZip.name, fileCount: projectZip.fileCount } : null;
       setText("");
       setFiles([]);
       setImages([]);
-      const started = await onSend(message, attachments, sendable);
+      setProjectZip(null);
+      const started = await onSend(message, attachments, sendable, zipDraft);
       if (!started) {
         setText(message);
         setFiles(files);
         setImages(images);
+        setProjectZip(projectZip);
       }
       return started;
     },
-    [onSend, files, images, setImages],
+    [onSend, files, images, setImages, projectZip],
   );
 
   const sendSpoken = useCallback(
@@ -256,7 +271,7 @@ export const Composer = memo(function Composer({
       }
       if (uploading) {
         setText(clean);
-        notify("One moment — the picture is still uploading.", "info");
+        notify("One moment — an upload is still in progress.", "info");
         return;
       }
       const attachments = files.map(({ name, content }) => ({ name, content }));
@@ -439,6 +454,31 @@ export const Composer = memo(function Composer({
     [setImages],
   );
 
+  /** Agent mode: unzip a whole project into the agent workspace. */
+  const addProjectZip = useCallback(
+    async (file: File) => {
+      const problem = projectZipFileProblem(file);
+      if (problem) {
+        notify(`“${file.name}” ${problem}.`, "error");
+        return;
+      }
+      setProjectZip({ name: file.name, fileCount: 0, status: "uploading" });
+      try {
+        const uploaded = await uploadProjectZip(file);
+        setProjectZip({ name: uploaded.name, fileCount: uploaded.fileCount, status: "ready" });
+        notify(
+          `“${uploaded.name}” added — ${uploaded.fileCount} files ready for the agent.` +
+            (uploaded.skippedCount > 0 ? ` (${uploaded.skippedCount} skipped)` : ""),
+          "success",
+        );
+      } catch (error) {
+        setProjectZip(null);
+        notify((error as Error).message, "error");
+      }
+    },
+    [notify],
+  );
+
   return (
     <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
       {voice?.enabled && (
@@ -537,7 +577,7 @@ export const Composer = memo(function Composer({
           streaming={streaming}
           pokeSignal={pokeSignal}
         />
-        {(files.length > 0 || images.length > 0) && (
+        {(files.length > 0 || images.length > 0 || projectZip) && (
           <div className="flex flex-col gap-2 px-4 pt-3">
             {images.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Pictures to send">
@@ -573,6 +613,26 @@ export const Composer = memo(function Composer({
                     </button>
                   </li>
                 ))}
+              </ul>
+            )}
+
+            {projectZip && (
+              <ul className="flex flex-wrap gap-2" aria-label="Project to send">
+                <li className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-line bg-surface-hover pr-1 pl-3 text-xs font-semibold">
+                  <FileZip weight="bold" className="size-4 shrink-0 text-muted" aria-hidden />
+                  <span className="max-w-[12rem] truncate">{projectZip.name}</span>
+                  <span className="text-subtle">
+                    {projectZip.status === "uploading" ? "Adding…" : `${projectZip.fileCount} files`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProjectZip(null)}
+                    aria-label={`Remove ${projectZip.name}`}
+                    className="inline-flex size-7 items-center justify-center rounded-full text-subtle transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
+                  >
+                    <X weight="bold" className="size-3.5" aria-hidden />
+                  </button>
+                </li>
               </ul>
             )}
 
@@ -690,9 +750,23 @@ export const Composer = memo(function Composer({
                 e.target.value = "";
               }}
             />
+            <input
+              ref={zipInputRef}
+              type="file"
+              accept=".zip,application/zip"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={(e) => {
+                const picked = e.target.files?.[0];
+                if (picked) void addProjectZip(picked);
+                e.target.value = ""; // allow picking the same file again
+              }}
+            />
             <AttachMenu
               onPicture={() => imageInputRef.current?.click()}
               onFile={() => fileInputRef.current?.click()}
+              onProjectZip={agentMode ? () => zipInputRef.current?.click() : undefined}
               onCreateImage={onCreateImage ?? onOpenStudio}
               pictureDisabled={images.length >= IMAGE_LIMITS.perMessage}
               fileDisabled={files.length >= LIMITS.attachmentsMax}
@@ -862,6 +936,7 @@ function AttachMenu({
   onPicture,
   onFile,
   onCreateImage,
+  onProjectZip,
   pictureDisabled,
   fileDisabled,
   pictureLimit,
@@ -870,6 +945,8 @@ function AttachMenu({
   onPicture: () => void;
   onFile: () => void;
   onCreateImage: () => void;
+  /** Agent mode only: add a whole project .zip to the agent workspace. */
+  onProjectZip?: () => void;
   pictureDisabled: boolean;
   fileDisabled: boolean;
   pictureLimit: number;
@@ -918,6 +995,18 @@ function AttachMenu({
       run: onFile,
       disabled: fileDisabled,
     },
+    ...(onProjectZip
+      ? [
+          {
+            id: "project-zip",
+            label: "Project .zip",
+            ariaLabel: `Add a project zip for the agent (up to ${PROJECT_ZIP_LIMITS.maxZipBytes / (1024 * 1024)} MB; text files go to the agent workspace)`,
+            icon: <FileZip weight="bold" className="size-4.5" aria-hidden />,
+            run: onProjectZip,
+            disabled: false,
+          },
+        ]
+      : []),
     {
       id: "studio",
       label: "Create in chat",

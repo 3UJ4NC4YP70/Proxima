@@ -90,6 +90,7 @@ function baseCtx(overrides: Partial<ChatStreamContext> = {}): ChatStreamContext 
     imageTask: null,
     imageRecentTurns: [],
     webTask: null,
+    projectZip: null,
     memories: [],
     useMemory: false,
     request: new Request("http://localhost/api/chat", { method: "POST" }),

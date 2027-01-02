@@ -20,12 +20,14 @@ export type AttachmentMeta = {
   size: number;
   language: string;
   /** Omitted for older rows; treat as "file". */
-  kind?: "file" | "image";
+  kind?: "file" | "image" | "project-zip";
   /** /api/images/<id> — present for images. */
   url?: string;
   imageId?: string;
   width?: number;
   height?: number;
+  /** Text files synced from an uploaded project .zip (project-zip kind only). */
+  fileCount?: number;
   /** Generation/edit prompt when Proxima made this picture (history grounding). */
   prompt?: string;
 };

@@ -423,6 +423,12 @@ describe("<Composer />", () => {
     return { onSend, input: screen.getByLabelText("Message Proxima") as HTMLTextAreaElement };
   };
 
+  it("offers a project zip in the attach menu only in agent mode", async () => {
+    setup({ agentMode: true });
+    await userEvent.click(screen.getByRole("button", { name: "Add a picture or file" }));
+    expect(screen.getByText("Project .zip")).toBeInTheDocument();
+  });
+
   it("publishes speech controls for the header instead of rendering a mic in the composer", async () => {
     const onVoiceInputChange = vi.fn();
     setup({ onVoiceInputChange });
@@ -442,7 +448,7 @@ describe("<Composer />", () => {
     expect(onSend).not.toHaveBeenCalled();
     expect(input.value).toBe("Line one\nLine two");
     await userEvent.keyboard("{Enter}");
-    expect(onSend).toHaveBeenCalledWith("Line one\nLine two", [], []);
+    expect(onSend).toHaveBeenCalledWith("Line one\nLine two", [], [], null);
     expect(input.value).toBe("");
   });
 
@@ -505,7 +511,7 @@ describe("<Composer />", () => {
     await userEvent.upload(fileInput, new File(["print('hi')"], "app.py", { type: "text/x-python" }));
     expect(await screen.findByText("app.py")).toBeInTheDocument();
     await userEvent.type(input, "Review{Enter}");
-    expect(onSend).toHaveBeenCalledWith("Review", [{ name: "app.py", content: "print('hi')" }], []);
+    expect(onSend).toHaveBeenCalledWith("Review", [{ name: "app.py", content: "print('hi')" }], [], null);
   });
 
   it("uses short aesthetic attachment labels and starts chat image mode", async () => {
@@ -513,6 +519,7 @@ describe("<Composer />", () => {
     setup({ onCreateImage });
     await userEvent.click(screen.getByRole("button", { name: "Add a picture or file" }));
     expect(screen.getByText("Photo")).toBeInTheDocument();
+    expect(screen.queryByText("Project .zip")).not.toBeInTheDocument();
     expect(screen.getByText("Files")).toBeInTheDocument();
     expect(screen.getByText("Create in chat")).toBeInTheDocument();
     expect(screen.queryByText(/Attach a picture \(up to/)).not.toBeInTheDocument();

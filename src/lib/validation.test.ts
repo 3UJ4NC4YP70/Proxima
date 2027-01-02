@@ -5,8 +5,9 @@
 */
 import { describe, expect, it } from "vitest";
 import { chatImageRequestSchema } from "./validation";
+import { IMAGE_LIMITS } from "./image/limits";
 import { LIMITS } from "./limits";
-import { chatRequestSchema, historyMessageSchema } from "./validation";
+import { chatRequestSchema, historyMessageSchema, projectZipUploadSchema } from "./validation";
 
 describe("chat request validation", () => {
   it("trims long earlier replies instead of rejecting the whole message", () => {
@@ -61,7 +62,9 @@ describe("chat image request validation", () => {
     expect(chatImageRequestSchema.safeParse({ prompt: "make it snowy", mode: "edit" }).success).toBe(
       false,
     );
-    const ids = Array.from({ length: 5 }, (_, index) => `cm0000000000000000000000${index}`);
+    const ids = Array.from({ length: IMAGE_LIMITS.perMessage + 1 }, (_, index) =>
+      `cm000000000000000000000${String(index).padStart(2, "0")}`,
+    );
     expect(
       chatImageRequestSchema.safeParse({
         prompt: "make it snowy",
@@ -82,8 +85,10 @@ describe("chat image request validation", () => {
     if (parsed.success) expect(parsed.data.images).toHaveLength(4);
   });
 
-  it("rejects a fifth distinct picture", () => {
-    const ids = Array.from({ length: 5 }, (_, index) => `cm0000000000000000000000${index}`);
+  it("rejects more distinct pictures than the per-message limit", () => {
+    const ids = Array.from({ length: IMAGE_LIMITS.perMessage + 1 }, (_, index) =>
+      `cm000000000000000000000${String(index).padStart(2, "0")}`,
+    );
     const parsed = chatImageRequestSchema.safeParse({
       prompt: "make it snowy",
       sourceImageId: ids[0],
@@ -93,3 +98,24 @@ describe("chat image request validation", () => {
   });
 });
 
+
+describe("project zip validation", () => {
+  it("accepts a zip upload payload and the chat flag", () => {
+    expect(projectZipUploadSchema.safeParse({ name: "app.zip", dataBase64: "aGVsbG8td29ybGQtdGVzdA==" }).success).toBe(true);
+    const parsed = chatRequestSchema.safeParse({
+      message: "fix the bug",
+      agentMode: true,
+      projectZip: { name: "app.zip", fileCount: 12 },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.projectZip).toEqual({ name: "app.zip", fileCount: 12 });
+  });
+
+  it("rejects oversized uploads and malformed flags", () => {
+    expect(
+      projectZipUploadSchema.safeParse({ name: "app.zip", dataBase64: "a".repeat(8_100_001) }).success,
+    ).toBe(false);
+    expect(chatRequestSchema.safeParse({ message: "hi", projectZip: { name: "app.zip", fileCount: -1 } }).success).toBe(false);
+    expect(chatRequestSchema.safeParse({ message: "hi", projectZip: { name: "app.zip" } }).success).toBe(false);
+  });
+});

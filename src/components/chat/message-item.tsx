@@ -13,6 +13,7 @@ import {
   DownloadSimple,
   FileCode,
   FileText,
+  FileZip,
   ImageSquare,
   Lightbulb,
   ListChecks,
@@ -85,7 +86,24 @@ export const MessageItem = memo(function MessageItem({
 function UserMessage({ message }: { message: UiMessage }) {
   const attachments = message.attachments ?? [];
   const pictures = attachments.filter((file) => file.kind === "image" && file.url);
-  const files = attachments.filter((file) => file.kind !== "image");
+  const projectZips = attachments.filter((file) => file.kind === "project-zip");
+  const files = attachments.filter((file) => file.kind !== "image" && file.kind !== "project-zip");
+  const [downloadingZip, setDownloadingZip] = useState<string | null>(null);
+  const [zipError, setZipError] = useState<string | null>(null);
+
+  const downloadProject = async (name: string) => {
+    if (downloadingZip) return;
+    setDownloadingZip(name);
+    setZipError(null);
+    try {
+      const { downloadAgentProjectZip } = await import("@/lib/chat/client/project-zip");
+      await downloadAgentProjectZip(name);
+    } catch (error) {
+      setZipError((error as Error).message || "Couldn't download the project zip.");
+    } finally {
+      setDownloadingZip(null);
+    }
+  };
 
   return (
     <m.div
@@ -120,6 +138,36 @@ function UserMessage({ message }: { message: UiMessage }) {
               </li>
             ))}
           </ul>
+        )}
+        {projectZips.length > 0 && (
+          <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Project zip">
+            {projectZips.map((zip) => (
+              <li
+                key={zip.name}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-hover py-1 pr-1.5 pl-3 text-xs font-semibold text-muted"
+              >
+                <FileZip weight="bold" className="size-3.5" aria-hidden />
+                <span className="max-w-40 truncate">{zip.name}</span>
+                <span className="text-subtle">· {zip.fileCount ?? 0} files</span>
+                <button
+                  type="button"
+                  onClick={() => void downloadProject(zip.name)}
+                  disabled={downloadingZip === zip.name}
+                  aria-label={`Download updated ${zip.name}`}
+                  title="Download the project as it is now (with the agent's edits)"
+                  className="inline-flex items-center gap-1 rounded-full bg-inverse px-2 py-0.5 text-on-inverse transition-opacity hover:opacity-85 disabled:opacity-50"
+                >
+                  <DownloadSimple weight="bold" className="size-3.5" aria-hidden />
+                  {downloadingZip === zip.name ? "…" : "Get .zip"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {zipError && (
+          <p role="alert" className="text-xs font-semibold text-red-500">
+            {zipError}
+          </p>
         )}
         {files.length > 0 && (
           <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Attached files">

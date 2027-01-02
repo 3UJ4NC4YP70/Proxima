@@ -143,6 +143,20 @@ export const POST = withApi(async (request: Request) => {
   }
   const messageAttachments = [
     ...attachmentMeta(attachments),
+    // A project .zip already synced into the agent workspace (signed-in
+    // only — guests have no workspace). The chip stays on the message so
+    // the updated project can be downloaded after the agent edits it.
+    ...(userId && input.projectZip
+      ? [
+          {
+            kind: "project-zip" as const,
+            name: input.projectZip.name,
+            size: 0,
+            language: "",
+            fileCount: input.projectZip.fileCount,
+          },
+        ]
+      : []),
     ...pictures.map((picture) => chatImageAttachment(picture)),
   ];
 
@@ -419,6 +433,7 @@ export const POST = withApi(async (request: Request) => {
           imageTask,
           imageRecentTurns: imgCtx.recentTurns,
           webTask,
+          projectZip: userId && input.projectZip ? input.projectZip : null,
           memories,
           useMemory,
           request,

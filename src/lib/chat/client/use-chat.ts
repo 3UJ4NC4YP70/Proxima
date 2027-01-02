@@ -131,6 +131,7 @@ export function useChat({
       retryOf,
       skills,
       approvedStepId,
+      projectZip,
     }: {
       key: string;
       text: string;
@@ -139,6 +140,7 @@ export function useChat({
       retryOf?: string;
       skills?: string[];
       approvedStepId?: string;
+      projectZip?: { name: string; fileCount: number } | null;
     }) => {
       const now = new Date().toISOString();
       // Context for the AI: the most recent turns of this chat (max 20).
@@ -177,13 +179,24 @@ export function useChat({
             role: "user",
             content: text,
             attachments:
-              attachments.length || images.length
+              attachments.length || images.length || projectZip
                 ? [
                     ...attachments.map((a) => ({
                       name: a.name,
                       size: new TextEncoder().encode(a.content).length,
                       language: "",
                     })),
+                    ...(projectZip
+                      ? [
+                          {
+                            kind: "project-zip" as const,
+                            name: projectZip.name,
+                            size: 0,
+                            language: "",
+                            fileCount: projectZip.fileCount,
+                          },
+                        ]
+                      : []),
                     ...images.map((image) => ({
                       kind: "image" as const,
                       name: image.name,
@@ -228,6 +241,7 @@ export function useChat({
             images: images.length ? images.map((image) => ({ id: image.id })) : undefined,
             retry: retryOf ? true : undefined,
             agentMode: agentMode || undefined,
+            projectZip: agentMode && projectZip ? projectZip : undefined,
             agentContinue: approvedStepId ? true : undefined,
             githubRepository:
               agentMode && githubRepository ? { fullName: githubRepository.fullName } : undefined,
@@ -328,10 +342,11 @@ export function useChat({
       attachments: { name: string; content: string }[] = [],
       images: { id: string; url: string; width: number; height: number; name: string }[] = [],
       skills: string[] = selectedSkills,
+      projectZip?: { name: string; fileCount: number } | null,
     ) => {
       const trimmed = text.trim();
       if (!trimmed || stateRef.current.streamingKey || imagePendingRef.current) return false;
-      await run({ key: stateRef.current.activeKey, text: trimmed, attachments, images, skills });
+      await run({ key: stateRef.current.activeKey, text: trimmed, attachments, images, skills, projectZip });
       return true;
     },
     [run, selectedSkills],
@@ -486,6 +501,10 @@ export function useChat({
         key,
         text: userMessage.content,
         attachments: userMessage.outgoing ?? [],
+        projectZip: (() => {
+          const meta = (userMessage.attachments ?? []).find((a) => a.kind === "project-zip");
+          return meta ? { name: meta.name, fileCount: meta.fileCount ?? 0 } : null;
+        })(),
         // Picture details for the on-screen message: shape comes from the attachment itself.
         images: outgoingIds.map((image) => {
           const meta = (userMessage.attachments ?? []).find((a) => a.imageId === image.id);

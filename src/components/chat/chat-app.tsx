@@ -447,6 +447,7 @@ function ChatScreen({
       text: string,
       attachments: { name: string; content: string }[] = [],
       sendableImages: ChatImageReference[] = [],
+      projectZip?: { name: string; fileCount: number } | null,
     ): Promise<boolean> => {
       stopVoice();
       const intent = detectChatImageIntent(text, {
@@ -503,7 +504,7 @@ function ChatScreen({
 
       setPinSignal((n) => n + 1);
       setHasSent(true);
-      return sendMessage(text, attachments, sendableImages);
+      return sendMessage(text, attachments, sendableImages, undefined, projectZip);
     },
     [chatImageMode, chatImageSource, notify, sendChatImage, sendMessage, stopVoice],
   );

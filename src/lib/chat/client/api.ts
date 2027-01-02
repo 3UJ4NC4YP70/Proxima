@@ -187,6 +187,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(input),
     }),
+  /* ── Agent-mode project zip ── */
+  uploadProjectZip: (name: string, dataBase64: string) =>
+    request<{ name: string; fileCount: number; skippedCount: number; skipped?: { path: string; reason: string }[] }>(
+      "/api/agent/project-zip",
+      { method: "POST", body: JSON.stringify({ name, dataBase64 }) },
+    ),
+  downloadAgentProject: () =>
+    request<{ files: { path: string; content: string }[]; skippedCount: number }>("/api/agent/project-zip"),
+
   /** Create a saved image turn directly in the current chat. */
   chatImage: (input: ChatImageRequest, signal?: AbortSignal) =>
     request<ChatImageResult>("/api/chat/image", {

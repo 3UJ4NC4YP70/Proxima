@@ -67,6 +67,7 @@ function readCurrentMix(immediate = false): AudioMixState {
 export function ThemeBackdrop() {
   const { theme } = useTheme();
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [lowData, setLowData] = useState(false);
   const [viewportMode, setViewportMode] = useState<ViewportMode>("pending");
   const [readyVideoSrc, setReadyVideoSrc] = useState<string | null>(null);
   const [readyMobileSrc, setReadyMobileSrc] = useState<string | null>(null);
@@ -94,9 +95,27 @@ export function ThemeBackdrop() {
     };
   }, []);
 
+  // Data-saver / slow networks: never stream a theme video — the poster
+  // still (and the theme's colours) carries the look at a fraction of the data.
+  useEffect(() => {
+    const conn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string; addEventListener?: unknown; removeEventListener?: unknown };
+      }
+    ).connection;
+    if (!conn) return;
+    const syncData = () =>
+      setLowData(Boolean(conn.saveData || ["slow-2g", "2g", "3g"].includes(conn.effectiveType ?? "")));
+    syncData();
+    (conn.addEventListener as ((type: string, cb: () => void) => void) | undefined)?.("change", syncData);
+    return () => {
+      (conn.removeEventListener as ((type: string, cb: () => void) => void) | undefined)?.("change", syncData);
+    };
+  }, []);
+
   const media = theme.media;
   const scene = theme.scene;
-  const isMotionTheme = media?.kind === "video" && !reducedMotion;
+  const isMotionTheme = media?.kind === "video" && !reducedMotion && !lowData;
   // On mobile phones, serve the lightweight Animated WebP loop (modern GIF) instead of <video>.
   const mobileLoopSrc =
     isMotionTheme && viewportMode === "mobile" && media.mobileSrc ? media.mobileSrc : null;
@@ -197,9 +216,19 @@ export function ThemeBackdrop() {
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // Window blur (app switch, dialog shade, second screen) also pauses:
+    // the tab is still "visible" to the page but nobody is watching it.
+    const onBlur = () => video.pause();
+    const onFocus = () => {
+      if (!document.hidden) playVideo();
+    };
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
       video.pause();
     };
   }, [videoSrc]);
@@ -489,7 +518,7 @@ export function ThemeBackdrop() {
           loop
           muted
           playsInline
-          preload={videoSrc ? "auto" : "none"}
+          preload={videoSrc ? "metadata" : "none"}
           disablePictureInPicture
           disableRemotePlayback
           onLoadedData={(e) => {

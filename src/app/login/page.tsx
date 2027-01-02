@@ -7,10 +7,11 @@ import { WarningCircle } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { HeroAmbient } from "@/components/landing/hero-ambient";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { safeCallbackUrl } from "@/lib/auth/redirect";
 import { site } from "@/lib/site";
-import { FacebookLink, GithubSignIn, GoogleSignIn } from "./login-buttons";
+import { GithubSignIn, GoogleSignIn } from "./login-buttons";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -38,10 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const errorMessage = errorCode ? (ERROR_MESSAGES[errorCode] ?? DEFAULT_ERROR) : undefined;
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden pt-safe pr-safe pb-safe pl-safe">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[70vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--glow)_0%,transparent_65%)]"
-      />
+      <HeroAmbient />
 
       <header className="relative z-10 flex items-center justify-between px-5 py-4 sm:px-8">
         <Logo />
@@ -82,14 +80,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
           <div className="mt-7 flex flex-col gap-3">
             <GoogleSignIn callbackUrl={callbackUrl} />
-            <div className="flex gap-3">
-              <div className="min-w-0 flex-1">
-                <GithubSignIn callbackUrl={callbackUrl} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <FacebookLink href={site.links.facebook} />
-              </div>
-            </div>
+            <GithubSignIn callbackUrl={callbackUrl} />
           </div>
 
           <p className="mt-7 text-xs leading-relaxed text-subtle">

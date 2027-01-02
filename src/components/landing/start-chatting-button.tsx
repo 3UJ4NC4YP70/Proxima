@@ -4,7 +4,7 @@
             BY
   ||  Sujan Shrestha.         ||
 */
-import { Planet } from "@phosphor-icons/react/ssr";
+import { FacebookLogo, InstagramLogo, Planet } from "@phosphor-icons/react/ssr";
 import { m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,6 +35,12 @@ import { WARP_SESSION_KEY, toRgbTriplet } from "./warp-reveal";
  */
 const TRAVEL_MS = 1000;
 const LOGIN_URL = "/login?callbackUrl=%2Fapp";
+
+/** The creator's own profiles — glassy black-and-white pills under the CTA. */
+const CREATOR_LINKS = [
+  { label: "Facebook", href: site.links.facebook, Icon: FacebookLogo },
+  { label: "Instagram", href: site.links.instagram, Icon: InstagramLogo },
+] as const;
 
 const BUTTON_VARIANTS = {
   rest: { scale: 1, filter: "blur(0px)" },
@@ -189,7 +195,7 @@ export function StartChattingButton({ className }: { className?: string }) {
   };
 
   return (
-    <>
+    <span className="inline-flex flex-col items-center">
       <m.span
         className="inline-flex"
         variants={BUTTON_VARIANTS}
@@ -240,7 +246,23 @@ export function StartChattingButton({ className }: { className?: string }) {
         </Link>
       </m.span>
 
+      <span className="mt-3.5 flex items-center justify-center gap-2.5">
+        {CREATOR_LINKS.map(({ label, href, Icon }) => (
+          <a
+            key={label}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tap inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-4 text-xs font-bold text-white shadow-[0_10px_28px_rgb(0_0_0/0.28)] backdrop-blur-md transition-[background-color,transform] duration-200 hover:bg-black/60 active:scale-95"
+          >
+            <Icon weight="fill" className="size-[18px]" aria-hidden />
+            {label}
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        ))}
+      </span>
+
       {mounted && phase === "traveling" && !reduced && createPortal(<WarpOverlay origin={origin} />, document.body)}
-    </>
+    </span>
   );
 }

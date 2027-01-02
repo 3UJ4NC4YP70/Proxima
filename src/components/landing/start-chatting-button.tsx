@@ -36,7 +36,7 @@ import { WARP_SESSION_KEY, toRgbTriplet } from "./warp-reveal";
 const TRAVEL_MS = 1000;
 const LOGIN_URL = "/login?callbackUrl=%2Fapp";
 
-/** The creator's own profiles — glassy black-and-white pills under the CTA. */
+/** The creator's own profiles — the two halves of the glass block under the CTA. */
 const CREATOR_LINKS = [
   { label: "Facebook", href: site.links.facebook, Icon: FacebookLogo },
   { label: "Instagram", href: site.links.instagram, Icon: InstagramLogo },
@@ -54,6 +54,11 @@ const MARK_VARIANTS = {
   hover: { rotate: -18, scale: 1.12 },
   tap: { rotate: -18, scale: 0.95 },
   travel: { rotate: 360, scale: 1.3 },
+};
+
+const BLOCK_VARIANTS = {
+  rest: { scale: 1, filter: "blur(0px)" },
+  travel: { scale: 1.04, filter: "blur(1.5px)" },
 };
 
 /**
@@ -195,9 +200,17 @@ export function StartChattingButton({ className }: { className?: string }) {
   };
 
   return (
-    <span className="inline-flex flex-col items-center">
+    <m.span
+      className="inline-flex w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-[1.75rem] border border-white/15 bg-black/30 p-2 shadow-[0_24px_60px_rgb(0_0_0/0.35)] backdrop-blur-xl transition-[border-color] duration-300 hover:border-white/25"
+      variants={BLOCK_VARIANTS}
+      initial="rest"
+      animate={phase === "traveling" ? "travel" : "rest"}
+      transition={
+        phase === "traveling" ? { duration: TRAVEL_MS / 1000, ease: EASE } : SPRING.soft
+      }
+    >
       <m.span
-        className="inline-flex"
+        className="inline-flex w-full"
         variants={BUTTON_VARIANTS}
         initial="rest"
         animate={phase === "traveling" ? "travel" : "rest"}
@@ -213,7 +226,7 @@ export function StartChattingButton({ className }: { className?: string }) {
           ref={linkRef}
           href={LOGIN_URL}
           className={cn(
-            "cta-primary tap inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold tracking-[-0.01em] select-none",
+            "cta-primary tap inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold tracking-[-0.01em] select-none",
             className,
           )}
           onClick={(event) => {
@@ -246,23 +259,31 @@ export function StartChattingButton({ className }: { className?: string }) {
         </Link>
       </m.span>
 
-      <span className="mt-3.5 flex items-center justify-center gap-2.5">
-        {CREATOR_LINKS.map(({ label, href, Icon }) => (
-          <a
+      <span className="mt-2 flex overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05]">
+        {CREATOR_LINKS.map(({ label, href, Icon }, index) => (
+          <m.a
             key={label}
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="tap inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-4 text-xs font-bold text-white shadow-[0_10px_28px_rgb(0_0_0/0.28)] backdrop-blur-md transition-[background-color,transform] duration-200 hover:bg-black/60 active:scale-95"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 + index * 0.1, duration: 0.45, ease: EASE }}
+            whileHover={{ scale: 1.04, transition: { duration: 0.2, delay: 0 } }}
+            whileTap={{ scale: 0.96, transition: { duration: 0.15, delay: 0 } }}
+            className={cn(
+              "tap inline-flex flex-1 items-center justify-center gap-2 px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-white/10",
+              index === 0 && "border-r border-white/10",
+            )}
           >
             <Icon weight="fill" className="size-[18px]" aria-hidden />
             {label}
             <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          </m.a>
         ))}
       </span>
 
       {mounted && phase === "traveling" && !reduced && createPortal(<WarpOverlay origin={origin} />, document.body)}
-    </span>
+    </m.span>
   );
 }

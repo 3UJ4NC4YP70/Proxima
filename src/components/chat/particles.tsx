@@ -10,8 +10,8 @@ import { useEffect, useRef } from "react";
 /**
  * Gentle floating dots behind the chat (like the original), made cheap:
  *  - 42 dots on desktop, 22 on phones, painted at 30fps.
- *  - Sharp on retina screens, but resolution capped at 2× (3× phones would
- *    draw 2.25× more pixels for no visible gain).
+ *  - Resolution capped at 1.5×: past that the extra pixels only cost
+ *    frame time during streaming.
  *  - Pauses when the tab is hidden or the canvas is off-screen.
  *  - Reduced motion: drawn once, no movement.
  *  - Turning particles off in Settings unmounts this; turning them on again
@@ -41,11 +41,11 @@ export default function Particles({
     let color = "255,255,255";
 
     const readColor = () => {
-      color = document.documentElement.classList.contains("dark") ? "255,255,255" : "15,23,42";
+      color = document.documentElement.classList.contains("dark") ? "243,237,224" : "33,27,18";
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = Math.round(width * dpr);

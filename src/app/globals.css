@@ -124,6 +124,7 @@ html.dark {
   --color-accent: var(--accent);
 
   --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -662,16 +663,9 @@ html.dark .proxima-logo-glow {
 /* While a reply streams, its growing edge fades in instead of snapping in.
    Phones skip the mask: masking a growing element re-composites it on every
    streamed frame, which is exactly when scrolling feels worst. */
-.markdown.is-streaming {
-  mask-image: linear-gradient(to bottom, black calc(100% - 1.4em), rgb(0 0 0 / 0.7));
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.4em), rgb(0 0 0 / 0.7));
-}
-@media (max-width: 767px) {
-  .markdown.is-streaming {
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-}
+/* The streaming fade mask was removed: repainting a mask over growing
+   text every frame was a visible source of scroll/stream lag on desktop.
+   The block fade-in below carries the same "arriving" feel for free. */
 
 /* Each new paragraph/list/code block fades in once, while the block is still
    growing. Keyed by position, not by token, so it never restarts per frame. */
@@ -783,7 +777,7 @@ html.dark .proxima-logo-glow {
 .message-text,
 .chat-composer-input {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 .chat-composer-input::placeholder {
@@ -794,8 +788,8 @@ html.dark .proxima-logo-glow {
 
 .markdown {
   font-family: var(--font-montserrat), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 14.5px;
-  font-weight: 900;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.68;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -1989,10 +1983,7 @@ html[data-scene="media"] .spotlight::before {
   display: none;
 }
 
-html[data-scene="media"] .markdown.is-streaming {
-  mask-image: none;
-  -webkit-mask-image: none;
-}
+
 
 /* ---------- Chat typing box memes & peeking companion ---------- */
 .meme-skull-pulse {

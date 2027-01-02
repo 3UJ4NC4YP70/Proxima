@@ -20,6 +20,18 @@ export const montserrat = localFont({
   fallback: ["ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Arial", "sans-serif"],
 });
 
+export const fraunces = localFont({
+  src: [
+    { path: "./fonts/Fraunces-Variable.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/Fraunces-Variable-Italic.woff2", weight: "100 900", style: "italic" },
+  ],
+  variable: "--font-fraunces",
+  display: "swap",
+  // Display serif for the big headings — above the fold on the landing page.
+  preload: true,
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
+
 export const jetbrainsMono = localFont({
   src: "./fonts/JetBrainsMono-Variable.woff2",
   variable: "--font-jetbrains",

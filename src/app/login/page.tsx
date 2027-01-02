@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { safeCallbackUrl } from "@/lib/auth/redirect";
 import { site } from "@/lib/site";
-import { GithubSignIn, GoogleSignIn } from "./login-buttons";
+import { FacebookLink, GithubSignIn, GoogleSignIn } from "./login-buttons";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -82,7 +82,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
           <div className="mt-7 flex flex-col gap-3">
             <GoogleSignIn callbackUrl={callbackUrl} />
-            <GithubSignIn callbackUrl={callbackUrl} />
+            <div className="flex gap-3">
+              <div className="min-w-0 flex-1">
+                <GithubSignIn callbackUrl={callbackUrl} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <FacebookLink href={site.links.facebook} />
+              </div>
+            </div>
           </div>
 
           <p className="mt-7 text-xs leading-relaxed text-subtle">

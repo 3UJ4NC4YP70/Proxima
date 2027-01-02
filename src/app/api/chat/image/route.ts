@@ -14,6 +14,7 @@ import { getImageProvider, imageEngineInfo, imageTimeoutMs } from "@/lib/image";
 import { imageApiError } from "@/lib/image/errors";
 import { encodeBase64, toImageDataUrl } from "@/lib/image/data-url";
 import { buildImagePrompt, IMAGE_LIMITS } from "@/lib/image/limits";
+import { expandChatImagePrompt } from "@/lib/image/prompt-context";
 import { signedImageUrl } from "@/lib/image/public-url";
 import { chatImageAttachment, loadChatImages, saveImage } from "@/lib/image/store";
 import type { GeneratedImage } from "@/lib/image/types";
@@ -95,8 +96,23 @@ export const POST = withApi(async (request: Request) => {
     : null;
   if (input.conversationId && !existing) throw apiErrors.notFound("Conversation");
 
+  // A follow-up like "make example picture" carries no subject of its own:
+  // ground it in the last few turns so the engine draws the thing the
+  // conversation is about, not something unrelated. Edits keep the raw
+  // instruction (they describe a change to an existing picture).
+  const recent = !edit && existing
+    ? (
+        await db.message.findMany({
+          where: { conversationId: existing.id },
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          select: { role: true, content: true },
+        })
+      ).reverse()
+    : [];
+
   const startedAt = Date.now();
-  const prompt = buildImagePrompt(input.prompt, input.style);
+  const prompt = buildImagePrompt(expandChatImagePrompt(input.prompt, recent), input.style);
   let picture: GeneratedImage;
   let offline = false;
 

@@ -15,7 +15,7 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden border-t border-line px-5 pt-20 pb-safe sm:px-8">
       {/* Final call to action */}
       <div data-reveal className="mx-auto max-w-3xl text-center">
-        <h2 className="text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.95] font-black tracking-tighter text-balance">
+        <h2 className="font-display text-[clamp(2.4rem,9vw,5.5rem)] leading-[0.98] font-black tracking-[-0.02em] text-balance">
           Ask your first question.
         </h2>
         <p className="mx-auto mt-5 max-w-md text-base text-muted sm:text-lg">

@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { CHAT_MODES, THINKING_EFFORTS } from "./ai/modes";
 import { IMAGE_LIMITS, IMAGE_STYLES } from "./image/limits";
+import { PROJECT_ZIP_LIMITS } from "./project-zip/limits";
 import { LIMITS } from "./limits";
 import { ONBOARDING, TERMS_VERSION, composeDisplayName } from "./onboarding";
 import { CUSTOM_THEME_LIMIT, ThemeError, buildCustomTheme, type ThemeMode } from "./theme/palettes";
@@ -85,6 +86,14 @@ export const chatRequestSchema = z.object({
   agentMode: z.boolean().optional(),
   /** Internal continuation for a persisted AgentCheckpoint across serverless requests. */
   agentContinue: z.boolean().optional(),
+  /** A project .zip already synced into this person's agent workspace. */
+  projectZip: z
+    .object({
+      name: z.string().trim().min(1).max(LIMITS.attachmentNameMax),
+      fileCount: z.number().int().min(0).max(PROJECT_ZIP_LIMITS.maxFiles),
+    })
+    .strict()
+    .optional(),
   /** Browser-safe selection; the server resolves it against the user's granted repositories. */
   githubRepository: z
     .object({
@@ -276,6 +285,18 @@ export const profileUpdateSchema = z
   });
 
 /* ── Images ───────────────────────────────────────────────────────── */
+
+/** Uploading a project .zip for Agent mode (base64; the server unzips it). */
+export const projectZipUploadSchema = z.object({
+  name: z
+    .string()
+    .transform(stripControl)
+    .pipe(z.string().trim().min(1, "Name the zip file.").max(LIMITS.attachmentNameMax)),
+  dataBase64: z
+    .string()
+    .min(16, "No zip was sent.")
+    .max(PROJECT_ZIP_LIMITS.dataBase64Max, `That zip is too big (max ${PROJECT_ZIP_LIMITS.maxZipBytes / (1024 * 1024)} MB).`),
+});
 
 /** Uploading a picture the browser already shrank (data URL). */
 export const imageUploadSchema = z.object({

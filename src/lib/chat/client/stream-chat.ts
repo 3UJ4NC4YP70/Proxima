@@ -29,6 +29,8 @@ export type ChatRequestBody = {
   agentMode?: boolean;
   /** Internal protocol: resume a persisted AgentCheckpoint in a fresh invocation. */
   agentContinue?: boolean;
+  /** Project .zip already synced into the agent workspace (name + file count). */
+  projectZip?: { name: string; fileCount: number };
   /** Repository selection is resolved and ownership-checked by the server. */
   githubRepository?: { fullName: string };
   /** Explicit user approval for a paused destructive agent step. */

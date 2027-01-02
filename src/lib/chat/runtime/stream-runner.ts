@@ -140,6 +140,8 @@ export type ChatStreamContext = {
   imageTask: ImageTurnTask | null;
   imageRecentTurns: RecentChatMessage[];
   webTask: WebIntent | null;
+  /** Project .zip already synced into the agent workspace (Agent mode). */
+  projectZip: { name: string; fileCount: number } | null;
   memories: MemoryRow[];
   useMemory: boolean;
   request: Request;
@@ -182,6 +184,7 @@ export async function runChatStream(ctx: ChatStreamContext, sse: SseWriter): Pro
     imageTask,
     imageRecentTurns,
     webTask,
+    projectZip,
     memories,
     useMemory,
     request,
@@ -751,7 +754,9 @@ const FRIENDLY_ERRORS: Record<AiErrorCode, string> = {
           : createDefaultToolRegistry();
       const agentSystem = selectedGithubRepository
         ? `${system}\n\nYou are working in the isolated persistent workspace for ${selectedGithubRepository.fullName}. Use repository_status, repository_read, repository_write, repository_command, and repository_delete for real files. Do not use the virtual run_command for this repository. Never ask for or reveal GitHub credentials. For inspection requests, call repository_status or repository_read before describing contents. Commits, pushes, merges, resets, deletes, and other destructive operations pause for explicit user approval; file edits alone do not commit or push.`
-        : system;
+        : projectZip
+          ? `${system}\n\nPROJECT ZIP: The user uploaded "${projectZip.name}" (${projectZip.fileCount} text files) and it has been synced into your persistent workspace at /workspace, the uploaded files are at the workspace root. Explore it yourself with list_directory, search_files and read_file before answering or editing — work out which files the task actually requires, read those, and change only what is needed with write_file or apply_patch. Verify with shell_exec (tests/builds) when that helps. In your final answer, name the files you changed; the user downloads the updated project from the zip chip on their message. Never claim you read or edited a file without a tool observation proving it.`
+          : system;
       const agentRequest: AiRequest = {
         message: prompt,
         sessionId,

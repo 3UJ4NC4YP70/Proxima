@@ -116,6 +116,17 @@ event: error      data: {"code":"timeout","message":"The engine took too long to
   your same question, the server reuses it instead of saving it twice (`meta.userMessageId` is the old
   message). If the text is different, it's saved as a normal new message.
 
+## Agent-mode project zip
+
+Signed-in, Agent mode only. Upload a whole project and the agent works on the real files in its workspace:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/agent/project-zip` `{ name, dataBase64 }` | Unzips the archive (≤6 MB) and syncs readable text files into `/workspace` (≤300 files, ≤1 MB each, ≤10 MB total). Binaries, `node_modules`, `.git`, symlinks and unsafe paths are skipped with reasons. Returns `{ name, fileCount, skippedCount, skipped }`. |
+| `GET /api/agent/project-zip` | Returns the workspace's current text files (`{ files, skippedCount }`) so the browser can download them back as an updated `.zip` after the agent edits them. |
+
+`POST /api/chat` accepts an optional `projectZip: { name, fileCount }` flag (Agent mode): the server tells the agent the project is in `/workspace` and to explore it with its filesystem tools (`list_directory`, `search_files`, `read_file`, `write_file`, `apply_patch`) and edit only the files the task requires. The zip chip stays on the sent message with a **Get .zip** download button.
+
 ## Skills marketplace
 
 - `GET /api/skills` — returns the built-in catalog and the signed-in account's install/enabled/selected states. It does not return runtime instructions.

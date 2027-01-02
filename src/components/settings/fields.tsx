@@ -52,7 +52,7 @@ export function Field({
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-[11px] font-semibold text-red-500 sm:text-xs">
+        <p id={`${id}-error`} role="alert" className="text-[11px] font-semibold text-red-500 sm:text-xs">
           {error}
         </p>
       )}
@@ -127,11 +127,12 @@ export function SwitchRow({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3",
+        "group flex items-center justify-between gap-3 px-3 py-2.5 transition-colors duration-200 sm:gap-4 sm:px-4 sm:py-3",
+        !disabled && "hover:bg-surface-hover/60",
         !bare && "rounded-2xl border border-line",
       )}
     >
-      <label htmlFor={id} className="text-[13px] sm:text-sm">
+      <label htmlFor={id} className="cursor-pointer text-[13px] select-none sm:text-sm">
         <span className="block font-bold">{title}</span>
         <span className="mt-0.5 block text-[11px] leading-snug text-muted sm:text-xs">{hint}</span>
       </label>
@@ -162,9 +163,19 @@ export function SwitchRow({
 }
 
 /** Small uppercase heading that labels a settings group. */
-export function GroupLabel({ children }: { children: React.ReactNode }) {
+export function GroupLabel({
+  icon,
+  children,
+}: {
+  /** Optional small leading icon (decorative; the label text carries the meaning). */
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <p className="text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">{children}</p>
+    <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
+      {icon}
+      {children}
+    </p>
   );
 }
 
@@ -172,10 +183,18 @@ export function GroupLabel({ children }: { children: React.ReactNode }) {
  * One bordered panel holding several rows separated by hairlines, instead of
  * a stack of separate cards. Rows inside should use the SwitchRow `bare` variant.
  */
-export function SettingsGroup({ title, children }: { title?: string; children: React.ReactNode }) {
+export function SettingsGroup({
+  title,
+  icon,
+  children,
+}: {
+  title?: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5">
-      {title && <GroupLabel>{title}</GroupLabel>}
+      {title && <GroupLabel icon={icon}>{title}</GroupLabel>}
       <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">{children}</div>
     </div>
   );

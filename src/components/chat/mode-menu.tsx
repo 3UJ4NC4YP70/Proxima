@@ -7,15 +7,7 @@
 
 import { Brain, CaretDown, ChartBar, Check, Code, Lightning } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import {
-  EFFORT_HINTS,
-  EFFORT_LABELS,
-  MODE_CONFIG,
-  MODE_LIST,
-  THINKING_EFFORTS,
-  type ChatMode,
-} from "@/lib/ai/modes";
-import { useThinkingEffort } from "@/lib/chat/client/use-thinking-effort";
+import { MODE_CONFIG, MODE_LIST, type ChatMode } from "@/lib/ai/modes";
 import { cn } from "@/lib/cn";
 
 /**
@@ -24,8 +16,7 @@ import { cn } from "@/lib/cn";
  *
  *  - One tap opens a list of the four modes with a one-line description each.
  *  - Works with a mouse, a thumb and the keyboard (↑ ↓ Enter Esc).
- *  - The Thinking effort control lives here for modes that use more
- *    reasoning before answering; public activity stays in the viewport.
+ *  - Reasoning modes always think at High effort — no depth picker.
  *  - Only the small trigger button is on screen when closed, so the toolbar
  *    stays uncluttered on a phone.
  */
@@ -52,7 +43,6 @@ export function ModeMenu({
   const menuId = useId();
   const current = MODE_CONFIG[mode];
   const Icon = MODE_ICONS[mode];
-  const [effort, setEffort] = useThinkingEffort();
 
   const close = useCallback((focusTrigger = true) => {
     setOpen(false);
@@ -152,7 +142,7 @@ export function ModeMenu({
                 }}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150",
-                  "hover:bg-surface-hover focus:bg-surface-hover focus:outline-none",
+                  "hover:bg-surface-hover focus:bg-surface-hover",
                   active && "bg-surface-hover",
                 )}
               >
@@ -178,42 +168,6 @@ export function ModeMenu({
             );
           })}
 
-          {/* Reasoning modes only: the depth control. Fast and Coding never
-              need a reasoning tuning control. */}
-          {current.thinking && (
-            <>
-              <div className="my-1.5 h-px bg-line" />
-
-              <div className="px-3 pt-2 pb-1">
-                <p className="pb-1.5 text-[11px] font-semibold text-subtle" id={`${menuId}-effort`}>
-                  Thinking effort
-                </p>
-                <div className="flex gap-1" role="group" aria-labelledby={`${menuId}-effort`}>
-                  {THINKING_EFFORTS.map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={effort === level}
-                      onClick={() => setEffort(level)}
-                      className={cn(
-                        "flex-1 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors duration-150",
-                        "hover:bg-surface-hover focus:bg-surface-hover focus:outline-none",
-                        effort === level ? "bg-surface-hover text-fg" : "text-muted",
-                      )}
-                    >
-                      {EFFORT_LABELS[level]}
-                    </button>
-                  ))}
-                </div>
-                <p className="pt-1.5 text-[11px] leading-snug text-muted">
-                  {EFFORT_HINTS[effort]}
-                </p>
-              </div>
-
-
-            </>
-          )}
         </div>
       )}
     </div>

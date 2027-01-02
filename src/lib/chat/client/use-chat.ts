@@ -9,7 +9,7 @@ import { temporaryHistory } from "./history";
 import { enabledCustomSkillPayload, loadCustomSkills } from "../../skills/custom";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { ChatMode } from "@/lib/ai/modes";
+import { DEFAULT_THINKING_EFFORT, type ChatMode } from "@/lib/ai/modes";
 import { CognitionOrchestrator } from "@/lib/cognition/CognitionOrchestrator";
 import type { GithubRepository } from "@/lib/connectors/types";
 import type { MessagesPage, SessionSummary } from "../types";
@@ -17,7 +17,6 @@ import { api, ClientApiError, type ChatImageResult } from "./api";
 import { chatReducer, DRAFT, initialChatState, type ThinkingSnapshot, type UiMessage } from "./chat-state";
 import type { ChatImageInput } from "./create-chat-image";
 import { streamChat } from "./stream-chat";
-import { useThinkingEffort } from "./use-thinking-effort";
 import { useTemporaryChat } from "./use-temporary";
 
 type Notify = (message: string, kind?: "info" | "success" | "error") => void;
@@ -66,7 +65,8 @@ export function useChat({
     initialChatState,
   );
   const [lastLatency, setLastLatency] = useState<number | null>(null);
-  const [effort] = useThinkingEffort();
+  // Thinking effort is fixed at High — set once, no picker anywhere.
+  const effort = DEFAULT_THINKING_EFFORT;
   const [temporary] = useTemporaryChat();
   const abortRef = useRef<AbortController | null>(null);
   const cognitionRef = useRef<CognitionOrchestrator | null>(null);

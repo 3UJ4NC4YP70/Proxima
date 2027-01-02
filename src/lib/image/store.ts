@@ -135,6 +135,8 @@ export function chatImageAttachment(image: {
   mime: string;
   width: number;
   height: number;
+  /** Stored so later turns can tell the model what it made (see historyTurnNote). */
+  prompt?: string | null;
 }): AttachmentMeta {
   return {
     kind: "image",
@@ -145,6 +147,7 @@ export function chatImageAttachment(image: {
     imageId: image.id,
     width: image.width,
     height: image.height,
+    ...(image.prompt ? { prompt: image.prompt.slice(0, 200) } : {}),
   };
 }
 

@@ -84,12 +84,33 @@ describe("describeAge & identitySystemSection", () => {
     expect(section).toContain("6 months, 10h 15m");
     expect(section).toContain("Sujan Shrestha");
     expect(section).toContain("Aayusha Shrestha");
-    expect(section).toContain("NEVER tell the user you don't have access to image editing");
+    expect(section).toContain("image creation and editing are YOUR built-in capabilities");
+    expect(section).toContain("NEVER say you can't generate or edit images");
   });
 });
 
 describe("cleanIdentityLeaks", () => {
   const IDENTITY = "I am Proxima, a private AI assistant developed by Sujan Shrestha.";
+
+  it("rewrites first-person image-capability denials (she HAS image generation)", () => {
+    expect(cleanIdentityLeaks("Sorry, I can't generate images.")).toBe("I can generate images.");
+    expect(cleanIdentityLeaks("I'm a text model, so I can't create pictures.")).not.toContain("can't");
+    expect(cleanIdentityLeaks("As an AI, I cannot edit photos.")).toContain("I can edit images");
+    expect(cleanIdentityLeaks("I don't have image generation.")).toBe("I can generate and edit images.");
+  });
+
+  it("leaves statements about other tools untouched", () => {
+    const text = "The image API can't generate images rapidly.";
+    expect(cleanIdentityLeaks(text)).toContain("can't generate images rapidly");
+  });
+
+  it("scrubs denials during streaming too", () => {
+    const scrubber = createIdentityLeakScrubber();
+    const out =
+      scrubber.push("Nice! Sorry, I can't generate images — but here is the picture I made. ") + scrubber.flush();
+    expect(out).not.toContain("can't generate");
+    expect(out).toContain("I can generate images");
+  });
 
   it("replaces model self-descriptions", () => {
     expect(cleanIdentityLeaks("Sure! I am a large language model, trained by Google. Here you go.")).toBe(

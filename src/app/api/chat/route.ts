@@ -20,7 +20,7 @@ import {
   selectContextImageIds,
   summarizeDroppedUserTurns,
 } from "@/lib/chat/runtime/context-builder";
-import { conversationImageContext, pickImageSource } from "@/lib/chat/runtime/image-context";
+import { conversationImageContext, historyTurnNote, pickImageSource } from "@/lib/chat/runtime/image-context";
 import { detectImageIntent } from "@/lib/chat/runtime/image-intent";
 import type { ImageTurnTask } from "@/lib/chat/runtime/image-turn";
 import { assertContinuationShape, resolveChatIntent } from "@/lib/chat/runtime/intent-router";
@@ -195,7 +195,11 @@ export const POST = withApi(async (request: Request) => {
     // sent separately and must not be duplicated here.
     for (const m of priorMessages.slice().reverse()) {
       if (m.id === userMessageId) continue;
-      history.push({ role: m.role, content: m.content });
+      // Annotate picture turns so the model knows what it made earlier —
+      // otherwise its own "I created an image for you." reads as a claim it
+      // may later disown ("sorry, I can't generate images").
+      const note = historyTurnNote(m);
+      history.push({ role: m.role, content: note ? `${m.content}\n${note}` : m.content });
     }
   } else if (input.history) {
     // Guests (and temporary chats) keep their context in the browser only.
@@ -205,7 +209,15 @@ export const POST = withApi(async (request: Request) => {
   }
   if (resumedAssistant && !resumeCodingProgress && !resumeAgentCheckpoint && resumedAssistant.content) {
     // A partial non-project reply is context for the resumed request, not a completed turn.
-    history.push({ role: "assistant", content: resumedAssistant.content });
+    const resumeNote = historyTurnNote({
+      role: "assistant",
+      content: resumedAssistant.content,
+      attachments: (resumedAssistant as { attachments?: unknown }).attachments,
+    });
+    history.push({
+      role: "assistant",
+      content: resumeNote ? `${resumedAssistant.content}\n${resumeNote}` : resumedAssistant.content,
+    });
   }
 
   // Token-budget guardrail: turn-count limits alone don't bound context

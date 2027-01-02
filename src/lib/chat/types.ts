@@ -26,6 +26,8 @@ export type AttachmentMeta = {
   imageId?: string;
   width?: number;
   height?: number;
+  /** Generation/edit prompt when Proxima made this picture (history grounding). */
+  prompt?: string;
 };
 
 export type SessionSummary = {

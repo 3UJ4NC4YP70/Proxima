@@ -39,13 +39,14 @@ export type SaveImageFn = (args: {
   source: ImageSource;
   prompt?: string | null;
   parentId?: string | null;
-}) => Promise<{ id: string; mime: string; width: number; height: number }>;
+}) => Promise<{ id: string; mime: string; width: number; height: number; prompt?: string | null }>;
 
 export type AttachImageFn = (image: {
   id: string;
   mime: string;
   width: number;
   height: number;
+  prompt?: string | null;
 }) => AttachmentMeta;
 
 export type ImageTurnDeps = {

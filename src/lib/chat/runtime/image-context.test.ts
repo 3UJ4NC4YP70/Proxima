@@ -5,7 +5,7 @@
 */
 import { describe, expect, it } from "vitest";
 import type { ChatImage } from "@/lib/image/store";
-import { conversationImageContext, imageIdsOf, pickImageSource, type PriorTurnLike } from "./image-context";
+import { conversationImageContext, historyTurnNote, imageIdsOf, pickImageSource, type PriorTurnLike } from "./image-context";
 
 const pic = (id: string): ChatImage => ({
   id,
@@ -102,10 +102,44 @@ describe("pickImageSource", () => {
     });
   });
 
+  it("prefers the user's upload when the request says 'uploaded', even after a generated image", () => {
+    const prior = [
+      turn("assistant", "I created an image for you.", [imgAtt("gen1")]),
+      turn("user", "What is this?", [imgAtt("up1")]),
+    ];
+    const picked = pickImageSource(
+      { preferUploaded: true },
+      { newPictures: [], contextPictures: [pic("up1")], priorMessages: prior },
+    );
+    expect(picked).toMatchObject({ sourceId: "up1" });
+  });
+
   it("never invents a missing picture", () => {
     const prior = [turn("assistant", "Hello"), turn("user", "Hi")];
     expect(pickImageSource({}, { newPictures: [], contextPictures: [], priorMessages: prior })).toBeNull();
     expect(imageIdsOf(turn("user", "x", "not-an-array"))).toEqual([]);
     expect(imageIdsOf(turn("user", "x", [{ kind: "file", name: "a.txt" }]))).toEqual([]);
+  });
+});
+
+describe("historyTurnNote", () => {
+  it("tells the model what it created, with the stored prompt", () => {
+    const note = historyTurnNote(
+      turn("assistant", "I created an image for you.", [
+        { kind: "image", imageId: "g1", name: "image.png", size: 0, language: "", prompt: "a lighthouse at sunset" },
+      ]),
+    );
+    expect(note).toContain("You created a picture in that reply");
+    expect(note).toContain('prompt: "a lighthouse at sunset"');
+  });
+
+  it("distinguishes edits and user uploads, and stays silent otherwise", () => {
+    expect(historyTurnNote(turn("assistant", "I edited your image.", [imgAtt("e1")]))).toContain(
+      "You edited a picture",
+    );
+    expect(historyTurnNote(turn("user", "What is this?", [imgAtt("u1")]))).toBe(
+      "[The user attached a picture to that message.]",
+    );
+    expect(historyTurnNote(turn("user", "hello"))).toBe("");
   });
 });

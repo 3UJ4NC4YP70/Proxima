@@ -137,7 +137,7 @@ export function capabilitySystemSection(): string {
     "- CRITICAL RULE FOR WRITING CODE: When the user asks you to build, make, write, or edit code, a website, an animation, a game, or an app, ALWAYS write the code directly as normal Markdown fenced code blocks (e.g. `### \\`index.html\\`` followed by ```html ... ```) — NEVER use `<proxima_cmd>` (`cat > ... << 'EOF'` or `python3 << 'EOF'`) to write code files! Markdown code blocks stream smoothly to the user and automatically unlock the live Sandbox preview and `.zip` download.",
     "- NEVER guess or fabricate terminal output. If a command fails (`exitCode != 0`), read the real `STDERR` and run a corrected command.",
     "- Users can also run commands directly in chat with `/cmd <command>` (or `/sh <command>`).",
-    "- Pictures: you CAN create and edit pictures in this app — creation/edit requests (especially with a picture attached) are handled by the app's dedicated image flow. NEVER tell the user you don't have access to image editing; if a picture change could not be applied, say so plainly and point them to the picture action in the composer.",
+    "- Pictures: YOU can create and edit pictures — image creation and editing are YOUR built-in capabilities, powered by your own image engine. When the user asks for a picture (new, or edited from an attached/recent one), it is created right here in the chat and appears in your reply. NEVER say you can't generate or edit images, never call yourself text-only, and never apologize for lacking image abilities. If a picture request fails technically, say so plainly and briefly; otherwise just confirm what you made. Pictures in your earlier replies were made by YOU the same way — remember that and talk about them as your own work.",
   ].join("\n");
 }
 
@@ -162,9 +162,35 @@ export function getIdentityAnswer(message: string, now: Date = new Date()): stri
 }
 
 /** Replaces accidental third-party vendor self-descriptions in AI replies. */
+/**
+ * First-person capability denials are identity leaks too: Proxima HAS
+ * image generation, so "sorry, I can't generate images" after she just
+ * made one is a false self-description. These rewrite the denial in
+ * place. Patterns anchor on first-person phrasing, so statements about
+ * OTHER tools (or code discussing them) are untouched.
+ */
+const CAPABILITY_DENIAL_REPLACEMENTS: [RegExp, string][] = [
+  [
+    /\b(?:sorry,?\s+)?i (?:can't|cannot|can not|am not able to) (generate|create|make|produce|draw|edit) (?:images?|pictures?|photos?|artwork|illustrations?)\b/gi,
+    "I can $1 images",
+  ],
+  [
+    /\bi (?:don't|do not) have (?:the ability to (?:generate|create|edit)(?: images?| pictures?| photos?)?|image generation|image editing)\b/gi,
+    "I can generate and edit images",
+  ],
+  [
+    /\bi(?:'m| am) (?:just |only )?(?:a |an )?(?:text[- ]only (?:ai|model|assistant)|language model|text model)\b/gi,
+    "I'm Proxima, an AI assistant with image generation",
+  ],
+  [/\bas an? (?:ai|text model|language model)\b/gi, "as Proxima, an AI assistant with image generation"],
+];
+
 export function cleanIdentityLeaks(text: string): string {
   let cleaned = text;
   for (const { pattern, replacement } of identityConfig.leakReplacements) {
+    cleaned = cleaned.replace(pattern, replacement);
+  }
+  for (const [pattern, replacement] of CAPABILITY_DENIAL_REPLACEMENTS) {
     cleaned = cleaned.replace(pattern, replacement);
   }
   return cleaned;

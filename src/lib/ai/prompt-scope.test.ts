@@ -33,6 +33,9 @@ describe("prompt scoping", () => {
 
   it("conversational prelude still introduces Proxima", () => {
     expect(SYSTEM_PROMPT).toContain("You are Proxima (core");
+    // Capability ownership: picture creation/editing is framed as HER ability.
+    expect(SYSTEM_PROMPT).toContain("Never deny them, never call yourself text-only");
+    expect(CODING_SYSTEM_PROMPT).toContain("Never deny them, never call yourself text-only");
   });
 });
 

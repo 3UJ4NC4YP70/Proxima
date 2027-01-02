@@ -35,6 +35,18 @@ describe("detectImageIntent — edits", () => {
     });
   });
 
+  it("treats generate-from-uploaded phrasing as an edit of the upload, never a fresh generation", () => {
+    expect(detectImageIntent("Generate an image using the recently uploaded image", IMGCTX)).toMatchObject({
+      kind: "edit",
+      reference: { preferUploaded: true },
+    });
+    expect(detectImageIntent("Use the uploaded photo and turn it into a painting", IMGCTX)).toMatchObject({
+      kind: "edit",
+    });
+    expect(detectImageIntent("make a new version of the uploaded image", IMGCTX)).toMatchObject({ kind: "edit" });
+    expect(detectImageIntent("generate a castle based on the attached photo", IMGCTX)).toMatchObject({ kind: "edit" });
+  });
+
   it("does not treat bare tweaks as edits without any image context", () => {
     expect(detectImageIntent("Make it darker", NOCTX)).toBeNull();
     expect(detectImageIntent("Make another version", NOCTX)).toBeNull();

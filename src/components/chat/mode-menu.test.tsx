@@ -25,11 +25,13 @@ describe("<ModeMenu />", () => {
     expect(screen.queryByRole("menu", { name: "Answer mode" })).toBeNull();
   });
 
-  it("closes with Escape without exposing a private reasoning switch", async () => {
+  it("closes with Escape and offers no thinking-effort picker", async () => {
     render(<ModeMenu mode="analyze" onChange={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /answer mode: analyze/i }));
 
-    expect(screen.getByRole("group", { name: "Thinking effort" })).toBeInTheDocument();
+    // Effort is fixed at High: no Low / Medium / High choosing buttons.
+    expect(screen.queryByRole("group", { name: "Thinking effort" })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /^(low|medium|high)$/i })).toBeNull();
     expect(screen.queryByRole("menuitemcheckbox", { name: /show thinking/i })).toBeNull();
 
     await userEvent.keyboard("{Escape}");

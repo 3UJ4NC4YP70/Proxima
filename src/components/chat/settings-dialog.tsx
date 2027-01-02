@@ -9,15 +9,17 @@ import {
   Brain,
   Check,
   DownloadSimple,
+  Palette,
   PencilSimple,
   SignOut,
   SlidersHorizontal,
   Sparkle,
   Trash,
+  UserCircle,
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { signOutAction } from "@/app/app/actions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -120,21 +122,46 @@ function SettingsTabsBody({
     { id: "skills", label: "Skills", icon: <Sparkle weight="bold" className="size-4" aria-hidden /> },
   ];
 
+  const baseId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Standard tablist keys: ←/→ move (and select) tabs, Home/End jump to the ends.
+  const onTabListKeyDown = (event: React.KeyboardEvent) => {
+    const current = tabs.findIndex((item) => item.id === tab);
+    const wrap = (i: number) => ((i % tabs.length) + tabs.length) % tabs.length;
+    let next: number | null = null;
+    if (event.key === "ArrowRight") next = wrap(current + 1);
+    else if (event.key === "ArrowLeft") next = wrap(current - 1);
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    setTab(tabs[next].id);
+    tabRefs.current[next]?.focus({ preventScroll: true });
+  };
+
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
       <div
         role="tablist"
         aria-label="Settings sections"
+        onKeyDown={onTabListKeyDown}
         className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-hover p-1"
       >
-        {tabs.map((item) => {
+        {tabs.map((item, index) => {
           const active = tab === item.id;
           return (
             <button
               key={item.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={`${baseId}-tab-${item.id}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setTab(item.id)}
               className={cn(
                 "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold tracking-wide transition-colors duration-200 sm:text-sm",
@@ -148,17 +175,19 @@ function SettingsTabsBody({
         })}
       </div>
 
-      {tab === "general" && (
-        <GeneralSettingsTab
-          profile={profile}
-          onClose={onClose}
-          onSaved={onSaved}
-          onClearAll={onClearAll}
-          notify={notify}
-        />
-      )}
-      {tab === "memory" && <MemorySettingsTab notify={notify} onClose={onClose} />}
-      {tab === "skills" && <SkillsSettingsTab notify={notify} onClose={onClose} />}
+      <div role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${tab}`}>
+        {tab === "general" && (
+          <GeneralSettingsTab
+            profile={profile}
+            onClose={onClose}
+            onSaved={onSaved}
+            onClearAll={onClearAll}
+            notify={notify}
+          />
+        )}
+        {tab === "memory" && <MemorySettingsTab notify={notify} onClose={onClose} />}
+        {tab === "skills" && <SkillsSettingsTab notify={notify} onClose={onClose} />}
+      </div>
     </div>
   );
 }
@@ -230,16 +259,16 @@ function GeneralSettingsTab({
       className="flex flex-col gap-4 sm:gap-5"
     >
       <div className="flex flex-col gap-2 sm:gap-2.5">
-        <GroupLabel>Profile</GroupLabel>
+        <GroupLabel icon={<UserCircle weight="bold" className="size-3.5" aria-hidden />}>Profile</GroupLabel>
         <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
       </div>
 
       <div className="flex flex-col gap-2 sm:gap-2.5">
-        <GroupLabel>Appearance</GroupLabel>
+        <GroupLabel icon={<Palette weight="bold" className="size-3.5" aria-hidden />}>Appearance</GroupLabel>
         <ThemePicker notify={notify} />
       </div>
 
-      <SettingsGroup title="Preferences">
+      <SettingsGroup title="Preferences" icon={<SlidersHorizontal weight="bold" className="size-3.5" aria-hidden />}>
         <SwitchRow
           bare
           id={ids.memes}
@@ -407,7 +436,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
           <a
             href="/api/memory?format=md"
             download
-            className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-bold text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-[11px] font-bold text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg sm:min-h-9"
           >
             <DownloadSimple weight="bold" className="size-3.5" aria-hidden /> Export
           </a>
@@ -415,7 +444,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 px-2.5 py-1 text-[11px] font-bold text-red-500 transition-colors hover:bg-red-500/10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-500/25 px-3 text-[11px] font-bold text-red-500 transition-colors duration-200 hover:bg-red-500/10 sm:min-h-9"
             >
               <Trash weight="bold" className="size-3.5" aria-hidden /> Wipe all
             </button>
@@ -432,7 +461,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-2 px-3 py-2.5"
+              className="flex items-center gap-2 px-3 py-2.5 transition-colors duration-150 hover:bg-surface-hover/60"
             >
               {editing?.id === item.id ? (
                 <form
@@ -443,6 +472,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
                   className="flex flex-1 items-center gap-1.5"
                 >
                   <input
+                    aria-label="Memory text"
                     value={editing.text}
                     onChange={(e) => setEditing({ ...editing, text: e.target.value })}
                     maxLength={240}
@@ -452,7 +482,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
                     type="submit"
                     disabled={busy}
                     aria-label="Save memory"
-                    className="inline-flex size-9 items-center justify-center rounded-xl bg-inverse text-on-inverse"
+                    className="inline-flex size-11 items-center justify-center rounded-xl bg-inverse text-on-inverse sm:size-9"
                   >
                     <Check weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -460,7 +490,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
                     type="button"
                     onClick={() => setEditing(null)}
                     aria-label="Cancel edit"
-                    className="inline-flex size-9 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-fg"
+                    className="inline-flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-fg sm:size-9"
                   >
                     <X weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -475,7 +505,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
                     type="button"
                     onClick={() => setEditing({ id: item.id, text: item.text })}
                     aria-label="Edit memory"
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-fg"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-fg sm:size-9"
                   >
                     <PencilSimple weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -484,7 +514,7 @@ function MemorySettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
                     onClick={() => void forgetOne(item.id)}
                     disabled={busy}
                     aria-label="Forget memory"
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-red-500/10 hover:text-red-500"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-red-500/10 hover:text-red-500 sm:size-9"
                   >
                     <Trash weight="bold" className="size-4" aria-hidden />
                   </button>
@@ -599,7 +629,7 @@ function SkillsSettingsTab({ notify, onClose }: { notify: Notify; onClose: () =>
     <div className="flex flex-col gap-3 sm:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <p>Choose up to {MAX_SELECTED_SKILLS} enabled skills to guide your chats.</p>
-        <span className="rounded-full border border-line px-2.5 py-1 font-bold tabular-nums">
+        <span aria-live="polite" className="rounded-full border border-line px-2.5 py-1 font-bold tabular-nums">
           {selectedCount}/{MAX_SELECTED_SKILLS} selected
         </span>
       </div>

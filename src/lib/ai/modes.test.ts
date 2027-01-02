@@ -8,6 +8,7 @@ import {
   CHAT_MODES,
   EFFORT_BUDGETS,
   DEFAULT_CHAT_MODE,
+  DEFAULT_THINKING_EFFORT,
   isChatMode,
   MODE_CONFIG,
   modeModelSettings,
@@ -55,6 +56,8 @@ describe("answer modes", () => {
   });
 
   it("scales Low / Medium / High thinking effort distinctly", () => {
+    // Effort is fixed at High everywhere — clients send it, server falls back to it.
+    expect(DEFAULT_THINKING_EFFORT).toBe("high");
     expect(EFFORT_BUDGETS.low).toBeLessThan(EFFORT_BUDGETS.medium);
     expect(EFFORT_BUDGETS.medium).toBeLessThan(EFFORT_BUDGETS.high);
     // Even High effort must leave room for the visible answer.

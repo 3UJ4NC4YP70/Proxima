@@ -12,7 +12,9 @@ import {
   FileText,
   GithubLogo,
   Info,
+  Palette,
   SignOut,
+  SlidersHorizontal,
   Sparkle,
   Trash,
   UserCircle,
@@ -137,7 +139,7 @@ function SettingsScreen({
               <a
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface-hover/60 px-2.5 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg sm:min-h-9 sm:px-3 sm:text-xs"
+                className="inline-flex min-h-10 items-center rounded-full border border-line bg-surface-hover/60 px-3 text-[11px] font-semibold text-muted transition-colors duration-200 hover:border-line-strong hover:text-fg sm:min-h-9 sm:px-3.5 sm:text-xs"
               >
                 {item.label}
               </a>
@@ -262,14 +264,14 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
         className="flex flex-col gap-4 sm:gap-5"
       >
         <div className="flex flex-col gap-2 sm:gap-2.5">
-          <GroupLabel>Profile</GroupLabel>
+          <GroupLabel icon={<UserCircle weight="bold" className="size-3.5" aria-hidden />}>Profile</GroupLabel>
           <NameAgeFields ids={ids} name={name} age={age} errors={errors} onName={setName} onAge={setAge} />
         </div>
         <div className="flex flex-col gap-2 sm:gap-2.5">
-          <GroupLabel>Appearance</GroupLabel>
+          <GroupLabel icon={<Palette weight="bold" className="size-3.5" aria-hidden />}>Appearance</GroupLabel>
           <ThemePicker notify={notify} />
         </div>
-        <SettingsGroup title="Preferences">
+        <SettingsGroup title="Preferences" icon={<SlidersHorizontal weight="bold" className="size-3.5" aria-hidden />}>
           <SwitchRow
             bare
             id={ids.memes}

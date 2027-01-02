@@ -106,8 +106,9 @@ export const MODE_CONFIG: Record<ChatMode, ModeConfig> = {
 export const MODE_LIST: ModeConfig[] = CHAT_MODES.map((mode) => MODE_CONFIG[mode]);
 
 /**
- * Thinking effort for the reasoning modes — the Claude-style low/medium/high
- * control. Fast and Coding never reason, so they never send an effort.
+ * Thinking effort for the reasoning modes. Effort is fixed at High — there
+ * is no low/medium picker; reasoning modes always think as deeply as the
+ * budget allows. Fast and Coding never reason, so they never send an effort.
  *
  * Two NVIDIA controls implement these levels, chosen per model in
  * `providers/nvidia.ts`:
@@ -118,21 +119,11 @@ export const MODE_LIST: ModeConfig[] = CHAT_MODES.map((mode) => MODE_CONFIG[mode
  */
 export const THINKING_EFFORTS = ["low", "medium", "high"] as const;
 export type ThinkingEffort = (typeof THINKING_EFFORTS)[number];
-export const DEFAULT_THINKING_EFFORT: ThinkingEffort = "medium";
+export const DEFAULT_THINKING_EFFORT: ThinkingEffort = "high";
 export const EFFORT_BUDGETS: Record<ThinkingEffort, number> = {
   low: 512,
   medium: 2_048,
   high: 8_192,
-};
-export const EFFORT_LABELS: Record<ThinkingEffort, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
-export const EFFORT_HINTS: Record<ThinkingEffort, string> = {
-  low: "Quick thought, fastest answer.",
-  medium: "Balanced reasoning and speed.",
-  high: "Deep reasoning for hard problems.",
 };
 
 export function isThinkingEffort(value: unknown): value is ThinkingEffort {

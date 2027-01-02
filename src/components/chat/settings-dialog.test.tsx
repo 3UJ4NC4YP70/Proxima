@@ -4,6 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { api } from "@/lib/chat/client/api";
@@ -84,5 +85,42 @@ describe("<SettingsDialog />", () => {
       expect(screen.getByText("Coding assistant")).toBeInTheDocument();
       expect(screen.getByText("1/3 selected")).toBeInTheDocument();
     });
+  });
+
+  it("moves between tabs with arrow keys, Home and End", async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider>
+        <SettingsDialog
+          open={true}
+          profile={PROFILE}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onClearAll={vi.fn(async () => true)}
+          notify={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    const general = screen.getByRole("tab", { name: /general/i });
+    const memory = screen.getByRole("tab", { name: /memory/i });
+    const skills = screen.getByRole("tab", { name: /skills/i });
+
+    general.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(memory).toHaveAttribute("aria-selected", "true");
+    expect(memory).toHaveFocus();
+
+    await user.keyboard("{ArrowRight}");
+    expect(skills).toHaveAttribute("aria-selected", "true");
+
+    // Wraps past the last tab back to the first.
+    await user.keyboard("{ArrowRight}");
+    expect(general).toHaveAttribute("aria-selected", "true");
+
+    await user.keyboard("{End}");
+    expect(skills).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{Home}");
+    expect(general).toHaveAttribute("aria-selected", "true");
   });
 });

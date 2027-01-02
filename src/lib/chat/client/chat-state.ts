@@ -4,7 +4,7 @@
   ||  Sujan Shrestha.         ||
 */
 import type { ChatMode } from "@/lib/ai/modes";
-import type { ChatMessageDTO, MessagesPage, SessionSummary } from "../types";
+import type { AttachmentMeta, ChatMessageDTO, MessagesPage, SessionSummary } from "../types";
 
 /**
  * All chat data the /app screen shows, and every way it can change.
@@ -138,6 +138,7 @@ export type ChatAction =
     }
   | { type: "append"; key: string; id: string; text: string }
   | { type: "filePreview"; key: string; id: string; path: string; text: string }
+  | { type: "image"; key: string; id: string; attachment: AttachmentMeta }
   | { type: "thinking"; key: string; id: string; snapshot: ThinkingSnapshot }
   | {
       type: "done";
@@ -482,6 +483,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return updateMessage(state, action.key, action.id, (m) => ({
         ...m,
         filePreview: action.text ? { path: action.path, text: action.text } : undefined,
+      }));
+
+    case "image":
+      return updateMessage(state, action.key, action.id, (m) => ({
+        ...m,
+        attachments: [...(m.attachments ?? []), action.attachment],
       }));
 
     case "thinking":

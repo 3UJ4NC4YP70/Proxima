@@ -65,6 +65,8 @@ export type StreamHandlers = {
   onThinkingEvent?: (event: ChatStreamEvent) => void;
   onText: (text: string) => void;
   onFilePreview?: (data: Data<"file-preview">) => void;
+  /** A created/edited picture finished generating for this reply. */
+  onImage?: (data: Data<"image">) => void;
   /** Emitted when an autonomous agent step pauses for explicit user approval. */
   onAgentApproval?: (data: Data<"agent-approval">) => void;
   /** Provider-owned public summary for the inline thinking viewport. */
@@ -265,6 +267,9 @@ async function streamChatOnce(
         case "file-preview":
           batcher.flush();
           handlers.onFilePreview?.(event.data);
+          break;
+        case "image":
+          handlers.onImage?.(event.data);
           break;
         case "thinking-summary":
           // Keep the public summary in wire order with queued answer text.

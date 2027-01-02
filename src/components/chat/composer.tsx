@@ -905,7 +905,7 @@ function AttachMenu({
     {
       id: "picture",
       label: "Photo",
-      ariaLabel: `Attach a picture (up to ${pictureLimit}, 12 MB each)`,
+      ariaLabel: `Attach a picture (up to ${pictureLimit}, ${IMAGE_LIMITS.uploadBytesMax / (1024 * 1024)} MB each)`,
       icon: <ImageSquare weight="bold" className="size-4.5" aria-hidden />,
       run: onPicture,
       disabled: pictureDisabled,
@@ -913,7 +913,7 @@ function AttachMenu({
     {
       id: "file",
       label: "Files",
-      ariaLabel: `Attach text or code files (up to ${fileLimit}, 100 KB each)`,
+      ariaLabel: `Attach text or code files (up to ${fileLimit}, ${LIMITS.attachmentBytesMax / (1024 * 1024)} MB each)`,
       icon: <FileCode weight="bold" className="size-4.5" aria-hidden />,
       run: onFile,
       disabled: fileDisabled,
@@ -952,10 +952,6 @@ function AttachMenu({
           }}
           className="glass-dropdown absolute bottom-full left-0 z-40 mb-2 w-[min(15rem,calc(100vw-1.5rem))] origin-bottom-left animate-scale-in rounded-2xl p-1.5"
         >
-          <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
-            <span className="size-1.5 rounded-full bg-[var(--accent)]" aria-hidden />
-            Add to chat
-          </div>
           {items.map((item) => (
             <button
               key={item.id}

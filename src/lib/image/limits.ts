@@ -9,9 +9,9 @@
  */
 export const IMAGE_LIMITS = {
   /** Pictures allowed in one message (alongside text/code files). */
-  perMessage: 4,
+  perMessage: 10,
   /** Biggest file the browser will accept, before shrinking. */
-  uploadBytesMax: 12 * 1024 * 1024, // 12 MB
+  uploadBytesMax: 30 * 1024 * 1024, // 30 MB
   /** Longest edge after the browser shrinks a picture. */
   uploadEdgeMax: 1280,
   /** Decoded bytes accepted by the server (a shrunk picture is ~100–400 KB). */

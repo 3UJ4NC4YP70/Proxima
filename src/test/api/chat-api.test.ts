@@ -823,12 +823,12 @@ describe("POST /api/chat — input checks", () => {
     expect((await send({ nope: true })).status).toBe(400);
   });
 
-  it("rejects files over 100 KB", async () => {
+  it("rejects files over 1 MB", async () => {
     state.userId = alice;
-    const big = "a".repeat(100 * 1024 + 1);
+    const big = "a".repeat(1024 * 1024 + 1);
     const res = await send({ message: "check", attachments: [{ name: "big.txt", content: big }] });
     expect(res.status).toBe(400);
-    expect((await res.json()).error.message).toMatch(/100 KB/);
+    expect((await res.json()).error.message).toMatch(/1 MB/);
   });
 
   it("rejects non-JSON and broken JSON", async () => {

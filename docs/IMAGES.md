@@ -110,8 +110,8 @@ screenshot or page image for a PDF.
 
 | Thing                         | Limit                      |
 | ----------------------------- | -------------------------- |
-| Pictures per message          | 4                          |
-| File you can pick             | 12 MB (shrunk to ≤1280 px) |
+| Pictures per message          | 10                         |
+| File you can pick             | 30 MB (shrunk to ≤1280 px) |
 | Stored per picture            | 4 MB                       |
 | Prompt for creating / editing | 1000 characters            |
 | AI pictures per minute        | 6                          |

@@ -32,7 +32,7 @@ export const attachmentSchema = z.object({
   content: z
     .string()
     .refine((c) => !c.includes("\u0000"), "Only text files are supported.")
-    .refine((c) => byteLength(c) <= LIMITS.attachmentBytesMax, "Each file must be 100 KB or smaller."),
+    .refine((c) => byteLength(c) <= LIMITS.attachmentBytesMax, `Each file must be ${LIMITS.attachmentBytesMax / (1024 * 1024)} MB or smaller.`),
 });
 
 /** Pictures attached to a chat message are referenced by id (never inlined). */
@@ -64,7 +64,7 @@ export const chatRequestSchema = z.object({
     ),
   /** Existing conversation to continue (signed-in users). Omit to start a new one. */
   conversationId: z.cuid().optional(),
-  attachments: z.array(attachmentSchema).max(LIMITS.attachmentsMax, "Attach up to 3 files.").optional(),
+  attachments: z.array(attachmentSchema).max(LIMITS.attachmentsMax, `Attach up to ${LIMITS.attachmentsMax} files.`).optional(),
   /** Pictures attached to this message, by id (signed-in only). */
   images: z
     .array(chatImageSchema)

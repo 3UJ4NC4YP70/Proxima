@@ -49,8 +49,8 @@ Every error has the same shape, so the app can show a friendly toast:
 {
   "message": "Write a clean Python script", // required, 1–4000 characters
   "conversationId": "cm3…", // optional: continue this chat (signed in)
-  "attachments": [{ "name": "app.py", "content": "print('hi')" }], // optional, ≤3 text files, ≤100 KB each
-  "images": [{ "id": "cm3…" }], // optional, ≤4 pictures already uploaded (signed in)
+  "attachments": [{ "name": "app.py", "content": "print('hi')" }], // optional, ≤3 text files, ≤1 MB each
+  "images": [{ "id": "cm3…" }], // optional, ≤10 pictures already uploaded (signed in)
   "temporary": true, // optional: do not save this turn or use memory
   "demoSessionId": "uuid", // optional: guest demo memory
   "retry": true, // optional: "Try again" after a failed reply (see below)
@@ -370,7 +370,7 @@ the studio says so instead of pretending it's real art. See
 
 ### Pictures in a chat message
 
-`POST /api/chat` accepts up to 4 picture ids:
+`POST /api/chat` accepts up to 10 picture ids:
 
 ```json
 {
